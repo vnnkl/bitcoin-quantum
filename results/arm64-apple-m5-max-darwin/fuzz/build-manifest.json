@@ -12,7 +12,7 @@
         "flag=-DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++",
         "flag=-DCMAKE_C_FLAGS=-ftrivial-auto-var-init=pattern",
         "flag=-DCMAKE_CXX_FLAGS=-ftrivial-auto-var-init=pattern",
-        "flag=-DLIBOQS_ROOT=~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/oqs-install-asan",
+        "flag=-DLIBOQS_ROOT=build/fuzz/oqs-install-asan",
         "flag=-DENABLE_WALLET=OFF",
         "flag=-DENABLE_IPC=OFF",
         "flag=-DWITH_ZMQ=OFF",

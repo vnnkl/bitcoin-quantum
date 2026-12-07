@@ -39,7 +39,7 @@ start=$(date +%s)
   echo "target $TARGET"; echo "label $LABEL"; echo "seconds $SECS"; echo "fork_jobs $JOBS"; echo "max_len $MAXLEN"
   echo "detect_leaks ${DETECT_LEAKS:-0}"
   echo "binary_sha256 $(shasum -a 256 "$BIN" | cut -d' ' -f1)"
-  echo "corpus $CORPUS"; echo "seeded $([ -z "${NO_SEEDS:-}" ] && [ -d "$SEEDS" ] && echo yes || echo no)"
+  echo "corpus ${CORPUS#"$ROOT/"}"; echo "seeded $([ -z "${NO_SEEDS:-}" ] && [ -d "$SEEDS" ] && echo yes || echo no)"
   echo "corpus_files_start $(find "$CORPUS" -type f | wc -l | tr -d ' ')"
   echo "start $start"
 } > "$RUN/run.txt"

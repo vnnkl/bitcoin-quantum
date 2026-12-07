@@ -88,7 +88,7 @@ build_core_fuzz() {
     -DENABLE_WALLET=OFF -DENABLE_IPC=OFF -DWITH_ZMQ=OFF -DWITH_USDT=OFF -DWITH_CCACHE=OFF)
   local inputs=("tree=$(cat "$FUZZ_DIR/core.inputs" | shasum -a 256 | cut -d' ' -f1)" "compiler=$COMPILER"
     "liboqs_a=$(manifest sha256 "$FUZZ_DIR/oqs-install-asan/lib/liboqs.a")") f
-  for f in "${flags[@]}"; do inputs+=("flag=$f"); done
+  for f in "${flags[@]}"; do inputs+=("flag=${f//$ROOT\//}"); done  # repo-relative in the manifest
   if ! manifest fresh "$MANIFEST" core-fuzz "$art" "${inputs[@]}"; then
     log "configuring and building the fuzz binary (-j$JOBS)"
     cmake -S "$tree" -B "$bld" "${flags[@]}" >"$FUZZ_DIR/core-fuzz-cmake.log" 2>&1 \
