@@ -3,3 +3,4 @@ vendor/
 build/
 *.o
 todo.md
+__pycache__/
