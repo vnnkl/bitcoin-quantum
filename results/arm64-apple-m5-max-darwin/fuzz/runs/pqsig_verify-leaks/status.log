@@ -1,0 +1,44 @@
+INFO: Seed: 1687620403
+#2417: cov: 1610 ft: 2636 corp: 114 exec/s: 1208 oom/timeout/crash: 0/0/0 time: 2s job: 1 dft_time: 0
+#7075: cov: 1610 ft: 2636 corp: 114 exec/s: 1552 oom/timeout/crash: 0/0/0 time: 6s job: 2 dft_time: 0
+#12852: cov: 1610 ft: 2636 corp: 114 exec/s: 1444 oom/timeout/crash: 0/0/0 time: 10s job: 3 dft_time: 0
+#19822: cov: 1610 ft: 2636 corp: 114 exec/s: 1394 oom/timeout/crash: 0/0/0 time: 16s job: 4 dft_time: 0
+#27081: cov: 1610 ft: 2636 corp: 114 exec/s: 1209 oom/timeout/crash: 0/0/0 time: 22s job: 5 dft_time: 0
+#37111: cov: 1610 ft: 2636 corp: 114 exec/s: 1432 oom/timeout/crash: 0/0/0 time: 29s job: 6 dft_time: 0
+#46990: cov: 1610 ft: 2636 corp: 114 exec/s: 1234 oom/timeout/crash: 0/0/0 time: 38s job: 7 dft_time: 0
+#60477: cov: 1610 ft: 2636 corp: 114 exec/s: 1498 oom/timeout/crash: 0/0/0 time: 47s job: 8 dft_time: 0
+#73095: cov: 1610 ft: 2636 corp: 114 exec/s: 1261 oom/timeout/crash: 0/0/0 time: 58s job: 9 dft_time: 0
+#87687: cov: 1610 ft: 2636 corp: 114 exec/s: 1326 oom/timeout/crash: 0/0/0 time: 69s job: 10 dft_time: 0
+#104528: cov: 1610 ft: 2636 corp: 114 exec/s: 1403 oom/timeout/crash: 0/0/0 time: 81s job: 11 dft_time: 0
+#122726: cov: 1610 ft: 2636 corp: 114 exec/s: 1399 oom/timeout/crash: 0/0/0 time: 95s job: 12 dft_time: 0
+#143190: cov: 1610 ft: 2636 corp: 114 exec/s: 1461 oom/timeout/crash: 0/0/0 time: 109s job: 13 dft_time: 0
+#165282: cov: 1610 ft: 2636 corp: 114 exec/s: 1472 oom/timeout/crash: 0/0/0 time: 125s job: 14 dft_time: 0
+#189349: cov: 1610 ft: 2636 corp: 114 exec/s: 1504 oom/timeout/crash: 0/0/0 time: 141s job: 15 dft_time: 0
+#212678: cov: 1610 ft: 2636 corp: 114 exec/s: 1372 oom/timeout/crash: 0/0/0 time: 159s job: 16 dft_time: 0
+#238716: cov: 1610 ft: 2636 corp: 114 exec/s: 1446 oom/timeout/crash: 0/0/0 time: 177s job: 17 dft_time: 0
+#269555: cov: 1610 ft: 2636 corp: 114 exec/s: 1623 oom/timeout/crash: 0/0/0 time: 196s job: 18 dft_time: 0
+#301403: cov: 1610 ft: 2636 corp: 114 exec/s: 1592 oom/timeout/crash: 0/0/0 time: 217s job: 19 dft_time: 0
+#329344: cov: 1610 ft: 2636 corp: 114 exec/s: 1330 oom/timeout/crash: 0/0/0 time: 238s job: 20 dft_time: 0
+#360377: cov: 1610 ft: 2636 corp: 114 exec/s: 1410 oom/timeout/crash: 0/0/0 time: 261s job: 21 dft_time: 0
+#396170: cov: 1610 ft: 2636 corp: 114 exec/s: 1556 oom/timeout/crash: 0/0/0 time: 284s job: 22 dft_time: 0
+#432138: cov: 1610 ft: 2636 corp: 114 exec/s: 1498 oom/timeout/crash: 0/0/0 time: 308s job: 23 dft_time: 0
+#464324: cov: 1610 ft: 2636 corp: 114 exec/s: 1287 oom/timeout/crash: 0/0/0 time: 334s job: 24 dft_time: 0
+#504710: cov: 1610 ft: 2636 corp: 114 exec/s: 1553 oom/timeout/crash: 0/0/0 time: 360s job: 25 dft_time: 0
+#546035: cov: 1610 ft: 2636 corp: 114 exec/s: 1530 oom/timeout/crash: 0/0/0 time: 388s job: 26 dft_time: 0
+#591615: cov: 1610 ft: 2636 corp: 114 exec/s: 1627 oom/timeout/crash: 0/0/0 time: 416s job: 27 dft_time: 0
+#639980: cov: 1610 ft: 2636 corp: 114 exec/s: 1667 oom/timeout/crash: 0/0/0 time: 446s job: 28 dft_time: 0
+#681054: cov: 1610 ft: 2636 corp: 114 exec/s: 1369 oom/timeout/crash: 0/0/0 time: 476s job: 29 dft_time: 0
+#729493: cov: 1610 ft: 2636 corp: 114 exec/s: 1562 oom/timeout/crash: 0/0/0 time: 507s job: 30 dft_time: 0
+#766722: cov: 1610 ft: 2636 corp: 114 exec/s: 1163 oom/timeout/crash: 0/0/0 time: 540s job: 31 dft_time: 0
+#820186: cov: 1610 ft: 2636 corp: 114 exec/s: 1620 oom/timeout/crash: 0/0/0 time: 573s job: 32 dft_time: 0
+#871116: cov: 1610 ft: 2636 corp: 114 exec/s: 1497 oom/timeout/crash: 0/0/0 time: 608s job: 33 dft_time: 0
+#924668: cov: 1610 ft: 2636 corp: 114 exec/s: 1530 oom/timeout/crash: 0/0/0 time: 643s job: 34 dft_time: 0
+#990740: cov: 1610 ft: 2636 corp: 114 exec/s: 1835 oom/timeout/crash: 0/0/0 time: 680s job: 35 dft_time: 0
+#1049124: cov: 1610 ft: 2636 corp: 114 exec/s: 1577 oom/timeout/crash: 0/0/0 time: 717s job: 36 dft_time: 0
+#1113934: cov: 1610 ft: 2636 corp: 114 exec/s: 1705 oom/timeout/crash: 0/0/0 time: 755s job: 37 dft_time: 0
+#1162853: cov: 1610 ft: 2636 corp: 114 exec/s: 1254 oom/timeout/crash: 0/0/0 time: 795s job: 38 dft_time: 0
+#1230844: cov: 1610 ft: 2636 corp: 114 exec/s: 1699 oom/timeout/crash: 0/0/0 time: 835s job: 39 dft_time: 0
+#1298473: cov: 1610 ft: 2636 corp: 114 exec/s: 1649 oom/timeout/crash: 0/0/0 time: 877s job: 40 dft_time: 0
+#1366507: cov: 1610 ft: 2636 corp: 114 exec/s: 1619 oom/timeout/crash: 0/0/0 time: 919s job: 41 dft_time: 0
+INFO: fuzzed for 919 seconds, wrapping up soon
+INFO: exiting: 0 time: 919s

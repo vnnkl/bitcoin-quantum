@@ -1,0 +1,83 @@
+{
+  "artifacts": {
+    "core-fuzz": {
+      "inputs": [
+        "tree=cd6112d5954869e7707a83b4bb1933aebdd7bebded826473e8e68cbcbecf89cd",
+        "compiler=Homebrew clang version 23.1.7",
+        "liboqs_a=6befebe5790b8de0bae81c33287a96bf77058a0ca77cea2aa7a6b389a344353e",
+        "flag=-GNinja",
+        "flag=-DBUILD_FOR_FUZZING=ON",
+        "flag=-DSANITIZERS=address,fuzzer,undefined",
+        "flag=-DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang",
+        "flag=-DCMAKE_CXX_COMPILER=/opt/homebrew/opt/llvm/bin/clang++",
+        "flag=-DCMAKE_C_FLAGS=-ftrivial-auto-var-init=pattern",
+        "flag=-DCMAKE_CXX_FLAGS=-ftrivial-auto-var-init=pattern",
+        "flag=-DLIBOQS_ROOT=~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/oqs-install-asan",
+        "flag=-DENABLE_WALLET=OFF",
+        "flag=-DENABLE_IPC=OFF",
+        "flag=-DWITH_ZMQ=OFF",
+        "flag=-DWITH_USDT=OFF",
+        "flag=-DWITH_CCACHE=OFF"
+      ],
+      "path": "core/build-fuzz/bin/fuzz",
+      "sha256": "3215581f2d9253268ca7c89d783e6ef0e34ce71a246ba9eda00af02c6c3ab6fd"
+    },
+    "oqs-asan": {
+      "inputs": [
+        "commit=5a1a854b0dc9f2141bdc771c555ee60c37950183",
+        "compiler=Homebrew clang version 23.1.7",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512",
+        "flag=-DOQS_BUILD_ONLY_LIB=ON",
+        "flag=-DOQS_USE_OPENSSL=OFF",
+        "flag=-DOQS_DIST_BUILD=OFF",
+        "flag=-DOQS_OPT_TARGET=generic",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF",
+        "flag=-DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF",
+        "flag=-DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF",
+        "flag=-DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF",
+        "flag=-DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_AES_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AES_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX2_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512BW_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512DQ_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512F_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_SHA3_AVX512VL=OFF",
+        "flag=-DCMAKE_C_COMPILER=/opt/homebrew/opt/llvm/bin/clang",
+        "flag=-DCMAKE_C_FLAGS=-fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -g"
+      ],
+      "path": "oqs-install-asan/lib/liboqs.a",
+      "sha256": "6befebe5790b8de0bae81c33287a96bf77058a0ca77cea2aa7a6b389a344353e"
+    }
+  },
+  "compiler": "Homebrew clang version 23.1.7",
+  "liboqs_version": null,
+  "schema": 1,
+  "sources": {
+    "bitcoin": {
+      "clean": true,
+      "commit": "f0de87f040621468b956f01f526a43a010310501",
+      "url": "https://github.com/bitcoin/bitcoin.git"
+    },
+    "bitcoin-pq-softfork": {
+      "clean": true,
+      "commit": "486de726b3e60d3f075b860e0c6fe84af09d02df",
+      "url": "https://github.com/DarkincStudio/bitcoin-pq-softfork.git"
+    },
+    "liboqs": {
+      "clean": true,
+      "commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "url": "https://github.com/open-quantum-safe/liboqs.git"
+    }
+  }
+}

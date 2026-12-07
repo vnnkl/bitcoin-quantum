@@ -1,0 +1,13 @@
+INFO: Seed: 2755660107
+#8125: cov: 0 ft: 0 corp: 0 exec/s: 4062 oom/timeout/crash: 0/0/0 time: 2s job: 1 dft_time: 0
+#20236: cov: 758 ft: 1147 corp: 117 exec/s: 4037 oom/timeout/crash: 0/0/0 time: 5s job: 2 dft_time: 0
+#35726: cov: 995 ft: 2105 corp: 246 exec/s: 3872 oom/timeout/crash: 0/0/0 time: 10s job: 3 dft_time: 0
+#55110: cov: 1096 ft: 3081 corp: 408 exec/s: 3876 oom/timeout/crash: 0/0/0 time: 15s job: 4 dft_time: 0
+#78324: cov: 1154 ft: 3745 corp: 527 exec/s: 3869 oom/timeout/crash: 0/0/0 time: 22s job: 5 dft_time: 0
+#105519: cov: 1201 ft: 4331 corp: 627 exec/s: 3885 oom/timeout/crash: 0/0/0 time: 29s job: 6 dft_time: 0
+#137411: cov: 1207 ft: 5014 corp: 737 exec/s: 3986 oom/timeout/crash: 0/0/0 time: 38s job: 7 dft_time: 0
+#174231: cov: 1209 ft: 5319 corp: 829 exec/s: 4091 oom/timeout/crash: 0/0/0 time: 47s job: 8 dft_time: 0
+#215937: cov: 1211 ft: 5671 corp: 903 exec/s: 4170 oom/timeout/crash: 0/0/0 time: 58s job: 9 dft_time: 0
+#262049: cov: 1211 ft: 5758 corp: 939 exec/s: 4192 oom/timeout/crash: 0/0/0 time: 69s job: 10 dft_time: 0
+INFO: fuzzed for 69 seconds, wrapping up soon
+INFO: exiting: 0 time: 69s

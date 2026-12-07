@@ -1,0 +1,16 @@
+p2mr_script	cov 6637	ft 16613
+  Core+prototype interpreter.cpp	727/3021 edges
+  Core+prototype sigcache.cpp	0/78 edges
+  liboqs Falcon-512 (verify files)	122/1481 edges
+  liboqs ML-DSA-44	259/2719 edges
+  liboqs SHA-3/SHAKE	504/7696 edges
+  liboqs SLH-DSA (slh_dsa_c)	421/1599 edges
+  prototype script/pqsig.cpp	16/27 edges
+  fn CachingTransactionSignatureChecker::VerifyPQSignature	0/9 edges
+  fn CheckPQLargeElementUse	55/80 edges
+  fn ComputeP2MRMerkleRoot	5/9 edges
+  fn EvalChecksigPQ	13/26 edges
+  fn GenericTransactionSignatureChecker<CMutableTransaction>::CheckPQSignature	12/28 edges
+  fn GenericTransactionSignatureChecker<CTransaction>::CheckPQSignature	0/28 edges
+  fn PQVerify	11/19 edges
+  fn SignatureCache::ComputeEntryPQ	0/1 edges

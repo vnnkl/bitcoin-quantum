@@ -1,0 +1,8 @@
+p2mr_script	cov 2621	ft 3657
+  Core+prototype interpreter.cpp	305/3021 edges
+  Core+prototype sigcache.cpp	0/78 edges
+  liboqs Falcon-512 (verify files)	104/1481 edges
+  liboqs ML-DSA-44	199/2719 edges
+  liboqs SHA-3/SHAKE	504/7696 edges
+  liboqs SLH-DSA (slh_dsa_c)	420/1599 edges
+  prototype script/pqsig.cpp	14/27 edges

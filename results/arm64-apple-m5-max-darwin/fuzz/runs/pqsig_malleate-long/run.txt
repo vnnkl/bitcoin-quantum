@@ -1,0 +1,15 @@
+target pqsig_malleate
+label long
+seconds 7200
+fork_jobs 1
+max_len 512
+binary_sha256 3215581f2d9253268ca7c89d783e6ef0e34ce71a246ba9eda00af02c6c3ab6fd
+corpus ~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/corpus/pqsig_malleate
+seeded yes
+corpus_files_start 122
+start 1796673663
+end 1796680967
+wall_seconds 7304
+exit 0
+corpus_files_end 150
+artifacts 0

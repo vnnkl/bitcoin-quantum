@@ -22,7 +22,11 @@ inputs=("$CORPUS")
 [ -d "$SEEDS" ] && [ -z "${NO_SEEDS:-}" ] && inputs+=("$SEEDS")
 
 cat "$FUZZ_DIR/core/test/sanitizer_suppressions/ubsan" "$ROOT/tools/fuzz/ubsan_liboqs.supp" > "$RUN/ubsan.supp"
-export ASAN_OPTIONS="abort_on_error=1:symbolize=1:detect_stack_use_after_return=1:check_initialization_order=1:strict_init_order=1"
+# Leak checking is off by default on macOS; DETECT_LEAKS=1 turns it on. libFuzzer's own RSS
+# thread object is never freed and is suppressed.
+{ echo "leak:fuzzer::StartRssThread"; cat "$FUZZ_DIR/core/test/sanitizer_suppressions/lsan"; } > "$RUN/lsan.supp"
+export LSAN_OPTIONS="suppressions=$RUN/lsan.supp"
+export ASAN_OPTIONS="abort_on_error=1:symbolize=1:detect_stack_use_after_return=1:check_initialization_order=1:strict_init_order=1:detect_leaks=${DETECT_LEAKS:-0}"
 export UBSAN_OPTIONS="suppressions=$RUN/ubsan.supp:print_stacktrace=1:halt_on_error=1:report_error_type=1"
 export ASAN_SYMBOLIZER_PATH="${ASAN_SYMBOLIZER_PATH:-/opt/homebrew/opt/llvm/bin/llvm-symbolizer}"
 
@@ -33,6 +37,7 @@ trap 'kill $LOADER 2>/dev/null || true' EXIT
 start=$(date +%s)
 {
   echo "target $TARGET"; echo "label $LABEL"; echo "seconds $SECS"; echo "fork_jobs $JOBS"; echo "max_len $MAXLEN"
+  echo "detect_leaks ${DETECT_LEAKS:-0}"
   echo "binary_sha256 $(shasum -a 256 "$BIN" | cut -d' ' -f1)"
   echo "corpus $CORPUS"; echo "seeded $([ -z "${NO_SEEDS:-}" ] && [ -d "$SEEDS" ] && echo yes || echo no)"
   echo "corpus_files_start $(find "$CORPUS" -type f | wc -l | tr -d ' ')"

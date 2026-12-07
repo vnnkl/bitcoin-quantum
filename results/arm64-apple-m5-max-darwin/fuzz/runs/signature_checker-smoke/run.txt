@@ -1,0 +1,15 @@
+target signature_checker
+label smoke
+seconds 60
+fork_jobs 1
+max_len 4096
+binary_sha256 3215581f2d9253268ca7c89d783e6ef0e34ce71a246ba9eda00af02c6c3ab6fd
+corpus ~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/corpus/signature_checker
+seeded no
+corpus_files_start 0
+start 1796673334
+end 1796673404
+wall_seconds 70
+exit 0
+corpus_files_end 776
+artifacts 0

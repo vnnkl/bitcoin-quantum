@@ -222,7 +222,9 @@ Section 6 has its own steps in `results/<host_id>/slh_grinding.md`.
 ## Not done
 
 - Raspberry Pi or other low-end ARM numbers.
-- Sanitizer and libFuzzer runs.
+- Sanitizer and libFuzzer runs: done after this report, see
+  `results/arm64-apple-m5-max-darwin/fuzz.md` (no memory-safety bug; one liboqs UB, two
+  harness-invariant breaks).
 - A fixed signature corpus inside the upstream `pq_verify_bench` (section 6
   uses its own tools and a reproducible corpus instead).
 - SLH-DSA grinding on a GPU, or against a slower core's Schnorr speed.

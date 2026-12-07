@@ -1,0 +1,8 @@
+pqsig_malleate	cov 1638	ft 3936
+  Core+prototype interpreter.cpp	1/3021 edges
+  Core+prototype sigcache.cpp	14/78 edges
+  liboqs Falcon-512 (verify files)	103/1481 edges
+  liboqs ML-DSA-44	243/2719 edges
+  liboqs SHA-3/SHAKE	502/7696 edges
+  liboqs SLH-DSA (slh_dsa_c)	405/1599 edges
+  prototype script/pqsig.cpp	10/27 edges

@@ -1,0 +1,15 @@
+target p2mr_script
+label long
+seconds 7200
+fork_jobs 2
+max_len 20000
+binary_sha256 3215581f2d9253268ca7c89d783e6ef0e34ce71a246ba9eda00af02c6c3ab6fd
+corpus ~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/corpus/p2mr_script
+seeded yes
+corpus_files_start 940
+start 1796673663
+end 1796680923
+wall_seconds 7260
+exit 0
+corpus_files_end 1388
+artifacts 0

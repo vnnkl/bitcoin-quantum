@@ -4,6 +4,7 @@
 #
 #   scripts/fuzz_campaign.sh smoke   # 5 min seeded vs unseeded per PQ target, 1 min per Core target
 #   scripts/fuzz_campaign.sh long    # LONG_SECONDS (default 2 h) across PQ and Core script targets
+#   scripts/fuzz_campaign.sh leaks   # LEAK_SECONDS (default 15 min) per PQ target with leak checking
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN="$ROOT/scripts/fuzz_run.sh"
@@ -44,8 +45,19 @@ long() {
   wait
 }
 
+# Leak checking (DETECT_LEAKS=1) on the four PQ targets, 4 cores; MSan runs beside it
+# (scripts/fuzz_msan_linux.sh ... 1800 4).
+leaks() {
+  local t
+  for t in "${PQ_TARGETS[@]}"; do
+    DETECT_LEAKS=1 "$RUN" "$t" leaks "${LEAK_SECONDS:-900}" 1 "$(max_len "$t")" > /dev/null &
+  done
+  wait
+}
+
 case "${1:-}" in
   smoke) smoke ;;
   long) long ;;
-  *) echo "usage: $0 smoke|long" >&2; exit 2 ;;
+  leaks) leaks ;;
+  *) echo "usage: $0 smoke|long|leaks" >&2; exit 2 ;;
 esac

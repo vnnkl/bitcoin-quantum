@@ -1,0 +1,16 @@
+script	cov 3920	ft 8978
+  Core+prototype interpreter.cpp	51/3021 edges
+  Core+prototype sigcache.cpp	0/78 edges
+  liboqs Falcon-512 (verify files)	0/1481 edges
+  liboqs ML-DSA-44	0/2719 edges
+  liboqs SHA-3/SHAKE	0/7696 edges
+  liboqs SLH-DSA (slh_dsa_c)	0/1599 edges
+  prototype script/pqsig.cpp	0/27 edges
+  fn CachingTransactionSignatureChecker::VerifyPQSignature	0/9 edges
+  fn CheckPQLargeElementUse	0/80 edges
+  fn ComputeP2MRMerkleRoot	0/9 edges
+  fn EvalChecksigPQ	0/26 edges
+  fn GenericTransactionSignatureChecker<CMutableTransaction>::CheckPQSignature	0/28 edges
+  fn GenericTransactionSignatureChecker<CTransaction>::CheckPQSignature	0/28 edges
+  fn PQVerify	0/19 edges
+  fn SignatureCache::ComputeEntryPQ	0/1 edges

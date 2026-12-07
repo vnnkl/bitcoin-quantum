@@ -1,0 +1,26 @@
+INFO: Seed: 2475735803
+#1906: cov: 1490 ft: 1798 corp: 13 exec/s: 953 oom/timeout/crash: 0/0/0 time: 2s job: 1 dft_time: 0
+#4935: cov: 1588 ft: 2376 corp: 51 exec/s: 1009 oom/timeout/crash: 0/0/0 time: 5s job: 2 dft_time: 0
+#9834: cov: 1590 ft: 2450 corp: 64 exec/s: 1224 oom/timeout/crash: 0/0/0 time: 10s job: 3 dft_time: 0
+#15362: cov: 1593 ft: 2479 corp: 74 exec/s: 1105 oom/timeout/crash: 0/0/0 time: 15s job: 4 dft_time: 0
+#21597: cov: 1594 ft: 2480 corp: 75 exec/s: 1039 oom/timeout/crash: 0/0/0 time: 22s job: 5 dft_time: 0
+#29489: cov: 1594 ft: 2489 corp: 76 exec/s: 1127 oom/timeout/crash: 0/0/0 time: 29s job: 6 dft_time: 0
+#38367: cov: 1594 ft: 2497 corp: 79 exec/s: 1109 oom/timeout/crash: 0/0/0 time: 38s job: 7 dft_time: 0
+#48377: cov: 1594 ft: 2500 corp: 81 exec/s: 1112 oom/timeout/crash: 0/0/0 time: 47s job: 8 dft_time: 0
+#60121: cov: 1594 ft: 2502 corp: 82 exec/s: 1174 oom/timeout/crash: 0/0/0 time: 57s job: 9 dft_time: 0
+#73144: cov: 1594 ft: 2504 corp: 83 exec/s: 1183 oom/timeout/crash: 0/0/0 time: 69s job: 10 dft_time: 0
+#86550: cov: 1594 ft: 2511 corp: 88 exec/s: 1117 oom/timeout/crash: 0/0/0 time: 81s job: 11 dft_time: 0
+#100504: cov: 1594 ft: 2511 corp: 88 exec/s: 1073 oom/timeout/crash: 0/0/0 time: 94s job: 12 dft_time: 0
+#115699: cov: 1594 ft: 2517 corp: 90 exec/s: 1085 oom/timeout/crash: 0/0/0 time: 109s job: 13 dft_time: 0
+#134502: cov: 1594 ft: 2517 corp: 90 exec/s: 1253 oom/timeout/crash: 0/0/0 time: 124s job: 14 dft_time: 0
+#153962: cov: 1595 ft: 2519 corp: 91 exec/s: 1216 oom/timeout/crash: 0/0/0 time: 141s job: 15 dft_time: 0
+#177595: cov: 1595 ft: 2519 corp: 91 exec/s: 1390 oom/timeout/crash: 0/0/0 time: 158s job: 16 dft_time: 0
+#198531: cov: 1595 ft: 2521 corp: 92 exec/s: 1163 oom/timeout/crash: 0/0/0 time: 176s job: 17 dft_time: 0
+#223147: cov: 1595 ft: 2521 corp: 92 exec/s: 1295 oom/timeout/crash: 0/0/0 time: 195s job: 18 dft_time: 0
+#247122: cov: 1595 ft: 2522 corp: 93 exec/s: 1198 oom/timeout/crash: 0/0/0 time: 216s job: 19 dft_time: 0
+#272858: cov: 1596 ft: 2525 corp: 95 exec/s: 1225 oom/timeout/crash: 0/0/0 time: 237s job: 20 dft_time: 0
+#305163: cov: 1596 ft: 2525 corp: 95 exec/s: 1468 oom/timeout/crash: 0/0/0 time: 260s job: 21 dft_time: 0
+#331752: cov: 1597 ft: 2526 corp: 96 exec/s: 1156 oom/timeout/crash: 0/0/0 time: 283s job: 22 dft_time: 0
+#362413: cov: 1597 ft: 2526 corp: 96 exec/s: 1277 oom/timeout/crash: 0/0/0 time: 307s job: 23 dft_time: 0
+INFO: fuzzed for 307 seconds, wrapping up soon
+INFO: exiting: 0 time: 307s

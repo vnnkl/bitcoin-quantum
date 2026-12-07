@@ -1,0 +1,16 @@
+target p2mr_script
+label leaks
+seconds 900
+fork_jobs 1
+max_len 20000
+detect_leaks 1
+binary_sha256 3215581f2d9253268ca7c89d783e6ef0e34ce71a246ba9eda00af02c6c3ab6fd
+corpus ~/.t3/worktrees/bitcoin-quantum/t3-d2bdcd96-c491f33d1882055b/build/fuzz/corpus/p2mr_script
+seeded yes
+corpus_files_start 1388
+start 1796680996
+end 1796681921
+wall_seconds 925
+exit 0
+corpus_files_end 1390
+artifacts 0
