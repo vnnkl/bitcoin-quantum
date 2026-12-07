@@ -33,7 +33,7 @@ def _verdict(rows):
 
 
 def _row(variant, scheme, rows):
-    verdict, reason = _verdict(rows) if rows else (INCONCLUSIVE, "scheme missing")
+    verdict, reason = _verdict(rows)
     assigned = ASSIGNED_WEIGHTS[scheme]
     fair = [r["fair_weight"] for r in rows if r["ok"]]
     if fair:
