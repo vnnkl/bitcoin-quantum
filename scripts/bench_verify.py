@@ -85,23 +85,90 @@ def _slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-def cpu_name():
-    system = platform.system()
+ARM_CPU_PARTS = {
+    "0xd03": "Cortex-A53", "0xd05": "Cortex-A55", "0xd08": "Cortex-A72", "0xd0b": "Cortex-A76",
+    "0xd0c": "Neoverse-N1", "0xd40": "Neoverse-V1", "0xd49": "Neoverse-N2", "0xd4f": "Neoverse-V2",
+}
+
+
+def _field(text, key):
+    """Value of the first `key : value` line (case-insensitive key), or None."""
+    for line in text.splitlines():
+        name, sep, value = line.partition(":")
+        if sep and name.strip().lower() == key.lower() and value.strip():
+            return value.strip()
+    return None
+
+
+def _arm_part_names(cpuinfo):
+    parts = []
+    for line in cpuinfo.splitlines():
+        name, sep, value = line.partition(":")
+        part = value.strip().lower()
+        if sep and name.strip().lower() == "cpu part" and part in ARM_CPU_PARTS and part not in parts:
+            parts.append(part)
+    return "+".join(ARM_CPU_PARTS[p] for p in sorted(parts))
+
+
+def linux_cpu_name(cpuinfo="", device_tree_model="", lscpu=""):
+    """First usable of: cpuinfo 'model name', device-tree model, lscpu 'Model name', mapped 'CPU part'."""
+    return (_field(cpuinfo, "model name")
+            or device_tree_model.replace("\0", "").strip()
+            or _field(lscpu, "Model name")
+            or _arm_part_names(cpuinfo)
+            or "")
+
+
+def _read(path):
     try:
-        if system == "Darwin":
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _lscpu():
+    try:
+        return subprocess.check_output(["lscpu"], text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def cpu_name():
+    try:
+        if platform.system() == "Darwin":
             return subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
-        if system == "Linux":
-            with open("/proc/cpuinfo", encoding="utf-8") as f:
-                for line in f:
-                    if line.startswith(("model name", "Model", "Hardware")):
-                        return line.split(":", 1)[1].strip()
     except (OSError, subprocess.CalledProcessError):
         pass
+    if platform.system() == "Linux":
+        cpuinfo = _read("/proc/cpuinfo")
+        name = linux_cpu_name(cpuinfo, _read("/proc/device-tree/model"))
+        return name or linux_cpu_name(cpuinfo, "", _lscpu()) or "unknown-cpu"
     return platform.processor() or "unknown-cpu"
 
 
+def make_host_id(machine, cpu, system):
+    return "-".join([machine.lower(), _slug(cpu) or "unknown-cpu", system.lower()])
+
+
 def host_id():
-    return "-".join([platform.machine().lower(), _slug(cpu_name()), platform.system().lower()])
+    return make_host_id(platform.machine(), cpu_name(), platform.system())
+
+
+def os_release_pretty_name(text):
+    for line in text.splitlines():
+        key, sep, value = line.partition("=")
+        if sep and key == "PRETTY_NAME":
+            return value.strip().strip('"\'')
+    return ""
+
+
+def os_version():
+    if platform.system() == "Darwin":
+        return platform.mac_ver()[0]
+    if platform.system() == "Linux":
+        return os_release_pretty_name(_read("/etc/os-release"))
+    return ""
 
 
 def platform_info(data, build_dir):
@@ -109,6 +176,7 @@ def platform_info(data, build_dir):
     sources = data["sources"]
     return {
         "os": f"{platform.system()} {platform.release()}",
+        "os_version": os_version(),
         "arch": platform.machine(),
         "cpu": cpu_name(),
         "cc": data["compiler"],

@@ -37,11 +37,15 @@ One JSONL record per (run, variant, scheme) in `results/<host_id>/verify.jsonl`:
   "fair_weight": 104,
   "assigned_weight": 150,
   "ok": true,
-  "platform": {"os": "...", "arch": "...", "cpu": "...", "cc": "...", "liboqs_version": "...",
+  "platform": {"os": "...", "os_version": "...", "arch": "...", "cpu": "...", "cc": "...", "liboqs_version": "...",
                "liboqs_commit": "...", "secp_commit": "...", "prototype_commit": "...",
                "manifest_sha256": "...", "bench_sha256": {"strict": "...", "native": "..."}}
 }
 ```
+
+`host_id` on Linux takes the CPU name from `/proc/cpuinfo` `model name`, else `/proc/device-tree/model`, else
+`lscpu` `Model name`, else the `CPU part` ids of common Arm cores (Cortex-A53/A55/A72/A76, Neoverse-N1/V1/N2/V2).
+`os_version` is `platform.mac_ver()` on macOS and `/etc/os-release` `PRETTY_NAME` on Linux.
 
 `order` is the variant's position within its run (0 first, 1 second). Odd runs go strict then native, even runs
 native then strict. `cc` and the three commits come from `build/manifest.json`, not from the current checkout.

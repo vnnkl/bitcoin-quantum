@@ -55,6 +55,7 @@ class RunThroughManifest(FakeBuild):
         self.assertEqual((plat["cc"], plat["liboqs_commit"], plat["secp_commit"], plat["prototype_commit"]),
                          ("fake cc 9", "a" * 40, "b" * 40, "c" * 40))
         self.assertEqual(plat["manifest_sha256"], m.sha256_file(self.manifest))
+        self.assertIn("os_version", plat)
         self.assertEqual(set(plat["bench_sha256"]), {"strict", "native"})
 
     def test_scale_is_recorded(self):
