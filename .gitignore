@@ -1,0 +1,4 @@
+vendor/
+.omx/
+build/
+*.o
