@@ -197,6 +197,22 @@ per block, that is roughly 41 x 0.13 core-hours for L=2 at 1,000 candidates
 each (inferred). That is affordable, which is why ground signatures are the
 right worst case.
 
+### Independent rerun (measured)
+
+A second person reran two steps from the same artifacts, at load average
+about 4.7:
+
+- `slh_grind.py time build/slh/A_sel.bin --k 301`
+  (`slh/A_sel_time_verify_rerun.csv`): fair weight 972.0 for the typical
+  signature and 1155.3 for the L=2 ground one, all `ok=1`.
+- `slh_grind.py core ... --runs 1`, 5 rounds
+  (`slh/core_bench_verify_rerun.txt`): C ground 1.158 s [1.157..1.160],
+  Taproot 1.163 s [1.163..1.164], so -0.5% instead of -1.4%. The ranges still
+  do not overlap. C typical is -2.5% and the pure SLH-DSA blocks are unchanged.
+
+The mixed block stays below Taproot, but the margin is between 0.5% and 1.4%
+depending on the run.
+
 ### Invalid signatures (inferred, not measured)
 
 Every layer's message is computed from bytes in the signature, and the root
