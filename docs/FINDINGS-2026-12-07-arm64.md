@@ -41,7 +41,7 @@ schemes. `nm` finds no liboqs common SHA-256 symbol, ARMv8 or C, in either bench
 binary. ML-DSA-44 and Falcon-512 hash with SHAKE, and SLH-DSA uses its own
 portable SHA-256 (`slh_dsa_c/sha2_256.c`, the only SHA-256 compression symbol
 linked). The timings agree: native SLH-DSA is no faster than strict (median
-237 µs vs 231 µs). The guard also does not check `OQS_USE_ARM_AES_INSTRUCTIONS`,
+237.7 µs vs 240.5 µs). The guard also does not check `OQS_USE_ARM_AES_INSTRUCTIONS`,
 `OQS_USE_ARM_NEON_INSTRUCTIONS`, or on x86 `OQS_USE_AES_INSTRUCTIONS`,
 `OQS_USE_AVX_INSTRUCTIONS` and `OQS_ENABLE_SHA3_xkcp_low_avx2`. None of the
 code they enable is linked by these three verifiers. Adding them to the guard
@@ -74,15 +74,15 @@ straddles the threshold.
 
 | scheme | assigned | x86, author's range | arm64, median [min..max] | headroom at max, x86 → arm64 |
 |---|---|---|---|---|
-| ML-DSA-44 | 150 | 102–125 | 105.3 [102.4..107.3] | 17% → 28% |
-| SLH-DSA-SHA2-128s | 1100 | 755–890 | 967.3 [940.8..1031.1] | 19% → 6% |
-| Falcon-512 | 100 | 52–63 | 80.2 [79.6..82.4] | 37% → 18% |
+| ML-DSA-44 | 150 | 102–125 | 104.6 [102.1..107.8] | 17% → 28% |
+| SLH-DSA-SHA2-128s | 1100 | 755–890 | 988.6 [951.7..1044.4] | 19% → 5% |
+| Falcon-512 | 100 | 52–63 | 81.1 [78.6..83.1] | 37% → 17% |
 
 The x86 ranges are from the author's `docs/BIP-DRAFT.md` (Xeon, one core).
 
-Raw medians, strict build: Schnorr 11.94 µs, ML-DSA-44 25.06 µs, SLH-DSA
-230.98 µs, Falcon-512 19.09 µs. The native build (aarch64 backends on, rejected
-by the guard) gives fair weights of 74.6, 999.1 and 63.3. All rows are in
+Raw medians, strict build: Schnorr 12.13 µs, ML-DSA-44 25.60 µs, SLH-DSA
+240.54 µs, Falcon-512 19.86 µs. The native build (aarch64 backends on, rejected
+by the guard) gives fair weights of 75.3, 981.4 and 62.7. All rows are in
 `results/arm64-apple-m5-max-darwin/SUMMARY.md`.
 
 - No run exceeds an assigned weight on this machine.
@@ -109,9 +109,10 @@ Limits of these numbers:
   Section 6 covers what a signer who chooses the signature can do with this.
 - Each bench verifies one signature repeatedly, so key and signature stay hot in
   L1 cache. A real block streams distinct signatures.
-- The machine was not idle. The load average was 35–75 on 18 cores from
-  unrelated containers. Medians matched an earlier run at load 14 to within 1%.
-  Maxima moved by up to 2% (SLH-DSA 1009 → 1031). The M5 Max has two core tiers
+- The machine was not idle. These runs used the final build flags at load
+  average 6–7 on 18 cores. An earlier build at load 35–75 gave medians within
+  2% (SLH-DSA 967.3, max 1031.1). SLH-DSA moves most between runs because each
+  process signs a fresh message. The M5 Max has two core tiers
   (6 "Super", 12 "Performance") and no efficiency cores. A run may land on
   either tier, and the bench does not record which.
 - The limiter was not profiled. Hash and NTT work on one core is inferred from

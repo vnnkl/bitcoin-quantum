@@ -1,0 +1,18 @@
+{
+ "records": "build/slh/A_sel.bin",
+ "records_sha256": "ffcc56116b8d589564044b57af4f645e7139ad1b64319f55405b415446da0e03",
+ "k": 1001,
+ "slh_time_sha256": "e24176e3bd7c39f05b2f6f89d9d21071c0208b3b3cce4cd23c91c3641f482fee",
+ "load_before": [
+  6.14,
+  7.01,
+  9.27
+ ],
+ "load_after": [
+  6.21,
+  7.01,
+  9.26
+ ],
+ "wall_s": 2.1,
+ "started": "2026-12-07T20:24:48"
+}

@@ -264,7 +264,9 @@ generation are parallel and must not overlap a timing step.
   six layers) sit close to the model's expected 6 x 351.6 = 2110.
 - The 1e5 and 1e6 candidate points are inferred, not run. The measured points
   up to 12,000 track the model within 1.5%.
-- These runs used the build artifacts recorded above. Main has since changed
-  the strict liboqs flags and the standalone secp256k1 configure (`23cae9f`,
-  `d707881`). The compression counts do not depend on build flags. The
-  timings would need a rerun against the new artifacts.
+- Main later changed the strict liboqs flags and the standalone secp256k1
+  configure (`23cae9f`, `d707881`). The compression counts do not depend on
+  build flags. The standalone timing was rerun against the rebuilt artifacts
+  (`slh/A_sel_time_newbuild.csv`, same signatures by hash, load about 6): fair
+  weight 970.8 typical and 1158.7 for L=2, within 0.4% of the earlier runs. The
+  Core block bench was not rebuilt against them.
