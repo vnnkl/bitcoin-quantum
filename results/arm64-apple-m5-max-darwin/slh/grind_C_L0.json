@@ -1,0 +1,20 @@
+{
+ "key": 100000,
+ "msg": "90a748d5cc92bde462ca551b2f1129a8157e3afbd6582acf143f386df0e88c2e",
+ "layers": 0,
+ "bits": 0,
+ "prefix": 0,
+ "roots": [],
+ "hits": 24,
+ "jobs": 12,
+ "wall_s": 0.6,
+ "not_ok": 0,
+ "best_R": "00000000000000090000000000000000",
+ "best_compressions": 2394,
+ "slhx_sha256": "9e524f8c72f61e4a07a612b360cc996b6c3ae5ff3fd09b1e610a6fc3ee83e810",
+ "load_after": [
+  12.38,
+  13.05,
+  12.16
+ ]
+}

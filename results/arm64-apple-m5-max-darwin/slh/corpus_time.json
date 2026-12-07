@@ -1,0 +1,18 @@
+{
+ "records": "build/slh/corpus.bin",
+ "records_sha256": "47906b6e68e79bd06082362c751f4526ab09d31feed86bfd274a3c25b8a429e2",
+ "k": 31,
+ "slh_time_sha256": "53cef82bab2bb4ec1a69420cb315c0ec46322bdc00475b50e9565aaf58af2947",
+ "load_before": [
+  11.83,
+  8.8,
+  11.09
+ ],
+ "load_after": [
+  10.24,
+  8.63,
+  10.98
+ ],
+ "wall_s": 21.2,
+ "started": "2026-12-07T19:26:48"
+}

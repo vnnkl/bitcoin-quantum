@@ -223,21 +223,27 @@ def extrapolation_section(d, fw):
     print()
 
 
-def ground_timing_section(d):
-    path = d / "A_sel_time.csv"
-    if not path.exists():
+def ground_timing_section(d, fw):
+    runs = sorted(d.glob("A_sel_time_r*.csv"))
+    if not runs:
         return
-    rows = read(path)
-    meta = json.loads((d / "A_sel_time.json").read_text())
     labels = read(d / "A_labels.csv")
-    print("## Ground signatures, timed\n")
-    print(f"slh_time, k={meta['k']}, load {meta['load_before']} before, {meta['load_after']} after.\n")
-    print("| signature | compressions | ok | verify min us | verify med us | Schnorr min us | fair weight (min/min) |")
-    print("|---|---|---|---|---|---|---|")
-    for lab, r in zip(labels, rows):
-        fwv = SCHNORR_WEIGHT * float(r["slh_min_us"]) / float(r["schnorr_min_us"])
-        print(f"| {lab['label']} | {lab['compressions']} | {r['ok']} | {r['slh_min_us']} | {r['slh_med_us']} | "
-              f"{r['schnorr_min_us']} | {fmt(fwv)} |")
+    metas = [json.loads(p.with_suffix(".json").read_text()) for p in runs]
+    per_run = [read(p) for p in runs]
+    assert all(r["ok"] == "1" for rs in per_run for r in rs), "a selected signature failed to verify"
+    print("## Selected signatures, timed\n")
+    print(f"slh_time, {len(runs)} serial runs, k={metas[0]['k']} each; load before each run: "
+          + ", ".join(str(m["load_before"][0]) for m in metas) + ". Per run: SLH min, Schnorr min. "
+          "Median [min..max] over runs.\n")
+    print("| signature | compressions | verify min us | Schnorr min us | fair weight | fit predicts |")
+    print("|---|---|---|---|---|---|")
+    for i, lab in enumerate(labels):
+        slh = [float(rs[i]["slh_min_us"]) for rs in per_run]
+        sch = [float(rs[i]["schnorr_min_us"]) for rs in per_run]
+        fws = [SCHNORR_WEIGHT * a / b for a, b in zip(slh, sch)]
+        print(f"| {lab['label']} | {lab['compressions']} | {st.median(slh):.2f} [{min(slh):.2f}..{max(slh):.2f}] | "
+              f"{st.median(sch):.3f} | {st.median(fws):.1f} [{min(fws):.1f}..{max(fws):.1f}] | "
+              f"{fmt(fw(int(lab['compressions'])))} |")
     print()
 
 
@@ -285,7 +291,7 @@ def main():
     fw, _, _ = corpus_section(d)
     grind_section(d, fw)
     extrapolation_section(d, fw)
-    ground_timing_section(d)
+    ground_timing_section(d, fw)
     core_section(d)
 
 

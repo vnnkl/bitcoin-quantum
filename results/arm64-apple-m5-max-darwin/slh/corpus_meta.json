@@ -1,0 +1,9 @@
+{
+ "n": 2000,
+ "jobs": 12,
+ "wall_s": 57.1,
+ "records": "build/slh/corpus.bin",
+ "records_sha256": "47906b6e68e79bd06082362c751f4526ab09d31feed86bfd274a3c25b8a429e2",
+ "slhx_sha256": "92c2aa52973620c700845c489f4bd6bab47b6bf1b36fe6cfbce4d3588a22c39e",
+ "not_ok": []
+}

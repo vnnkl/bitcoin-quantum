@@ -1,0 +1,32 @@
+# load_before [7.63, 11.74, 11.72]
+# load_after [7.26, 11.6, 11.66]
+# test_bitcoin_sha256 f724e89bf38087c6660e79a6e552241796b335b1d13c421a910d0d9100cac8b1
+# rounds 5 reps 11
+Running 1 test case...
+BENCH round=1 case=A label=random_2199 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=2.8177 input_med_ms=2.8291 block_s_min=0.1189 block_s_med=0.1194
+BENCH round=1 case=A label=ground_L2_2634 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=3.3542 input_med_ms=3.3603 block_s_min=0.1416 block_s_med=0.1419
+BENCH round=1 case=C label=random_2214 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.4108 input_med_ms=27.4925 block_s_min=1.1158 block_s_med=1.1191
+BENCH round=1 case=C label=ground_L2_2664 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.9964 input_med_ms=28.0321 block_s_min=1.1396 block_s_med=1.1411
+BENCH round=1 case=T label=taproot slh_checks=0 schnorr_checks=2000 witness=99950 budget_left=0 input_min_ms=29.0064 input_med_ms=29.0413 block_s_min=1.1608 block_s_med=1.1622
+BENCH round=2 case=T label=taproot slh_checks=0 schnorr_checks=2000 witness=99950 budget_left=0 input_min_ms=28.9970 input_med_ms=29.0157 block_s_min=1.1605 block_s_med=1.1612
+BENCH round=2 case=C label=ground_L2_2664 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.9806 input_med_ms=28.0181 block_s_min=1.1390 block_s_med=1.1405
+BENCH round=2 case=C label=random_2214 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.4225 input_med_ms=27.4574 block_s_min=1.1162 block_s_med=1.1177
+BENCH round=2 case=A label=ground_L2_2634 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=3.3527 input_med_ms=3.3578 block_s_min=0.1415 block_s_med=0.1417
+BENCH round=2 case=A label=random_2199 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=2.8124 input_med_ms=2.8201 block_s_min=0.1187 block_s_med=0.1190
+BENCH round=3 case=A label=random_2199 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=2.8148 input_med_ms=2.8211 block_s_min=0.1188 block_s_med=0.1191
+BENCH round=3 case=A label=ground_L2_2634 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=3.3576 input_med_ms=3.3622 block_s_min=0.1417 block_s_med=0.1419
+BENCH round=3 case=C label=random_2214 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.3770 input_med_ms=27.4403 block_s_min=1.1144 block_s_med=1.1170
+BENCH round=3 case=C label=ground_L2_2664 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=28.0055 input_med_ms=28.0272 block_s_min=1.1400 block_s_med=1.1409
+BENCH round=3 case=T label=taproot slh_checks=0 schnorr_checks=2000 witness=99950 budget_left=0 input_min_ms=29.0290 input_med_ms=29.8646 block_s_min=1.1617 block_s_med=1.1952
+BENCH round=4 case=T label=taproot slh_checks=0 schnorr_checks=2000 witness=99950 budget_left=0 input_min_ms=28.9745 input_med_ms=29.0476 block_s_min=1.1596 block_s_med=1.1625
+BENCH round=4 case=C label=ground_L2_2664 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=28.0164 input_med_ms=28.0698 block_s_min=1.1404 block_s_med=1.1426
+BENCH round=4 case=C label=random_2214 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.3964 input_med_ms=27.5194 block_s_min=1.1152 block_s_med=1.1202
+BENCH round=4 case=A label=ground_L2_2634 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=3.3555 input_med_ms=3.3615 block_s_min=0.1417 block_s_med=0.1419
+BENCH round=4 case=A label=random_2199 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=2.8135 input_med_ms=2.8173 block_s_min=0.1188 block_s_med=0.1189
+BENCH round=5 case=A label=random_2199 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=2.8205 input_med_ms=2.8219 block_s_min=0.1191 block_s_med=0.1191
+BENCH round=5 case=A label=ground_L2_2634 slh_checks=12 schnorr_checks=0 witness=94755 budget_left=81605 input_min_ms=3.3497 input_med_ms=3.3560 block_s_min=0.1414 block_s_med=0.1417
+BENCH round=5 case=C label=random_2214 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=27.4209 input_med_ms=27.5033 block_s_min=1.1162 block_s_med=1.1195
+BENCH round=5 case=C label=ground_L2_2664 slh_checks=12 schnorr_checks=1702 witness=98267 budget_left=17 input_min_ms=28.0684 input_med_ms=28.2011 block_s_min=1.1425 block_s_med=1.1479
+BENCH round=5 case=T label=taproot slh_checks=0 schnorr_checks=2000 witness=99950 budget_left=0 input_min_ms=28.9802 input_med_ms=29.0460 block_s_min=1.1598 block_s_med=1.1624
+
+*** No errors detected

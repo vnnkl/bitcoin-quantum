@@ -1,0 +1,48 @@
+{
+ "key": 100000,
+ "msg": "f965b762d6971c9602a164bad46d2265b647b22c27338ec2f55b7b123e5fb97e",
+ "layers": 3,
+ "bits": 27,
+ "prefix": 14980748,
+ "roots": [
+  {
+   "layer": 6,
+   "parent": 0,
+   "t": 57,
+   "chain_steps": 360,
+   "compressions": 149683712,
+   "seconds": 15.73,
+   "file": "roots_key100000_layer6_parent0.csv"
+  },
+  {
+   "layer": 5,
+   "parent": 57,
+   "t": 75,
+   "chain_steps": 360,
+   "compressions": 149683712,
+   "seconds": 15.75,
+   "file": "roots_key100000_layer5_parent57.csv"
+  },
+  {
+   "layer": 4,
+   "parent": 29259,
+   "t": 140,
+   "chain_steps": 345,
+   "compressions": 149683712,
+   "seconds": 15.91,
+   "file": "roots_key100000_layer4_parent29259.csv"
+  }
+ ],
+ "hits": 120,
+ "jobs": 12,
+ "wall_s": 1186.1,
+ "not_ok": 0,
+ "best_R": "0000000000000bc10000000004f8eeaa",
+ "best_compressions": 2604,
+ "slhx_sha256": "9e524f8c72f61e4a07a612b360cc996b6c3ae5ff3fd09b1e610a6fc3ee83e810",
+ "load_after": [
+  4.65,
+  6.67,
+  10.18
+ ]
+}
