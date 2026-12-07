@@ -5,6 +5,7 @@ The bench binary is the prototype's own, unchanged. This script only parses what
 """
 import argparse
 import json
+import math
 import os
 import platform
 import re
@@ -12,10 +13,13 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import manifest as build_manifest  # noqa: E402
 from summarize import ASSIGNED_WEIGHTS  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VARIANTS = ("strict", "native")
+# The upstream bench computes iterations as scale * 10000 in a signed 32-bit int.
+MAX_SCALE = 107374
 LIBOQS_NAMES = {
     "ML-DSA-44": "ML-DSA-44",
     "SLH_DSA_PURE_SHA2_128S": "SLH-DSA-SHA2-128s",
@@ -33,10 +37,17 @@ class BenchParseError(Exception):
     pass
 
 
+def _positive(value, what, line):
+    if not (math.isfinite(value) and value > 0):
+        raise BenchParseError(f"{what} must be a finite positive number in line: {line}")
+    return value
+
+
 def parse_bench_output(text):
     """Parse bench stdout into (schnorr_us, schnorr_ok, liboqs_version, scheme rows).
 
-    Raises BenchParseError on any line that is not understood or any unknown scheme.
+    Raises BenchParseError on an unknown line, a duplicate or missing schnorr, liboqs or scheme
+    line, or a non-positive timing.
     """
     schnorr = version = None
     rows = []
@@ -44,13 +55,20 @@ def parse_bench_output(text):
         if not line.strip():
             continue
         if m := SCHNORR_RE.match(line):
-            schnorr = (float(m[1]), m[2] == "1")
+            if schnorr is not None:
+                raise BenchParseError(f"duplicate schnorr line: {line!r}")
+            schnorr = (_positive(float(m[1]), "schnorr_us", line), m[2] == "1")
         elif m := VERSION_RE.match(line):
+            if version is not None:
+                raise BenchParseError(f"duplicate liboqs version line: {line!r}")
             version = m[1]
         elif m := SCHEME_RE.match(line):
             if m[1] not in LIBOQS_NAMES:
                 raise BenchParseError(f"unknown scheme {m[1]!r} in line: {line}")
-            rows.append({"scheme": LIBOQS_NAMES[m[1]], "verify_us": float(m[2]),
+            name = LIBOQS_NAMES[m[1]]
+            if any(r["scheme"] == name for r in rows):
+                raise BenchParseError(f"duplicate scheme line for {name}: {line!r}")
+            rows.append({"scheme": name, "verify_us": _positive(float(m[2]), "verify_us", line),
                          "fair_weight": int(m[4]), "ok": m[5] == "1"})
         else:
             raise BenchParseError(f"unparseable bench line: {line!r}")
@@ -86,71 +104,104 @@ def host_id():
     return "-".join([platform.machine().lower(), _slug(cpu_name()), platform.system().lower()])
 
 
-def git_head(path):
-    try:
-        return subprocess.check_output(["git", "-C", path, "rev-parse", "HEAD"], text=True).strip()
-    except (OSError, subprocess.CalledProcessError):
-        raise SystemExit(f"cannot read git HEAD of {path}; run scripts/build_deps.sh first")
-
-
-def platform_info(vendor_dir, liboqs_version):
-    cc = subprocess.check_output(["c++", "--version"], text=True).splitlines()[0]
+def platform_info(data, build_dir):
+    """Platform block for every record: host from this machine, build identity from the manifest."""
+    sources = data["sources"]
     return {
         "os": f"{platform.system()} {platform.release()}",
         "arch": platform.machine(),
         "cpu": cpu_name(),
-        "cc": cc,
-        "liboqs_version": liboqs_version,
-        "liboqs_commit": git_head(os.path.join(vendor_dir, "liboqs")),
+        "cc": data["compiler"],
+        "liboqs_version": data["liboqs_version"],
+        "liboqs_commit": sources["liboqs"]["commit"],
         # secp256k1 is a subtree of Bitcoin Core, so its commit is Core's.
-        "secp_commit": git_head(os.path.join(vendor_dir, "bitcoin")),
-        "prototype_commit": git_head(os.path.join(vendor_dir, "bitcoin-pq-softfork")),
+        "secp_commit": sources["bitcoin"]["commit"],
+        "prototype_commit": sources["bitcoin-pq-softfork"]["commit"],
+        "manifest_sha256": build_manifest.sha256_file(os.path.join(build_dir, build_manifest.MANIFEST_NAME)),
+        "bench_sha256": {v: data["artifacts"][f"bench-{v}"]["sha256"] for v in VARIANTS},
     }
 
 
-def run_bench(binary, scale):
+def run_bench(binary, scale, expected_version):
     proc = subprocess.run([binary, str(scale)], capture_output=True, text=True)
     if proc.returncode != 0:
         raise SystemExit(f"{binary} exited {proc.returncode}\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}")
     try:
-        return parse_bench_output(proc.stdout)
+        parsed = parse_bench_output(proc.stdout)
     except BenchParseError as e:
         raise SystemExit(f"{binary}: {e}\n--- raw stdout ---\n{proc.stdout}")
+    if parsed[2] != expected_version:
+        raise SystemExit(f"{binary} reports liboqs {parsed[2]}, manifest says {expected_version}")
+    return parsed
 
 
-def records_for(run, variant, parsed, host, plat):
+def variant_order(run):
+    """Odd runs strict then native, even runs native then strict, so position bias cancels."""
+    return VARIANTS if run % 2 == 1 else VARIANTS[::-1]
+
+
+def records_for(run, variant, order, parsed, host, plat):
     schnorr_us, schnorr_ok, _, rows = parsed
     return [{
-        "schema": 1, "host_id": host, "run": run, "variant": variant,
+        "schema": 1, "host_id": host, "run": run, "variant": variant, "order": order,
         "scheme": r["scheme"], "verify_us": r["verify_us"], "schnorr_us": schnorr_us,
         "fair_weight": r["fair_weight"], "assigned_weight": ASSIGNED_WEIGHTS[r["scheme"]],
         "ok": r["ok"] and schnorr_ok, "platform": plat,
     } for r in rows]
 
 
-def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--scale", type=int, default=2, help="bench iteration scale (argument 1)")
-    ap.add_argument("--out", help="output JSONL (default results/<host_id>/verify.jsonl)")
-    args = ap.parse_args(argv[1:])
+def _out_path(text):
+    """Argparse type: the output's parent must exist or be creatable (a bare filename is fine)."""
+    parent = os.path.dirname(os.path.abspath(text))
+    existing = parent
+    while not os.path.exists(existing):
+        existing = os.path.dirname(existing)
+    if not os.path.isdir(existing) or not os.access(existing, os.W_OK | os.X_OK):
+        raise argparse.ArgumentTypeError(f"cannot create or write to {parent}")
+    if os.path.isdir(text):
+        raise argparse.ArgumentTypeError(f"{text} is a directory")
+    return text
 
+
+def _int_in(low, high, what):
+    def parse(text):
+        try:
+            value = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{what} must be an integer, got {text!r}")
+        if not low <= value <= high:
+            raise argparse.ArgumentTypeError(f"{what} must be in {low}..{high}, got {value}")
+        return value
+    return parse
+
+
+def parse_args(argv):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--runs", type=_int_in(1, sys.maxsize, "--runs"), default=5)
+    ap.add_argument("--scale", type=_int_in(1, MAX_SCALE, "--scale"), default=2,
+                    help=f"bench iteration scale (argument 1), 1..{MAX_SCALE}")
+    ap.add_argument("--out", type=_out_path, help="output JSONL (default results/<host_id>/verify.jsonl)")
+    return ap.parse_args(argv[1:])
+
+
+def main(argv):
+    args = parse_args(argv)
     build_dir = os.environ.get("BUILD_DIR", os.path.join(ROOT, "build"))
-    vendor_dir = os.environ.get("VENDOR_DIR", os.path.join(ROOT, "vendor"))
-    binaries = {v: os.path.join(build_dir, "bin", f"pq_verify_bench_{v}") for v in VARIANTS}
-    for path in binaries.values():
-        if not os.access(path, os.X_OK):
-            raise SystemExit(f"missing {path}; run scripts/build_deps.sh first")
+    try:
+        data = build_manifest.load(os.path.join(build_dir, build_manifest.MANIFEST_NAME))
+        binaries = build_manifest.verify_binaries(data, build_dir, VARIANTS)
+    except build_manifest.ManifestError as e:
+        raise SystemExit(str(e))
+    plat = platform_info(data, build_dir)
 
     host = host_id()
     out = args.out or os.path.join(ROOT, "results", host, "verify.jsonl")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    records, plat = [], None
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    records = []
     for run in range(1, args.runs + 1):
-        for variant in VARIANTS:
-            parsed = run_bench(binaries[variant], args.scale)
-            plat = plat or platform_info(vendor_dir, parsed[2])
-            records += records_for(run, variant, parsed, host, plat)
+        for order, variant in enumerate(variant_order(run)):
+            parsed = run_bench(binaries[variant], args.scale, data["liboqs_version"])
+            records += records_for(run, variant, order, parsed, host, plat)
             print(f"run {run} {variant}: " + ", ".join(
                 f"{r['scheme']}={r['fair_weight']}" for r in parsed[3]), flush=True)
     with open(out, "w", encoding="utf-8") as f:

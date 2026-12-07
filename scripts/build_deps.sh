@@ -109,7 +109,6 @@ build_oqs() { # variant flags...
   if [ "$variant" = strict ]; then
     manifest set "$MANIFEST" liboqs_version "$version"
   fi
-  inputs+=("liboqs_version=$version")
   manifest record "$MANIFEST" "oqs-$variant" "$art" "${inputs[@]}"
 }
 
