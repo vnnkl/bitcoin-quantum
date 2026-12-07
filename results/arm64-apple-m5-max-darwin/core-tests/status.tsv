@@ -1,0 +1,4 @@
+step	exit	command
+unit	0	build/core-pq/build-strict/bin/test_bitcoin --run_test=p2mr_pq_tests,versionbits_tests,script_tests,transaction_tests,sighash_tests,script_standard_tests,txvalidationcache_tests --log_level=test_suite
+unit_list	0	build/core-pq/build-strict/bin/test_bitcoin --run_test=p2mr_pq_tests,versionbits_tests,script_tests,transaction_tests,sighash_tests,script_standard_tests,txvalidationcache_tests --list_content
+functional	0	env PQ_LIBOQS=build/oqs-install-shared/lib/liboqs.dylib python3 build/core-pq/build-strict/test/functional/test_runner.py --jobs=6 feature_p2mr_pq.py feature_taproot.py feature_block.py feature_segwit.py mining_basic.py mempool_accept.py feature_versionbits_warning.py

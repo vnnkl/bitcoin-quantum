@@ -1,0 +1,6 @@
+core_base_commit f0de87f040621468b956f01f526a43a010310501
+core_tree_dirty_files 28
+patched_tree_diff_sha256 a9fddf0a7e4c10ea46f0a88f8b53ae99a991bfc6a8150fb2c1f520866eec0d64
+untracked_files_sha256 9a8bd6e334e0fb7edbe5c4ec6361e9ce4dd0f04067f9aabecbaf488f9844b516
+compiler Apple clang version 21.0.0 (clang-2100.3.34.1)
+uname Darwin 27.0.0 arm64
