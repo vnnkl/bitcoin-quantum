@@ -1,0 +1,158 @@
+{
+  "artifacts": {
+    "bench-native": {
+      "inputs": [
+        "commit=486de726b3e60d3f075b860e0c6fe84af09d02df",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "flags=-O2 -std=c++17",
+        "liboqs_a=c7aeb0fa7f1a85fe0a76b84bb5eeb39ee369cdc3688763f52ef65213f52253f2",
+        "secp_a=dcd08a2c654ff86cf8c401e285723a8d622d2d70238048d25e60b7ad3b2dec3e"
+      ],
+      "path": "bin/pq_verify_bench_native",
+      "sha256": "5dddc8a2a55c5c64ec32ee9ec6f5be283b3c8378c510226d10cf3cf04e2c0496"
+    },
+    "bench-strict": {
+      "inputs": [
+        "commit=486de726b3e60d3f075b860e0c6fe84af09d02df",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "flags=-O2 -std=c++17",
+        "liboqs_a=724899292a0fbc78eae1aea0b994848777372a03f43c80f0605da04c1483a7a8",
+        "secp_a=dcd08a2c654ff86cf8c401e285723a8d622d2d70238048d25e60b7ad3b2dec3e"
+      ],
+      "path": "bin/pq_verify_bench_strict",
+      "sha256": "0d320b5a6a32ad8690e8a7cf2972aa2f8f84b50fb0e362a1583948f02eb6e8ca"
+    },
+    "oqs-native": {
+      "inputs": [
+        "commit=5a1a854b0dc9f2141bdc771c555ee60c37950183",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512",
+        "flag=-DOQS_BUILD_ONLY_LIB=ON",
+        "flag=-DOQS_USE_OPENSSL=OFF",
+        "flag=-DOQS_DIST_BUILD=OFF",
+        "flag=-DOQS_OPT_TARGET=generic",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF",
+        "flag=-DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF"
+      ],
+      "path": "oqs-install-native/lib/liboqs.a",
+      "sha256": "c7aeb0fa7f1a85fe0a76b84bb5eeb39ee369cdc3688763f52ef65213f52253f2"
+    },
+    "oqs-strict": {
+      "inputs": [
+        "commit=5a1a854b0dc9f2141bdc771c555ee60c37950183",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512",
+        "flag=-DOQS_BUILD_ONLY_LIB=ON",
+        "flag=-DOQS_USE_OPENSSL=OFF",
+        "flag=-DOQS_DIST_BUILD=OFF",
+        "flag=-DOQS_OPT_TARGET=generic",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF",
+        "flag=-DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF",
+        "flag=-DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF",
+        "flag=-DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF",
+        "flag=-DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_AES_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AES_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX2_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512BW_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512DQ_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512F_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_AVX512_INSTRUCTIONS=OFF",
+        "flag=-DOQS_USE_SHA3_AVX512VL=OFF"
+      ],
+      "path": "oqs-install-strict/lib/liboqs.a",
+      "sha256": "724899292a0fbc78eae1aea0b994848777372a03f43c80f0605da04c1483a7a8"
+    },
+    "secp": {
+      "inputs": [
+        "commit=f0de87f040621468b956f01f526a43a010310501",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DCMAKE_C_VISIBILITY_PRESET=hidden",
+        "flag=-DSECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES=OFF",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DSECP256K1_ENABLE_MODULE_ECDH=OFF",
+        "flag=-DSECP256K1_ENABLE_MODULE_RECOVERY=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_MUSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON",
+        "flag=-DSECP256K1_BUILD_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_CTIME_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_BENCHMARK=OFF",
+        "flag=-DSECP256K1_BUILD_EXAMPLES=OFF"
+      ],
+      "path": "secp/lib/libsecp256k1.a",
+      "sha256": "dcd08a2c654ff86cf8c401e285723a8d622d2d70238048d25e60b7ad3b2dec3e"
+    }
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.1)",
+  "liboqs_version": "0.16.0",
+  "schema": 1,
+  "secp_flags": {
+    "BUILD_SHARED_LIBS": "OFF",
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_VISIBILITY_PRESET": "hidden",
+    "CMAKE_INSTALL_LIBDIR": "lib",
+    "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+    "SECP256K1_APPEND_CFLAGS": "",
+    "SECP256K1_APPEND_LDFLAGS": "",
+    "SECP256K1_ASM": "AUTO",
+    "SECP256K1_BUILD_BENCHMARK": "OFF",
+    "SECP256K1_BUILD_CTIME_TESTS": "OFF",
+    "SECP256K1_BUILD_EXAMPLES": "OFF",
+    "SECP256K1_BUILD_EXHAUSTIVE_TESTS": "OFF",
+    "SECP256K1_BUILD_TESTS": "OFF",
+    "SECP256K1_ECMULT_GEN_KB": "86",
+    "SECP256K1_ECMULT_WINDOW_SIZE": "15",
+    "SECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES": "OFF",
+    "SECP256K1_ENABLE_MODULE_ECDH": "OFF",
+    "SECP256K1_ENABLE_MODULE_ELLSWIFT": "ON",
+    "SECP256K1_ENABLE_MODULE_EXTRAKEYS": "ON",
+    "SECP256K1_ENABLE_MODULE_MUSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_RECOVERY": "ON",
+    "SECP256K1_ENABLE_MODULE_SCHNORRSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_SILENTPAYMENTS": "ON",
+    "SECP256K1_EXPERIMENTAL": "OFF",
+    "SECP256K1_INSTALL": "ON",
+    "SECP256K1_TEST_OVERRIDE_WIDE_MULTIPLY": "OFF",
+    "SECP256K1_USE_EXTERNAL_DEFAULT_CALLBACKS": "OFF",
+    "SECP256K1_VALGRIND": "AUTO"
+  },
+  "sources": {
+    "bitcoin": {
+      "clean": true,
+      "commit": "f0de87f040621468b956f01f526a43a010310501",
+      "url": "https://github.com/bitcoin/bitcoin.git"
+    },
+    "bitcoin-pq-softfork": {
+      "clean": true,
+      "commit": "486de726b3e60d3f075b860e0c6fe84af09d02df",
+      "url": "https://github.com/DarkincStudio/bitcoin-pq-softfork.git"
+    },
+    "liboqs": {
+      "clean": true,
+      "commit": "5a1a854b0dc9f2141bdc771c555ee60c37950183",
+      "url": "https://github.com/open-quantum-safe/liboqs.git"
+    }
+  }
+}

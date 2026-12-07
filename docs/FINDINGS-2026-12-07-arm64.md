@@ -2,11 +2,13 @@
 
 Host: Apple M5 Max (arm64), macOS 27.0.1, Apple clang 21.0.0. Prototype at
 `486de72`, applied to Bitcoin Core v32.1 (`f0de87f`), liboqs 0.16.0 (`5a1a854`).
-Build inputs, flags and artifact hashes are in `build/manifest.json`, which
-`scripts/build_deps.sh` writes. Raw data is in `results/arm64-apple-m5-max-darwin/`.
+Raw data is in `results/arm64-apple-m5-max-darwin/`. Its `manifest.json` is the
+copy of the build manifest `scripts/build_deps.sh` wrote: source commits, flags
+and artifact hashes. Its sha256 matches `manifest_sha256` in `verify.jsonl`.
 
-This was reviewed by gpt-6.2-sol (Codex). The review and what changed because of
-it are in `docs/review-codex-gpt-6.2-sol.md`.
+Two independent AI reviews (gpt-6.2-sol and Gemini 4 Neon) checked the harness
+and an earlier version of this note. Their findings are in `docs/reviews/`, and
+the corrections they led to are part of this version.
 
 ## 1. The documented build fails on arm64
 

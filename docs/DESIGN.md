@@ -94,7 +94,13 @@ straddles the assigned weight must yield `INCONCLUSIVE`, and malformed datasets
 (wrong types, mixed hosts, duplicate rows, a fair weight that disagrees with
 the timings) must exit 3.
 
-## Out of scope for this unit
+## Later units
 
-Full patched-Core build on macOS, worst-case block bench, and the 1-in/2-in
-transaction weight artifacts. Those are the next units.
+This document covers the standalone verify bench. Later units built on it:
+
+- Core tests on the patched tree: `scripts/run_core_tests.sh`.
+- Recipe check, Core's libsecp256k1 at scale 1 vs standalone at scale 2:
+  `scripts/matched_recipe.sh`.
+- 1-in/2-in transaction weights: `tests/functional/pq_tx_weights.py`.
+- SLH-DSA signature grinding, standalone and in Core:
+  `results/<host_id>/slh_grinding.md` describes the method and tools.

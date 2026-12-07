@@ -1,13 +1,52 @@
-# pq-bench
+# bitcoin-quantum
 
-Reproduces the post-quantum signature verify costs of
-[DarkincStudio/bitcoin-pq-softfork](https://github.com/DarkincStudio/bitcoin-pq-softfork)
-and checks one claim: the prototype's validation weights (ML-DSA-44 150,
-SLH-DSA-SHA2-128s 1100, Falcon-512 100) are at least the fair weight on your
-platform. Fair weight = 50 x verify_us(PQ) / verify_us(BIP340 Schnorr).
+Independent measurements of the post-quantum signature costs in
+[DarkincStudio/bitcoin-pq-softfork](https://github.com/DarkincStudio/bitcoin-pq-softfork),
+a prototype of BIP-360 (P2MR) with ML-DSA-44, SLH-DSA-SHA2-128s and Falcon-512
+signature opcodes on Bitcoin Core v32.1.
 
-The prototype's own `tools/pq_verify_bench.cpp` runs unchanged at a pinned commit.
-This repo builds it and parses its output. See `docs/DESIGN.md`.
+The main question: are the prototype's validation weights (ML-DSA-44 150,
+SLH-DSA-SHA2-128s 1100, Falcon-512 100) at least the fair weight on other
+hardware? Fair weight = 50 x verify_us(PQ) / verify_us(BIP340 Schnorr), the
+tapscript budget per signature check.
+
+## Results so far
+
+Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
+[`docs/FINDINGS-2026-12-07-arm64.md`](docs/FINDINGS-2026-12-07-arm64.md).
+
+- The documented liboqs build fails on arm64. Four extra cmake flags fix it.
+- The prototype's Core tests, functional tests and BIP-360 vectors pass on arm64.
+- With random signatures, no scheme exceeds its weight. SLH-DSA has the least
+  headroom: median 989, worst run 1044 against 1100.
+- A signer can grind SLH-DSA signatures that cost more to verify. One ground for
+  8 core-minutes measures 1155, over 1100. A worst-case mixed block still
+  validates 0.5-1.4% faster than Taproot's worst case
+  ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)).
+- 1-in and 2-in transaction weights for each scheme, with serialized
+  transactions.
+
+Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns, fuzzing.
+
+## Layout
+
+| path | what |
+|---|---|
+| `scripts/` | build, bench, summary, Core test, SLH-DSA grinding and report tools |
+| `tools/slh/` | SLH-DSA compression counter, grinder, timer, and a Core bench patch |
+| `tests/` | unit tests for the scripts (`python3 -m unittest discover -s tests`) and a Core functional test for transaction weights |
+| `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |
+| `docs/` | design, findings, and the two AI reviews in `docs/reviews/` |
+
+The prototype's own `tools/pq_verify_bench.cpp` runs unchanged at a pinned
+commit. This repo builds it and parses its output. See `docs/DESIGN.md`.
+
+## How this was made
+
+The scripts and notes were written with AI coding assistants (Claude), and two
+other models reviewed them (`docs/reviews/`). Every number in the results comes
+from a committed script and was rerun before publishing. Treat this as
+measurement and tooling for review, not as a proposal.
 
 ## Rerun
 
@@ -15,7 +54,7 @@ Needs git, cmake, ninja, a C++17 compiler, python3 (stdlib only).
 
 ```
 scripts/build_deps.sh
-python3 scripts/bench_verify.py --runs 5
+python3 scripts/bench_verify.py --runs 7
 python3 scripts/summarize.py results/<host_id>/verify.jsonl
 ```
 
@@ -26,7 +65,7 @@ Debian, Ubuntu and Raspberry Pi OS (arm64 or x86_64):
 ```
 sudo apt install git cmake ninja-build g++ python3
 scripts/build_deps.sh
-python3 scripts/bench_verify.py --runs 5
+python3 scripts/bench_verify.py --runs 7
 python3 scripts/summarize.py results/<host_id>/verify.jsonl
 ```
 
