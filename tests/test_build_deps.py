@@ -83,6 +83,22 @@ class DirtySource(Fixture):
         self.assertNotEqual(res.returncode, 0)
 
 
+class StrictFlags(Fixture):
+    def test_strict_turns_off_every_extension_and_arch_variant(self):
+        res = subprocess.run(["bash", "-c", f'source "{SCRIPT}"; printf "%s\\n" "${{OQS_STRICT[@]}}"'],
+                             capture_output=True, text=True)
+        flags = res.stdout.split()
+        for name in ("OQS_USE_AES_INSTRUCTIONS", "OQS_USE_AVX512BW_INSTRUCTIONS", "OQS_USE_AVX512DQ_INSTRUCTIONS",
+                     "OQS_USE_AVX512F_INSTRUCTIONS", "OQS_ENABLE_SIG_ml_dsa_44_aarch64",
+                     "OQS_ENABLE_SIG_falcon_padded_512_aarch64"):
+            self.assertIn(f"-D{name}=OFF", flags)
+
+    def test_liboqs_installs_into_lib(self):
+        res = subprocess.run(["bash", "-c", f'source "{SCRIPT}"; printf "%s\\n" "${{OQS_COMMON[@]}}"'],
+                             capture_output=True, text=True)
+        self.assertIn("-DCMAKE_INSTALL_LIBDIR=lib", res.stdout.split())
+
+
 class StrictHeader(Fixture):
     def header(self, text=None):
         path = self.path("oqsconfig.h")
@@ -101,6 +117,26 @@ class StrictHeader(Fixture):
                    vendor=self.vendor, build=self.build)
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("OQS_USE_ARM_NEON", res.stderr)
+
+    def assert_rejected(self, line):
+        res = call("check_strict_header", self.header(line + "\n"), vendor=self.vendor, build=self.build)
+        self.assertNotEqual(res.returncode, 0, line)
+
+    def test_every_forbidden_define_family_is_rejected(self):
+        for name in ("OQS_USE_AES_INSTRUCTIONS", "OQS_USE_AVX512F_INSTRUCTIONS", "OQS_USE_ARM_SHA3_INSTRUCTIONS",
+                     "OQS_ENABLE_SHA3_xkcp_low_avx2", "OQS_ENABLE_SIG_ml_dsa_44_aarch64",
+                     "OQS_ENABLE_SIG_falcon_padded_512_avx2", "OQS_ENABLE_SIG_ml_dsa_44_x86_64",
+                     "OQS_DIST_BUILD", "OQS_DIST_ARM64_V8_BUILD", "OQS_USE_OPENSSL", "OQS_USE_AES_OPENSSL"):
+            self.assert_rejected(f"#define {name} 1")
+
+    def test_defines_with_loose_whitespace_are_rejected(self):
+        self.assert_rejected("#  define   OQS_USE_AVX2_INSTRUCTIONS   1")
+
+    def test_unrelated_defines_pass(self):
+        text = "#define OQS_USE_PTHREADS 1\n#define OQS_USE_CUPQC 0\n#define OQS_ENABLE_SIG_ml_dsa_44 1\n" \
+               "/* #undef OQS_USE_AVX2_INSTRUCTIONS */\n"
+        res = call("check_strict_header", self.header(text), vendor=self.vendor, build=self.build)
+        self.assertEqual(res.returncode, 0, res.stderr)
 
     def test_clean_header_passes(self):
         res = call("check_strict_header", self.header('#define OQS_VERSION_TEXT "0.16.0"\n'),

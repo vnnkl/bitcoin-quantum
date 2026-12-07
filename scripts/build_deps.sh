@@ -53,11 +53,13 @@ fetch_pinned() { # name url commit
   manifest source "$MANIFEST" "$1" "$2" "$3"
 }
 
-# Fails unless the header is readable and enables no CPU extension or arch-specific variant.
+# Fails unless the header is readable and defines no CPU extension, arch-specific algorithm variant,
+# distribution build or OpenSSL use. liboqs leaves a disabled option undefined, so any match is a failure.
+STRICT_BAD_DEFINES='OQS_(USE_[A-Za-z0-9_]*_INSTRUCTIONS|USE_OPENSSL|USE_[A-Za-z0-9_]*_OPENSSL|ENABLE_SHA3_xkcp_low_avx2|ENABLE_SIG_[A-Za-z0-9_]*_(aarch64|avx2|x86_64)|DIST_[A-Za-z0-9_]*BUILD)'
 check_strict_header() { # oqsconfig.h
   [ -r "$1" ] || die "cannot read $1"
   local bad rc=0
-  bad="$(grep -E '^#define OQS_(USE_(ARM|AVX|SHA3_AVX)|ENABLE_SIG_.*_(aarch64|avx2|x86_64))' "$1")" || rc=$?
+  bad="$(grep -E "^[[:space:]]*#[[:space:]]*define[[:space:]]+${STRICT_BAD_DEFINES}([[:space:]]|\$)" "$1")" || rc=$?
   [ "$rc" -le 1 ] || die "grep failed on $1 (exit $rc)"
   [ -z "$bad" ] || die "strict liboqs has CPU extensions enabled:
 $bad"
@@ -73,13 +75,20 @@ oqs_version() { # oqsconfig.h
 OQS_COMMON=(-GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
   "-DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512"
   -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF
-  -DOQS_OPT_TARGET=generic -DCMAKE_POSITION_INDEPENDENT_CODE=ON)
+  -DOQS_OPT_TARGET=generic -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+  -DCMAKE_INSTALL_LIBDIR=lib)
 OQS_NATIVE=(-DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF)
+# OQS_USE_ARM_SHA3_INSTRUCTIONS has no codegen effect in liboqs 0.16.0; it is kept off defensively.
+# gcc_clang_intrinsics.cmake re-enables AVX512 when AVX512BW, DQ and F are all set, so those are off too.
 OQS_STRICT=("${OQS_NATIVE[@]}"
+  -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF
   -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF
   -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF
+  -DOQS_USE_AES_INSTRUCTIONS=OFF
   -DOQS_USE_AVX_INSTRUCTIONS=OFF -DOQS_USE_AVX2_INSTRUCTIONS=OFF
-  -DOQS_USE_AVX512_INSTRUCTIONS=OFF -DOQS_USE_SHA3_AVX512VL=OFF)
+  -DOQS_USE_AVX512BW_INSTRUCTIONS=OFF -DOQS_USE_AVX512DQ_INSTRUCTIONS=OFF
+  -DOQS_USE_AVX512F_INSTRUCTIONS=OFF -DOQS_USE_AVX512_INSTRUCTIONS=OFF
+  -DOQS_USE_SHA3_AVX512VL=OFF)
 
 COMPILER=""
 CMAKE_VERSION=""
