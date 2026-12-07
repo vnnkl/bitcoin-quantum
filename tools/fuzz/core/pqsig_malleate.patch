@@ -1,0 +1,117 @@
+--- a/src/test/fuzz/CMakeLists.txt
++++ b/src/test/fuzz/CMakeLists.txt
+@@ -109,6 +109,7 @@
+   script_assets_test_minimizer.cpp
+   script_descriptor_cache.cpp
+   pqsig.cpp
++  pqsig_malleate.cpp
+   script_flags.cpp
+   script_format.cpp
+   script_interpreter.cpp
+@@ -160,7 +161,8 @@
+   minisketch
+   leveldb
+   univalue
+   secp256k1
++  pq_liboqs
+   Boost::headers
+ )
+ 
+--- a/src/test/fuzz/pqsig_malleate.cpp
++++ b/src/test/fuzz/pqsig_malleate.cpp
+@@ -0,0 +1,95 @@
++// pq-bench extra fuzz target, not part of the bitcoin-pq-softfork prototype.
++// Distributed under the MIT software license.
++//
++// Oracle: one fixed valid (message, public key, signature) triple per scheme, made
++// with a deterministic RNG at init. Each input applies byte edits to the triple.
++// PQVerify, and the signature cache in front of it, must accept the result exactly
++// when it equals the original triple: no forgery for another message or key, and
++// no second valid encoding of the same signature.
++
++#include <script/pqsig.h>
++#include <script/sigcache.h>
++#include <test/fuzz/FuzzedDataProvider.h>
++#include <test/fuzz/fuzz.h>
++#include <uint256.h>
++
++#include <oqs/oqs.h>
++
++#include <array>
++#include <cassert>
++#include <cstdint>
++#include <vector>
++
++namespace {
++struct Triple {
++    PQScheme scheme;
++    std::vector<unsigned char> msg, pk, sig;
++};
++
++uint64_t g_rng_state{0x5eed'0f'b17c'0123ULL};
++
++void DeterministicBytes(uint8_t* out, size_t n)
++{
++    for (size_t i = 0; i < n; ++i) { // splitmix64, one output byte per step
++        uint64_t z = (g_rng_state += 0x9e3779b97f4a7c15ULL);
++        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
++        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
++        out[i] = static_cast<uint8_t>(z ^ (z >> 31));
++    }
++}
++
++std::array<Triple, 3> g_triples;
++SignatureCache* g_cache{nullptr};
++
++Triple MakeTriple(PQScheme scheme)
++{
++    const PQSchemeInfo& info = GetPQSchemeInfo(scheme);
++    OQS_SIG* s = OQS_SIG_new(info.oqs_alg);
++    assert(s);
++    Triple t{scheme, std::vector<unsigned char>(32), std::vector<unsigned char>(s->length_public_key), std::vector<unsigned char>(s->length_signature)};
++    std::vector<unsigned char> sk(s->length_secret_key);
++    DeterministicBytes(t.msg.data(), t.msg.size());
++    assert(OQS_SIG_keypair(s, t.pk.data(), sk.data()) == OQS_SUCCESS);
++    size_t sig_len{0};
++    assert(OQS_SIG_sign(s, t.sig.data(), &sig_len, t.msg.data(), t.msg.size(), sk.data()) == OQS_SUCCESS);
++    assert(sig_len == info.sig_size);
++    OQS_SIG_free(s);
++    assert(PQVerify(scheme, t.msg, t.sig, t.pk));
++    return t;
++}
++
++void InitMalleate()
++{
++    OQS_init();
++    OQS_randombytes_custom_algorithm(DeterministicBytes);
++    g_triples = {MakeTriple(PQScheme::MLDSA44), MakeTriple(PQScheme::SLHDSA_SHA2_128S), MakeTriple(PQScheme::FALCON512)};
++    assert(OQS_randombytes_switch_algorithm(OQS_RAND_alg_system) == OQS_SUCCESS);
++    static SignatureCache cache{1 << 20};
++    g_cache = &cache;
++}
++} // namespace
++
++FUZZ_TARGET(pqsig_malleate, .init = InitMalleate)
++{
++    FuzzedDataProvider fdp(buffer.data(), buffer.size());
++    const Triple& orig = g_triples[fdp.ConsumeIntegralInRange<size_t>(0, 2)];
++    Triple t = orig;
++    LIMITED_WHILE(fdp.remaining_bytes() > 0, 32)
++    {
++        // Signatures get half the edits; message and key a quarter each.
++        const int which = fdp.ConsumeIntegralInRange<int>(0, 3);
++        std::vector<unsigned char>& field = which == 0 ? t.msg : which == 1 ? t.pk : t.sig;
++        const size_t pos = fdp.ConsumeIntegralInRange<size_t>(0, field.size() - 1);
++        field[pos] ^= fdp.ConsumeIntegralInRange<uint8_t>(1, 255);
++    }
++    const bool same = t.msg == orig.msg && t.pk == orig.pk && t.sig == orig.sig;
++    const bool ok = PQVerify(t.scheme, t.msg, t.sig, t.pk);
++    assert(ok == same);
++
++    // Cache path (prototype review response R9): store the original, then check the edit.
++    PrecomputedTransactionData txdata;
++    const CachingTransactionSignatureChecker checker{nullptr, 0, 0, /*storeIn=*/true, *g_cache, txdata};
++    const uint256 orig_hash{std::span<const unsigned char>{orig.msg}};
++    assert(checker.VerifyPQSignature(orig.scheme, orig.sig, orig.pk, orig_hash));
++    assert(checker.VerifyPQSignature(t.scheme, t.sig, t.pk, uint256{std::span<const unsigned char>{t.msg}}) == same);
++}

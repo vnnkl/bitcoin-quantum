@@ -1,0 +1,6 @@
+# Appended to Core's test/sanitizer_suppressions/ubsan for the PQ fuzz runs (scripts/fuzz_run.sh).
+# liboqs 0.16.0 declares KeccakP1600times4_ExtractBytes with `const void *states`
+# (KeccakP-1600-times4-SnP.h:71) and defines it with `void *states` (PlSnP-Fallback.inc:213).
+# Calling it through the const-typed pointer is undefined behaviour in C and trips
+# -fsanitize=function on every ML-DSA-44 verify. Finding F1 in results/<host_id>/fuzz.md.
+function:keccak_x4_inc_squeeze
