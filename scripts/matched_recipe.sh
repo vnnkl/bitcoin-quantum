@@ -20,7 +20,7 @@ STANDALONE="$B/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))
 [ -x "$STANDALONE" ] || { echo "missing standalone strict bench at $STANDALONE" >&2; exit 1; }
 
 echo "# core_secp_sha256 $(shasum -a 256 "$CORE_SECP" | cut -d' ' -f1)"
-echo "# standalone_bench $STANDALONE"
+echo "# standalone_bench ${STANDALONE#"$ROOT/"}"
 for r in $(seq 1 "$ROUNDS"); do
   for combo in "core 1" "standalone 2" "standalone 1" "core 2"; do
     set -- $combo

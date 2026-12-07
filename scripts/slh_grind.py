@@ -65,6 +65,17 @@ def write_csv(path, records):
         w.writerows(records)
 
 
+def repo_path(path):
+    """Path as recorded in results: repo-relative, or just the file name if outside the repo."""
+    path = Path(path)
+    if not path.is_absolute():
+        return str(path)
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return path.name
+
+
 def sha256_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -94,7 +105,7 @@ def cmd_corpus(a):
     counts = rows(run([SLHX, "count", corpus]))
     write_csv(out / "corpus_counts.csv", counts)
     bad = [r["id"] for r in counts if r["ok"] != "1"]
-    meta = {"n": a.n, "jobs": a.jobs, "wall_s": round(wall, 1), "records": str(corpus),
+    meta = {"n": a.n, "jobs": a.jobs, "wall_s": round(wall, 1), "records": repo_path(corpus),
             "records_sha256": sha256_file(corpus), "slhx_sha256": sha256_file(SLHX), "not_ok": bad}
     (out / "corpus_meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     print(json.dumps(meta, indent=1))
@@ -205,7 +216,7 @@ def cmd_time(a):
     before = load_avg()
     t0 = time.time()
     text = run([SLH_TIME, a.records, a.k])
-    meta = {"records": str(a.records), "records_sha256": sha256_file(a.records), "k": a.k,
+    meta = {"records": repo_path(a.records), "records_sha256": sha256_file(a.records), "k": a.k,
             "slh_time_sha256": sha256_file(SLH_TIME), "load_before": before,
             "load_after": load_avg(), "wall_s": round(time.time() - t0, 1),
             "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))}
