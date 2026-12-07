@@ -189,30 +189,37 @@ def grind_section(d, fw):
 
 
 def extrapolation_section(d, fw):
-    """Greedy L = 4..6 from the roots files: exact top layers, model for the rest."""
+    """Expected best per strategy and budget: exact top layers from the roots files of the
+    L=3 run's key, the model for everything else, measured per-try and per-sign cost."""
     metas = {json.loads(p.read_text())["layers"]: json.loads(p.read_text()) for p in d.glob("grind_A_L*.json")}
-    l3 = metas.get(3)
-    if not l3:
+    if 0 not in metas or 3 not in metas:
         return
-    hits = read(d / "grind_A_L3.csv")
-    per_try = sum(float(h["search_s"]) for h in hits) / sum(int(h["tries"]) for h in hits)
+    l3_hits = read(d / "grind_A_L3.csv")
+    per_try = sum(float(h["search_s"]) for h in l3_hits) / sum(int(h["tries"]) for h in l3_hits)
+    per_sign = st.median(float(h["sign_s"]) for h in read(d / "grind_A_L0.csv"))
+    per_layer_roots = st.mean(r["seconds"] for r in metas[3]["roots"])
     prefix, top = 0, []
     for j in range(LAYERS - 1, 0, -1):
-        rows = read(d / f"roots_key{l3['key']}_layer{j}_parent{prefix}.csv")
+        rows = read(d / f"roots_key{metas[3]['key']}_layer{j}_parent{prefix}.csv")
         best = max(rows, key=lambda r: (int(r["chain_steps"]), -int(r["t"])))
         top.append(int(best["chain_steps"]))
         prefix = (prefix << HP) | int(best["t"])
-    print("## Extrapolation to deeper prefixes (inferred)\n")
-    print(f"Search cost per R candidate, measured in the L=3 run: {per_try * 1e9:.0f} ns per core "
-          "(portable C SHA-256, 4 compressions). Top-layer costs are exact (roots computed); the "
-          "remaining layers use the model mean. One hit expected per 2^(9L) candidates.\n")
-    print("| L | top layers (chain steps) | expected compressions with one hit | fair weight (fit) | search core-hours per hit |")
+    print("## Attacker frontier (inferred)\n")
+    print(f"Expected best compressions after H signed candidates, greedy L. Measured inputs: "
+          f"{per_try * 1e9:.0f} ns per R try (L=3 run, portable C SHA-256, under load), "
+          f"{per_sign:.3f} s per signature (median, L=0 run), {per_layer_roots:.1f} s of roots per layer. "
+          f"Top-layer chain steps of this key, exact: {top}. Lower layers: model. "
+          "Cost = L x roots + H x (2^(9L) tries + one signature), in core-hours.\n")
+    print("| L | H | core-hours | E[best compressions] | fair weight (fit) |")
     print("|---|---|---|---|---|")
-    lm, _ = moments(LAYER)
-    for L in range(1, LAYERS):
-        comp = FIXED + sum(top[:L]) + (LAYERS - L) * lm
-        hours = 2 ** (HP * L) * per_try / 3600
-        print(f"| {L} | {top[:L]} | {fmt(comp)} | {fmt(fw(comp))} | {hours:.3g} |")
+    for L in range(LAYERS):
+        rest = sum_dist(LAYERS - L)
+        for h in (1, 10**3, 10**4, 10**5, 10**6):
+            hours = (L * per_layer_roots + h * (2 ** (HP * L) * per_try + per_sign)) / 3600
+            if L >= 4 and h > 1:
+                continue
+            comp = FIXED + sum(top[:L]) + expected_max(rest, h)
+            print(f"| {L} | {h:,} | {hours:.3g} | {fmt(comp)} | {fmt(fw(comp))} |")
     print()
 
 
