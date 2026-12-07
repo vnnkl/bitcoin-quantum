@@ -19,6 +19,21 @@ python3 scripts/bench_verify.py --runs 5
 python3 scripts/summarize.py results/<host_id>/verify.jsonl
 ```
 
+## Running on a Raspberry Pi / Linux
+
+Debian, Ubuntu and Raspberry Pi OS (arm64 or x86_64):
+
+```
+sudo apt install git cmake ninja-build g++ python3
+scripts/build_deps.sh
+python3 scripts/bench_verify.py --runs 5
+python3 scripts/summarize.py results/<host_id>/verify.jsonl
+```
+
+`<host_id>` is printed by `bench_verify.py` (`wrote results/<host_id>/verify.jsonl`); on a Pi it is built from the
+device-tree model, else `lscpu`, else the Arm core id. Let the board cool down and run on a quiet system first;
+report the load average and any throttling with the result. The first build takes a few minutes.
+
 `VENDOR_DIR` (default `./vendor`) and `BUILD_DIR` (default `./build`) override
 locations. `build_deps.sh` refuses to build from a source checkout with local changes and writes
 `$BUILD_DIR/manifest.json`: source commits, full cmake flags per variant, the compiler version line and the
@@ -34,7 +49,7 @@ the same inputs and its hash still matches, so rerunning with nothing changed is
 
 - `strict`: liboqs with every CPU extension off. The build the prototype's consensus guard intends to accept.
   The build script fails if `oqsconfig.h` still enables any ARM/AVX feature or arch-specific variant.
-- `native`: the prototype's documented flags. On arm64 this enables aarch64 ML-DSA and Falcon code that the prototype's `#error` guard rejects. Measured to show the size of the gap.
+- `native`: informational only; it never affects the exit code. The prototype's documented flags. On arm64 this enables aarch64 ML-DSA and Falcon code that the prototype's `#error` guard rejects. Measured to show the size of the gap.
 
 ## Reading verdicts
 
@@ -50,7 +65,7 @@ printed to 0.01 us, so each run carries an interval of +/-0.005 us on both timin
 
 `summarize.py` checks the dataset before any verdict: schema version, field types (`ok` a real boolean), one
 `host_id` and one platform block, one row per (run, variant, scheme), finite positive timings, and `fair_weight`
-consistent with the timings. Only the `strict` variant decides the exit code.
+consistent with the timings. Only the `strict` variant decides the exit code; `native` is reported but informational.
 
 | exit | meaning |
 |---|---|

@@ -58,7 +58,8 @@ Records from before `order`, `scale` and the manifest fields existed still valid
   is the build the prototype's consensus guard intends to accept.
 - `native`: the prototype's documented flags unchanged. On arm64 this enables
   the aarch64 ML-DSA and Falcon code, which the prototype's `#error` guard
-  rejects. Measured only to show the size of the gap.
+  rejects. Measured only to show the size of the gap. Informational: only `strict` drives the summarizer's
+  exit code.
 
 Assigned weights live in one table in the summarizer (single source of truth).
 
@@ -67,7 +68,9 @@ Assigned weights live in one table in the summarizer (single source of truth).
 - `scripts/build_deps.sh`: idempotent. Clones pinned liboqs, Core v32.1 and the
   prototype (into a staging dir, renamed into place after the commit checks out),
   refuses dirty sources, builds both liboqs variants, libsecp256k1, and the bench
-  binaries, and writes `build/manifest.json`. An artifact is reused only when the
+  binaries, and writes `build/manifest.json` (including the effective libsecp256k1 cmake settings, which mirror
+  Core's own `cmake/secp256k1.cmake`). The strict liboqs header is checked after the build for any CPU-extension,
+  arch-variant, distribution-build or OpenSSL define. An artifact is reused only when the
   manifest's recorded inputs match and its hash still matches.
 - `scripts/manifest.py`: manifest bookkeeping for the build script, and the
   loader/hash check `bench_verify.py` uses.
@@ -80,7 +83,7 @@ Assigned weights live in one table in the summarizer (single source of truth).
   assigned). The fair weight is recomputed from the timings, each +/-0.005 us.
   Verdict per scheme is `OK`, `VIOLATION` (some run's interval entirely above
   assigned) or `INCONCLUSIVE` (fewer than 5 runs, any failed verify, missing
-  scheme, or an interval straddling assigned). Invalid data exits 3.
+  scheme, or an interval straddling assigned). Invalid data exits 3. Only the `strict` variant decides the exit code.
 
 ## Controls (rerun before trusting results)
 

@@ -211,10 +211,11 @@ def variant_order(run):
 def records_for(run, variant, order, parsed, host, plat, scale=None):
     schnorr_us, schnorr_ok, _, rows = parsed
     return [{
-        "schema": 1, "host_id": host, "run": run, "variant": variant, "order": order, "scale": scale,
+        "schema": 1, "host_id": host, "run": run, "variant": variant, "order": order,
         "scheme": r["scheme"], "verify_us": r["verify_us"], "schnorr_us": schnorr_us,
         "fair_weight": r["fair_weight"], "assigned_weight": ASSIGNED_WEIGHTS[r["scheme"]],
         "ok": r["ok"] and schnorr_ok, "platform": plat,
+        **({} if scale is None else {"scale": scale}),
     } for r in rows]
 
 
