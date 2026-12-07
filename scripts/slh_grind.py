@@ -6,8 +6,10 @@
   roots   greedy choice of the top L hypertree layers for one key: for each layer, the
           chain-step cost of all 512 subtrees, pick the most expensive.
   grind   roots, then parallel R search for that prefix; each hit is signed and counted.
-  sign    re-create one signature from (key, msg, R) as a binary record.
+  select  pick the most expensive signature of each grind_<prefix>L* run plus a typical
+          one (count nearest the model mean) and re-create them as build/slh/<prefix>sel.bin.
   time    serial timing of a record file with load average before and after.
+  core    serial runs of the Core test case p2mr_pq_slh_grind_bench on chosen signatures.
 
 Output goes to results/<host_id>/slh/. Records (pk||msg||sig) go to build/slh/ because
 every one can be re-created from the seeds in the CSVs.
@@ -147,10 +149,57 @@ def cmd_grind(a):
     print(json.dumps(meta, indent=1))
 
 
-def cmd_sign(a):
-    out = Path(a.out)
-    out.unlink(missing_ok=True)
-    print(run([SLHX, "eval", a.key, a.msg, a.R, out]), end="")
+MODEL_MEAN = 2193.9  # exact model, scripts/slh_report.py
+
+
+def cmd_select(a):
+    out = results_dir()
+    picked = []
+    for meta_path in sorted(out.glob(f"grind_{a.prefix}L*.json")):
+        meta = json.loads(meta_path.read_text())
+        hits = rows(meta_path.with_suffix(".csv").read_text())
+        if meta["layers"] == 0:
+            typical = min(hits, key=lambda r: abs(int(r["compressions"]) - MODEL_MEAN))
+            picked.append(("random", meta, typical))
+        picked.append((f"ground_L{meta['layers']}", meta, max(hits, key=lambda r: int(r["compressions"]))))
+    records = BIN / f"{a.prefix}sel.bin"
+    records.unlink(missing_ok=True)
+    labels = []
+    for label, meta, r in picked:
+        res = rows(run([SLHX, "eval", meta["key"], meta["msg"], r["R"], records]))[0]
+        assert res["compressions"] == r["compressions"] and res["ok"] == "1", (label, res)
+        labels.append({"label": label, "key": meta["key"], "msg": meta["msg"], "R": r["R"],
+                       "compressions": r["compressions"]})
+    write_csv(out / f"{a.prefix}labels.csv", labels)
+    print(f"{records}: " + ", ".join(f"{l['label']}={l['compressions']}" for l in labels))
+
+
+def cmd_core(a):
+    out = results_dir()
+    spec = rows(Path(a.spec).read_text())
+    sigs = BIN / "core_sigs.txt"
+    with open(sigs, "w") as f:
+        for s in spec:
+            rec = BIN / "core_sig.bin"
+            rec.unlink(missing_ok=True)
+            res = rows(run([SLHX, "eval", s["key"], s["msg"], s["R"], rec]))[0]
+            assert res["ok"] == "1", s
+            f.write(f"{s['case']} {s['label']} {rec.read_bytes()[64:].hex()}\n")
+    keys = {s["key"] for s in spec}
+    assert len(keys) == 1, "one SLH-DSA key per leaf"
+    env = dict(os.environ, PQ_SLH_PK=run([SLHX, "pk", keys.pop()]).strip(), PQ_SLH_SIGS=str(sigs),
+               PQ_SLH_ROUNDS=str(a.rounds), PQ_SLH_REPS=str(a.reps))
+    cmd = [str(a.test_bitcoin), "-t", "p2mr_pq_tests/p2mr_pq_slh_grind_bench", "--log_level=message", "--color_output=no"]
+    for i in range(1, a.runs + 1):
+        before = load_avg()
+        p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        after = load_avg()
+        if p.returncode != 0:
+            sys.exit(f"core run {i} failed: {p.stdout[-2000:]} {p.stderr[-2000:]}")
+        text = (f"# load_before {before}\n# load_after {after}\n# test_bitcoin_sha256 {sha256_file(a.test_bitcoin)}\n"
+                f"# rounds {a.rounds} reps {a.reps}\n" + p.stdout + p.stderr)
+        (out / f"core_bench_run{i}.txt").write_text(text)
+        print(f"run {i}: load {before} -> {after}")
 
 
 def cmd_time(a):
@@ -187,12 +236,16 @@ def main():
     p.add_argument("--worker-base", type=int, default=0, help="offset for the R namespace")
     p.add_argument("--tag")
     p.set_defaults(f=cmd_grind)
-    p = sub.add_parser("sign")
-    p.add_argument("--key", type=int, required=True)
-    p.add_argument("--msg", default=BENCH_MSG)
-    p.add_argument("--R", required=True)
-    p.add_argument("--out", required=True)
-    p.set_defaults(f=cmd_sign)
+    p = sub.add_parser("select")
+    p.add_argument("--prefix", default="A_", help="grind tag prefix, e.g. A_ for grind_A_L*.csv")
+    p.set_defaults(f=cmd_select)
+    p = sub.add_parser("core")
+    p.add_argument("spec", help="CSV: case,label,key,msg,R (case A or C)")
+    p.add_argument("--test-bitcoin", default=ROOT / "build" / "core-pq-slh" / "build-slh" / "bin" / "test_bitcoin")
+    p.add_argument("--runs", type=int, default=5)
+    p.add_argument("--rounds", type=int, default=5)
+    p.add_argument("--reps", type=int, default=11)
+    p.set_defaults(f=cmd_core)
     p = sub.add_parser("time")
     p.add_argument("records")
     p.add_argument("--k", type=int, default=31)
