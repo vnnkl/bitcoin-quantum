@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 
 SCHEMA = 1
@@ -71,6 +72,26 @@ def verify_binaries(data, build_dir, variants):
     return paths
 
 
+CACHE_KEY = re.compile(r"^(SECP256K1_[A-Z0-9_]+|CMAKE_C_VISIBILITY_PRESET|CMAKE_POSITION_INDEPENDENT_CODE"
+                       r"|CMAKE_INSTALL_LIBDIR|CMAKE_BUILD_TYPE|BUILD_SHARED_LIBS)$")
+
+
+def effective_flags(cache_path):
+    """The settings a configured cmake build tree actually holds, read from its CMakeCache.txt."""
+    flags = {}
+    try:
+        with open(cache_path, encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^([A-Za-z0-9_]+)(?::[A-Z]+)?=(.*)$", line.rstrip("\n"))
+                if m and CACHE_KEY.match(m[1]):
+                    flags[m[1]] = m[2]
+    except OSError as e:
+        raise ManifestError(f"cannot read cmake cache {cache_path}: {e}")
+    if not flags:
+        raise ManifestError(f"{cache_path} holds none of the expected settings")
+    return flags
+
+
 def _read_or_new(path):
     try:
         return read_raw(path)
@@ -109,6 +130,7 @@ def main(argv):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("source"); p.add_argument("manifest"); p.add_argument("name"); p.add_argument("url"); p.add_argument("commit")
     p = sub.add_parser("set"); p.add_argument("manifest"); p.add_argument("field", choices=["compiler", "liboqs_version"]); p.add_argument("value")
+    p = sub.add_parser("secp-flags"); p.add_argument("manifest"); p.add_argument("cmake_cache")
     p = sub.add_parser("sha256"); p.add_argument("file")
     for name in ("fresh", "record"):
         p = sub.add_parser(name)
@@ -121,7 +143,13 @@ def main(argv):
     if args.cmd == "fresh":
         return 0 if is_fresh(args.manifest, args.key, args.artifact, args.inputs) else 1
     data = _read_or_new(args.manifest)
-    if args.cmd == "source":
+    if args.cmd == "secp-flags":
+        try:
+            data["secp_flags"] = effective_flags(args.cmake_cache)
+        except ManifestError as e:
+            raise SystemExit(str(e))
+        _save(args.manifest, data)
+    elif args.cmd == "source":
         data["sources"][args.name] = {"url": args.url, "commit": args.commit, "clean": True}
         _save(args.manifest, data)
     elif args.cmd == "set":

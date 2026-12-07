@@ -124,10 +124,16 @@ build_oqs() { # variant flags...
 build_secp() {
   local src="$VENDOR_DIR/bitcoin/src/secp256k1" bld="$BUILD_DIR/secp-build" inst="$BUILD_DIR/secp"
   local art="secp/lib/libsecp256k1.a" f
-  local flags=(-GNinja -DCMAKE_BUILD_TYPE=Release
-    -DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON -DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON
-    -DSECP256K1_BUILD_TESTS=OFF -DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF
-    -DSECP256K1_BUILD_BENCHMARK=OFF -DBUILD_SHARED_LIBS=OFF)
+  # Option set mirrors Bitcoin Core's cmake/secp256k1.cmake (modules, hidden visibility, no tests,
+  # benchmarks, examples), plus PIC and an explicit libdir. Release stands in for Core's RelWithDebInfo flags.
+  local flags=(-GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+    -DCMAKE_C_VISIBILITY_PRESET=hidden -DSECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES=OFF
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib
+    -DSECP256K1_ENABLE_MODULE_ECDH=OFF -DSECP256K1_ENABLE_MODULE_RECOVERY=ON
+    -DSECP256K1_ENABLE_MODULE_MUSIG=ON -DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON
+    -DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON
+    -DSECP256K1_BUILD_TESTS=OFF -DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF -DSECP256K1_BUILD_CTIME_TESTS=OFF
+    -DSECP256K1_BUILD_BENCHMARK=OFF -DSECP256K1_BUILD_EXAMPLES=OFF)
   local inputs=("commit=$BITCOIN_COMMIT" "compiler=$COMPILER" "cmake=$CMAKE_VERSION")
   for f in "${flags[@]}"; do inputs+=("flag=$f"); done
   if ! manifest fresh "$MANIFEST" secp "$art" "${inputs[@]}"; then
@@ -138,6 +144,7 @@ build_secp() {
     cmake --build "$bld" >"$BUILD_DIR/secp-build.log" 2>&1 || die "secp256k1 build failed, see $BUILD_DIR/secp-build.log"
     cmake --install "$bld" >>"$BUILD_DIR/secp-build.log" 2>&1 || die "secp256k1 install failed, see $BUILD_DIR/secp-build.log"
   fi
+  manifest secp-flags "$MANIFEST" "$bld/CMakeCache.txt"
   manifest record "$MANIFEST" secp "$art" "${inputs[@]}"
 }
 

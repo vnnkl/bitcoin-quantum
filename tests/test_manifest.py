@@ -28,6 +28,32 @@ class ManifestFixture(unittest.TestCase):
                 "artifacts": {}}
 
 
+class EffectiveFlags(ManifestFixture):
+    CACHE = ("// comment\nSECP256K1_ENABLE_MODULE_ECDH:BOOL=OFF\nSECP256K1_ENABLE_MODULE_MUSIG:BOOL=ON\n"
+             "CMAKE_C_VISIBILITY_PRESET:STRING=hidden\nCMAKE_INSTALL_LIBDIR:PATH=lib\nCMAKE_CXX_FLAGS:STRING=-x\n")
+
+    def cache(self, text):
+        path = os.path.join(self.dir, "CMakeCache.txt")
+        with open(path, "w") as f:
+            f.write(text)
+        return path
+
+    def test_only_relevant_settings_are_read(self):
+        self.assertEqual(m.effective_flags(self.cache(self.CACHE)), {
+            "SECP256K1_ENABLE_MODULE_ECDH": "OFF", "SECP256K1_ENABLE_MODULE_MUSIG": "ON",
+            "CMAKE_C_VISIBILITY_PRESET": "hidden", "CMAKE_INSTALL_LIBDIR": "lib"})
+
+    def test_command_stores_flags_in_manifest(self):
+        self.assertEqual(m.main(["m", "secp-flags", self.manifest, self.cache(self.CACHE)]), 0)
+        self.assertEqual(m.read_raw(self.manifest)["secp_flags"]["SECP256K1_ENABLE_MODULE_ECDH"], "OFF")
+
+    def test_missing_or_irrelevant_cache_is_an_error(self):
+        with self.assertRaises(m.ManifestError):
+            m.effective_flags(os.path.join(self.dir, "nope"))
+        with self.assertRaises(m.ManifestError):
+            m.effective_flags(self.cache("CMAKE_CXX_FLAGS:STRING=-x\n"))
+
+
 class Freshness(ManifestFixture):
     def test_matching_inputs_and_hash_are_fresh(self):
         m.record(self.manifest, "k", self.art, ["a=1"])
