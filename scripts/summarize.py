@@ -12,6 +12,8 @@ ASSIGNED_WEIGHTS = {
     "Falcon-512": 100,
 }
 MIN_RUNS = 5
+# Only builds the consensus guard accepts decide the exit code; "native" is informational.
+CONSENSUS_VARIANTS = {"strict"}
 
 OK, VIOLATION, INCONCLUSIVE = "OK", "VIOLATION", "INCONCLUSIVE"
 EXIT_CODES = {OK: 0, VIOLATION: 1, INCONCLUSIVE: 2}
@@ -67,10 +69,14 @@ def summarize(records):
     for variant in variants:
         for scheme in ASSIGNED_WEIGHTS:
             verdict, reason, line = _row(variant, scheme, groups.get((variant, scheme), []))
-            verdicts.append(verdict)
+            if variant in CONSENSUS_VARIANTS:
+                verdicts.append(verdict)
             lines.append(line)
             if reason:
                 notes.append(f"- {variant} / {scheme}: {verdict}, {reason}")
+    if not verdicts:
+        notes.append("- no consensus variant (strict) in the input")
+        verdicts.append(INCONCLUSIVE)
     if notes:
         lines += ["", *notes]
     code = EXIT_CODES[VIOLATION if VIOLATION in verdicts else INCONCLUSIVE if INCONCLUSIVE in verdicts else OK]

@@ -55,9 +55,22 @@ class SummarizeControls(unittest.TestCase):
         self.assertIn("scheme missing", md)
 
     def test_violation_outranks_inconclusive(self):
-        records = make(fair={"ML-DSA-44": 151}) + make(variant="native", runs=1)
+        records = [
+            {**r, "ok": False} if r["scheme"] == "Falcon-512" and r["run"] == 1 else r
+            for r in make(fair={"ML-DSA-44": 151})
+        ]
         _, code = summarize(records)
         self.assertEqual(code, 1)
+
+    def test_native_violation_does_not_fail_run(self):
+        md, code = summarize(make() + make(variant="native", fair={"Falcon-512": 101}))
+        self.assertEqual(code, 0)
+        self.assertIn("VIOLATION", md)  # still shown in the table
+
+    def test_native_only_is_inconclusive(self):
+        md, code = summarize(make(variant="native"))
+        self.assertEqual(code, 2)
+        self.assertIn("no consensus variant", md)
 
     def test_does_not_mutate_input(self):
         records = make()
