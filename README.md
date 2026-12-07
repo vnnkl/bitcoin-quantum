@@ -43,3 +43,20 @@ rerun on a quiet machine. `secp_commit` is Bitcoin Core's commit because
 libsecp256k1 is a subtree of Core.
 
 Committed results: `results/<host_id>/verify.jsonl` and `SUMMARY.md`.
+
+## Transaction weights
+
+`tests/functional/pq_tx_weights.py` is a Bitcoin Core functional test that builds 1-input and 2-input
+consolidations for P2TR key path, ML-DSA-44, SLH-DSA-SHA2-128s and Falcon-512 (depth-1 P2MR leaf), all paying one
+fixed P2TR output. Every transaction must pass `testmempoolaccept` and be mined. It reads Core's
+`test_framework` from `build/core-pq` and needs the patched build plus liboqs:
+
+```
+PQ_LIBOQS=$PWD/build/oqs-install-shared/lib/liboqs.dylib \
+  python3 tests/functional/pq_tx_weights.py \
+  --configfile=$PWD/build/core-pq/build-strict/test/config.ini
+```
+
+It writes `results/<host_id>/tx_weights.json` (serialized transactions, prevouts, leaf script, commits) and
+`tx_weights.md` (table and a comparison with the BIP-360 prototype author's 1-in numbers). Set `BQ_ROOT` if the
+checkout is not next to `build/`. PQ signatures are randomized, so txids change per run; weights do not.
