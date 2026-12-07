@@ -209,6 +209,34 @@ a pure SLH-DSA leaf uses 16% of it even at 1100. The margin is relative to this
 machine's Schnorr speed, and a slower core (section 3) could change both
 results.
 
+## 7. Sanitizers and fuzzing
+
+Details, reproducers and rerun steps: `results/arm64-apple-m5-max-darwin/fuzz.md`.
+
+Measured: about 126 million inputs over 17.9 core-hours under ASan+UBSan and
+libFuzzer, plus 30 million under MSan for the liboqs verifiers alone. The
+targets were the prototype's `pqsig_verify` and `p2mr_script`, a new
+`pqsig_malleate`, and Core's script targets. Seeds were valid signatures and
+P2MR spends, so the verifiers' inner paths were reached. There was no
+memory-safety error, leak, timeout or nondeterminism.
+
+- liboqs undefined behaviour on every ML-DSA-44 verify. The serial
+  `KeccakP1600times4_ExtractBytes` is defined with `void *states` but called
+  through a pointer typed `const void *` (`xkcp_dispatch.h:76`,
+  `PlSnP-Fallback.inc:213`). Inferred: harmless on arm64 and x86-64, but a
+  build with clang's `cfi-icall` would likely abort.
+- Core's `script_flags` harness assumes that removing a flag never turns a
+  valid spend invalid. Two prototype flags break that: removing `P2MR` while
+  `DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM` is set, and removing `P2MR_PQSIG`
+  while `DISCOURAGE_OP_SUCCESS` is set. Both involve policy flags only. The
+  first is how the prototype keeps v2 spends non-standard before activation.
+  The second follows from any soft fork that turns OP_SUCCESS opcodes into
+  checks.
+- `pqsig_verify` only checks that verify answers the same twice, so it cannot
+  catch a wrong accept. `pqsig_malleate` (`tools/fuzz/core/`) edits a valid
+  signature, key or message and requires that only the original verifies, also
+  through the signature cache.
+
 ## Rerun
 
     scripts/build_deps.sh
@@ -217,14 +245,13 @@ results.
     scripts/matched_recipe.sh 5      # needs the patched Core build
     scripts/run_core_tests.sh build/core-pq build-strict <liboqs.dylib|.so> <out-dir>
 
-Section 6 has its own steps in `results/<host_id>/slh_grinding.md`.
+Sections 6 and 7 have their own steps in `results/<host_id>/slh_grinding.md`
+and `results/<host_id>/fuzz.md`.
 
 ## Not done
 
 - Raspberry Pi or other low-end ARM numbers.
-- Sanitizer and libFuzzer runs: done after this report, see
-  `results/arm64-apple-m5-max-darwin/fuzz.md` (no memory-safety bug; one liboqs UB, two
-  harness-invariant breaks).
+- MSan on Core and the prototype's wrapper (only liboqs ran under MSan), and fuzzing on x86-64.
 - A fixed signature corpus inside the upstream `pq_verify_bench` (section 6
   uses its own tools and a reproducible corpus instead).
 - SLH-DSA grinding on a GPU, or against a slower core's Schnorr speed.

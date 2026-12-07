@@ -25,15 +25,20 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)).
 - 1-in and 2-in transaction weights for each scheme, with serialized
   transactions.
+- 18 core-hours of sanitizer fuzzing found no memory-safety bug. It found one
+  undefined-behaviour bug in liboqs's ML-DSA path, and two prototype flags that
+  break an assumption in one of Core's fuzz harnesses
+  ([`fuzz.md`](results/arm64-apple-m5-max-darwin/fuzz.md)).
 
-Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns, fuzzing.
+Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
 
 ## Layout
 
 | path | what |
 |---|---|
-| `scripts/` | build, bench, summary, Core test, SLH-DSA grinding and report tools |
+| `scripts/` | build, bench, summary, Core test, SLH-DSA grinding, fuzzing and report tools |
 | `tools/slh/` | SLH-DSA compression counter, grinder, timer, and a Core bench patch |
+| `tools/fuzz/` | extra fuzz target patch, standalone liboqs fuzzer, UBSan suppression |
 | `tests/` | unit tests for the scripts (`python3 -m unittest discover -s tests`) and a Core functional test for transaction weights |
 | `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |
 | `docs/` | design, findings, and the two AI reviews in `docs/reviews/` |
