@@ -29,16 +29,22 @@ One JSONL record per (run, variant, scheme) in `results/<host_id>/verify.jsonl`:
   "host_id": "<arch>-<cpu-slug>-<os>",
   "run": 3,
   "variant": "strict" | "native",
+  "order": 0 | 1,
   "scheme": "ML-DSA-44" | "SLH-DSA-SHA2-128s" | "Falcon-512",
   "verify_us": 24.7,
   "schnorr_us": 11.8,
   "fair_weight": 104,
   "assigned_weight": 150,
   "ok": true,
-  "platform": {"os": "...", "arch": "...", "cpu": "...", "cc": "...",
-               "liboqs_commit": "...", "secp_commit": "...", "prototype_commit": "..."}
+  "platform": {"os": "...", "arch": "...", "cpu": "...", "cc": "...", "liboqs_version": "...",
+               "liboqs_commit": "...", "secp_commit": "...", "prototype_commit": "...",
+               "manifest_sha256": "...", "bench_sha256": {"strict": "...", "native": "..."}}
 }
 ```
+
+`order` is the variant's position within its run (0 first, 1 second). Odd runs go strict then native, even runs
+native then strict. `cc` and the three commits come from `build/manifest.json`, not from the current checkout.
+Records from before `order` and the manifest fields existed still validate.
 
 `variant`:
 - `strict`: liboqs built with every CPU extension forced off
@@ -53,19 +59,31 @@ Assigned weights live in one table in the summarizer (single source of truth).
 ## Modules
 
 - `scripts/build_deps.sh`: idempotent. Clones pinned liboqs, Core v32.1 and the
-  prototype; builds both liboqs variants, libsecp256k1, and the bench binaries.
-- `scripts/bench_verify.py`: runs the variants interleaved N times, parses
-  stdout, writes JSONL, and exits non-zero on any `ok=0`.
-- `scripts/summarize.py`: pure function from JSONL to a markdown table (median,
-  min, max fair weight; margin vs assigned). Verdict per scheme is `OK`,
-  `VIOLATION` (max fair weight > assigned) or `INCONCLUSIVE` (fewer than 5
-  runs, any failed verify, or missing scheme).
+  prototype (into a staging dir, renamed into place after the commit checks out),
+  refuses dirty sources, builds both liboqs variants, libsecp256k1, and the bench
+  binaries, and writes `build/manifest.json`. An artifact is reused only when the
+  manifest's recorded inputs match and its hash still matches.
+- `scripts/manifest.py`: manifest bookkeeping for the build script, and the
+  loader/hash check `bench_verify.py` uses.
+- `scripts/bench_verify.py`: verifies the bench binaries against the manifest,
+  runs the variants N times in alternating order, parses stdout (exactly one
+  schnorr line, one liboqs line, one line per scheme, finite positive timings),
+  writes JSONL, and exits non-zero on any `ok=0`.
+- `scripts/summarize.py`: validates the dataset, then a pure function from JSONL
+  to a markdown table (median, min, max recomputed fair weight; margin vs
+  assigned). The fair weight is recomputed from the timings, each +/-0.005 us.
+  Verdict per scheme is `OK`, `VIOLATION` (some run's interval entirely above
+  assigned) or `INCONCLUSIVE` (fewer than 5 runs, any failed verify, missing
+  scheme, or an interval straddling assigned). Invalid data exits 3.
 
 ## Controls (rerun before trusting results)
 
 `tests/` feeds the summarizer seeded inputs: one fixture over the assigned
 weight must yield `VIOLATION`, one with 2 runs must yield `INCONCLUSIVE`, and
-one with `ok: false` must yield `INCONCLUSIVE`.
+one with `ok: false` must yield `INCONCLUSIVE`, a run whose rounding interval
+straddles the assigned weight must yield `INCONCLUSIVE`, and malformed datasets
+(wrong types, mixed hosts, duplicate rows, a fair weight that disagrees with
+the timings) must exit 3.
 
 ## Out of scope for this unit
 

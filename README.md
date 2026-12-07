@@ -20,8 +20,15 @@ python3 scripts/summarize.py results/<host_id>/verify.jsonl
 ```
 
 `VENDOR_DIR` (default `./vendor`) and `BUILD_DIR` (default `./build`) override
-locations. Existing sources and builds are reused, so rerunning is a no-op.
-`python3 -m unittest` runs the controls.
+locations. `build_deps.sh` refuses to build from a source checkout with local changes and writes
+`$BUILD_DIR/manifest.json`: source commits, full cmake flags per variant, the compiler version line and the
+sha256 of each `liboqs.a`, `libsecp256k1.a` and bench binary. An artifact is reused only if the manifest records
+the same inputs and its hash still matches, so rerunning with nothing changed is a no-op and any change rebuilds.
+`bench_verify.py` checks the bench binary hashes against the manifest before running and stamps every record's
+`platform` block from it. `python3 -m unittest` runs the controls.
+
+`bench_verify.py` takes `--runs N` (N >= 1), `--scale S` (1..107374) and `--out PATH`. Variants alternate per run
+(odd runs strict then native, even runs native then strict); each record's `order` (0 or 1) is its position in the run.
 
 ## Variants
 
@@ -33,11 +40,27 @@ locations. Existing sources and builds are reused, so rerunning is a no-op.
 
 Per (variant, scheme), over all runs:
 
-- `OK`: at least 5 runs, all verified, max fair weight <= assigned.
-- `VIOLATION`: some run's fair weight exceeds the assigned weight. Exit code 1.
-- `INCONCLUSIVE`: fewer than 5 runs, a failed verify, or a missing scheme. Exit code 2.
+The fair weight is recomputed from `verify_us` and `schnorr_us`, not read from the printed integer. Each timing is
+printed to 0.01 us, so each run carries an interval of +/-0.005 us on both timings.
 
-Margin is assigned minus max fair weight. Small margins (strict Falcon-512 on the
+- `OK`: at least 5 runs, all verified, and every run's interval is entirely at or below the assigned weight.
+- `VIOLATION`: some run's interval lies entirely above the assigned weight.
+- `INCONCLUSIVE`: fewer than 5 runs, a failed verify, a missing scheme, or a run whose interval straddles the
+  assigned weight ("within rounding of the threshold").
+
+`summarize.py` checks the dataset before any verdict: schema version, field types (`ok` a real boolean), one
+`host_id` and one platform block, one row per (run, variant, scheme), finite positive timings, and `fair_weight`
+consistent with the timings. Only the `strict` variant decides the exit code.
+
+| exit | meaning |
+|---|---|
+| 0 | OK |
+| 1 | VIOLATION |
+| 2 | INCONCLUSIVE |
+| 3 | invalid dataset (reason on stderr, no verdict) |
+| 64 | usage error |
+
+Margin is assigned minus max recomputed fair weight. Small margins (strict Falcon-512 on the
 committed M5 Max result is +17) mean run-to-run noise could flip the verdict, so
 rerun on a quiet machine. `secp_commit` is Bitcoin Core's commit because
 libsecp256k1 is a subtree of Core.
