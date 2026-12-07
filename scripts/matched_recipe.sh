@@ -14,7 +14,7 @@ CORE_SECP="$B/core-pq/build-strict/src/secp256k1/lib/libsecp256k1.a"
 BIN="$B/pq_verify_bench_strict_coresecp"
 c++ -O2 -std=c++17 "$V/bitcoin-pq-softfork/tools/pq_verify_bench.cpp" \
   -I "$B/oqs-install-strict/include" -I "$V/bitcoin/src/secp256k1/include" \
-  "$B/oqs-install-strict/lib/liboqs.a" "$CORE_SECP" -lpthread -o "$BIN" 2>/dev/null
+  "$B/oqs-install-strict/lib/liboqs.a" "$CORE_SECP" -lpthread -o "$BIN"
 
 STANDALONE="$B/$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["artifacts"]["bench-strict"]["path"])' "$B/manifest.json")"
 [ -x "$STANDALONE" ] || { echo "missing standalone strict bench at $STANDALONE" >&2; exit 1; }
