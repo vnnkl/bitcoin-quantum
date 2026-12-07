@@ -15,11 +15,11 @@
  *   count <in.bin>                           exact compressions + per-layer chain steps
  *   roots <key> <layer> <parent>             chain steps of the 512 messages layer
  *                                            <layer> can sign below tree <parent>
- *   search <key> <msghex> <bits> <value> <worker> <start> <n> <hits>
- *                                            R values whose idx_tree top bits match
- *   eval  <key> <msghex> <Rhex> <out.bin>    sign with a chosen R, count its verify
- *   naive <key> <msghex> <worker> <start> <n>
- *                                            sign n random-R candidates, count each
+ *   grind <key> <msghex> <bits> <value> <worker> <start> <hits>
+ *                                            find R whose idx_tree starts with <value>
+ *                                            (<bits> bits; 0 accepts any R), sign each
+ *                                            hit, count its verify
+ *   eval  <key> <msghex> <Rhex> <out.bin>    sign with a chosen R, append the record
  */
 #include "slh_dsa.c"
 
@@ -271,39 +271,6 @@ static void candidate_r(uint8_t r[N], uint64_t worker, uint64_t i)
   }
 }
 
-static int cmd_search(uint64_t key_seed, const uint8_t *m, uint32_t bits, uint64_t value,
-                      uint64_t worker, uint64_t start, uint64_t n, uint64_t max_hits)
-{
-  slh_key k;
-  slh_var_t var;
-  uint8_t r[N], digest[SLH_MAX_M];
-  uint64_t i_tree, hits = 0, i;
-  uint32_t i_leaf;
-  make_key(&k, key_seed);
-  PRM->mk_var(&var, k.pk, NULL, PRM);
-  uint64_t c0 = sha2_256_compress_count;
-  double t0 = now_s();
-  printf("kind,R,tried,compressions,seconds\n");
-  for (i = start; i < start + n && hits < max_hits; i++)
-  {
-    candidate_r(r, worker, i);
-    PRM->h_msg(&var, digest, r, m, MSG_SZ, NULL, 0);
-    split_digest(&i_tree, &i_leaf, digest, PRM);
-    if ((i_tree >> (TREE_BITS - bits)) == value)
-    {
-      hits++;
-      printf("hit,");
-      print_hex(stdout, r, N);
-      printf(",%llu,%llu,%.4f\n", (unsigned long long)(i - start + 1),
-             (unsigned long long)(sha2_256_compress_count - c0), now_s() - t0);
-      fflush(stdout);
-    }
-  }
-  printf("done,,%llu,%llu,%.4f\n", (unsigned long long)(i - start),
-         (unsigned long long)(sha2_256_compress_count - c0), now_s() - t0);
-  return 0;
-}
-
 /* Sign m with randomizer r (R is never checked against PRF_msg by a verifier). */
 static void sign_with_r(uint8_t *sig, const slh_key *k, const uint8_t *m, const uint8_t *r)
 {
@@ -342,24 +309,46 @@ static int cmd_eval(uint64_t key_seed, const uint8_t *m, const uint8_t *r, const
   return fclose(f) != 0;
 }
 
-static int cmd_naive(uint64_t key_seed, const uint8_t *m, uint64_t worker, uint64_t start,
-                     uint64_t n)
+/*
+ * Try R = candidate_r(worker, start), candidate_r(worker, start + 1), ... and
+ * keep those whose idx_tree has <value> as its top <bits> bits. Sign each hit
+ * and print what the search and the signature cost and what its verify costs.
+ */
+static int cmd_grind(uint64_t key_seed, const uint8_t *m, uint32_t bits, uint64_t value,
+                     uint64_t worker, uint64_t start, uint64_t n_hits)
 {
   slh_key k;
-  uint8_t r[N], sig[SIG_SZ];
-  make_key(&k, key_seed);
-  count_header("R,sign_compressions,sign_s,");
-  for (uint64_t i = start; i < start + n; i++)
+  slh_var_t var;
+  uint8_t r[N], digest[SLH_MAX_M], sig[SIG_SZ];
+  uint64_t i_tree, i = start;
+  uint32_t i_leaf;
+  if (bits > TREE_BITS)
   {
-    candidate_r(r, worker, i);
-    uint64_t c0 = sha2_256_compress_count;
+    fprintf(stderr, "grind: bits must be 0..%d\n", TREE_BITS);
+    return 64;
+  }
+  make_key(&k, key_seed);
+  PRM->mk_var(&var, NULL, k.sk, PRM);
+  count_header("R,tries,search_compressions,search_s,sign_compressions,sign_s,");
+  for (uint64_t hit = 0; hit < n_hits; hit++)
+  {
+    uint64_t tries = 0, c0 = sha2_256_compress_count;
     double t0 = now_s();
+    do
+    {
+      candidate_r(r, worker, i++);
+      tries++;
+      PRM->h_msg(&var, digest, r, m, MSG_SZ, NULL, 0);
+      split_digest(&i_tree, &i_leaf, digest, PRM);
+    } while ((i_tree >> (TREE_BITS - bits)) != value);
+    uint64_t c1 = sha2_256_compress_count;
+    double t1 = now_s();
     sign_with_r(sig, &k, m, r);
-    uint64_t sign_c = sha2_256_compress_count - c0;
-    double sign_s = now_s() - t0;
     print_hex(stdout, r, N);
-    printf(",%llu,%.4f,", (unsigned long long)sign_c, sign_s);
-    print_count_row((long)i, k.pk, m, sig);
+    printf(",%llu,%llu,%.4f,%llu,%.4f,", (unsigned long long)tries,
+           (unsigned long long)(c1 - c0), t1 - t0,
+           (unsigned long long)(sha2_256_compress_count - c1), now_s() - t1);
+    print_count_row((long)hit, k.pk, m, sig);
     fflush(stdout);
   }
   return 0;
@@ -374,13 +363,11 @@ int main(int argc, char **argv)
   if (!strcmp(cmd, "gen") && argc == 5) return cmd_gen((long)num(argv[2]), (long)num(argv[3]), argv[4]);
   if (!strcmp(cmd, "count") && argc == 3) return cmd_count(argv[2]);
   if (!strcmp(cmd, "roots") && argc == 5) return cmd_roots(num(argv[2]), (uint32_t)num(argv[3]), num(argv[4]));
-  if (!strcmp(cmd, "search") && argc == 10 && parse_hex(m, MSG_SZ, argv[3]))
-    return cmd_search(num(argv[2]), m, (uint32_t)num(argv[4]), num(argv[5]), num(argv[6]),
-                      num(argv[7]), num(argv[8]), num(argv[9]));
+  if (!strcmp(cmd, "grind") && argc == 9 && parse_hex(m, MSG_SZ, argv[3]))
+    return cmd_grind(num(argv[2]), m, (uint32_t)num(argv[4]), num(argv[5]), num(argv[6]),
+                     num(argv[7]), num(argv[8]));
   if (!strcmp(cmd, "eval") && argc == 6 && parse_hex(m, MSG_SZ, argv[3]) && parse_hex(r, N, argv[4]))
     return cmd_eval(num(argv[2]), m, r, argv[5]);
-  if (!strcmp(cmd, "naive") && argc == 7 && parse_hex(m, MSG_SZ, argv[3]))
-    return cmd_naive(num(argv[2]), m, num(argv[4]), num(argv[5]), num(argv[6]));
   fprintf(stderr, "usage: see the header of tools/slh/slhx.c\n");
   return 64;
 }
