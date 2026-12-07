@@ -1,0 +1,20 @@
+run=1 BENCH schnorr_verify_us=13.75 taproot_worst_block_s=1.100 (80000 checks)
+run=1 BENCH ML-DSA-44 n=26 witness=97253 verify_us=25.7 checks_per_block=1069 worst_block_s=0.028 ratio_vs_taproot=0.03 fair_weight=94 weight=150 old_rule_block_s=1.029
+run=1 BENCH SLH-DSA-SHA2-128s n=12 witness=94755 verify_us=224.2 checks_per_block=507 worst_block_s=0.114 ratio_vs_taproot=0.10 fair_weight=815 weight=1100 old_rule_block_s=0.897
+run=1 BENCH Falcon-512 (padded) n=63 witness=98949 verify_us=20.2 checks_per_block=2547 worst_block_s=0.052 ratio_vs_taproot=0.05 fair_weight=74 weight=100 old_rule_block_s=0.810
+run=2 BENCH schnorr_verify_us=14.03 taproot_worst_block_s=1.123 (80000 checks)
+run=2 BENCH ML-DSA-44 n=26 witness=97253 verify_us=25.4 checks_per_block=1069 worst_block_s=0.027 ratio_vs_taproot=0.02 fair_weight=91 weight=150 old_rule_block_s=1.016
+run=2 BENCH SLH-DSA-SHA2-128s n=12 witness=94755 verify_us=232.5 checks_per_block=507 worst_block_s=0.118 ratio_vs_taproot=0.10 fair_weight=829 weight=1100 old_rule_block_s=0.930
+run=2 BENCH Falcon-512 (padded) n=63 witness=98949 verify_us=19.4 checks_per_block=2547 worst_block_s=0.049 ratio_vs_taproot=0.04 fair_weight=69 weight=100 old_rule_block_s=0.777
+run=3 BENCH schnorr_verify_us=14.27 taproot_worst_block_s=1.142 (80000 checks)
+run=3 BENCH ML-DSA-44 n=26 witness=97253 verify_us=25.9 checks_per_block=1069 worst_block_s=0.028 ratio_vs_taproot=0.02 fair_weight=91 weight=150 old_rule_block_s=1.035
+run=3 BENCH SLH-DSA-SHA2-128s n=12 witness=94755 verify_us=237.1 checks_per_block=507 worst_block_s=0.120 ratio_vs_taproot=0.11 fair_weight=831 weight=1100 old_rule_block_s=0.949
+run=3 BENCH Falcon-512 (padded) n=63 witness=98949 verify_us=19.8 checks_per_block=2547 worst_block_s=0.050 ratio_vs_taproot=0.04 fair_weight=69 weight=100 old_rule_block_s=0.791
+run=4 BENCH schnorr_verify_us=13.97 taproot_worst_block_s=1.118 (80000 checks)
+run=4 BENCH ML-DSA-44 n=26 witness=97253 verify_us=26.0 checks_per_block=1069 worst_block_s=0.028 ratio_vs_taproot=0.02 fair_weight=93 weight=150 old_rule_block_s=1.038
+run=4 BENCH SLH-DSA-SHA2-128s n=12 witness=94755 verify_us=234.9 checks_per_block=507 worst_block_s=0.119 ratio_vs_taproot=0.11 fair_weight=841 weight=1100 old_rule_block_s=0.940
+run=4 BENCH Falcon-512 (padded) n=63 witness=98949 verify_us=19.6 checks_per_block=2547 worst_block_s=0.050 ratio_vs_taproot=0.04 fair_weight=70 weight=100 old_rule_block_s=0.783
+run=5 BENCH schnorr_verify_us=13.98 taproot_worst_block_s=1.119 (80000 checks)
+run=5 BENCH ML-DSA-44 n=26 witness=97253 verify_us=25.5 checks_per_block=1069 worst_block_s=0.027 ratio_vs_taproot=0.02 fair_weight=91 weight=150 old_rule_block_s=1.021
+run=5 BENCH SLH-DSA-SHA2-128s n=12 witness=94755 verify_us=232.5 checks_per_block=507 worst_block_s=0.118 ratio_vs_taproot=0.11 fair_weight=831 weight=1100 old_rule_block_s=0.930
+run=5 BENCH Falcon-512 (padded) n=63 witness=98949 verify_us=19.6 checks_per_block=2547 worst_block_s=0.050 ratio_vs_taproot=0.04 fair_weight=70 weight=100 old_rule_block_s=0.783
