@@ -144,7 +144,7 @@ def corpus_section(d):
     print(f"From the ratio fit: fair weight {fmt(fw(m))} at the mean count, {fmt(fw(THEORETICAL_MAX))} at the "
           f"theoretical maximum ({THEORETICAL_MAX}); weight {WEIGHT} is reached at {fmt(c1100, 0)} compressions. "
           f"P(random signature above that) = {tail(TOTAL, c1100):.2e} (model).\n")
-    return fw, c1100, (a, b)
+    return fw
 
 
 def ordered_hits(hits):
@@ -167,7 +167,6 @@ def grind_section(d, fw):
           "(roots + R search + signing every candidate).\n")
     print("| strategy | candidates | core-s | best compressions | model E[best] | fair weight at best (fit) |")
     print("|---|---|---|---|---|---|")
-    best_rows = {}
     for meta_path in sorted(d.glob("grind_A_L*.json")):
         meta = json.loads(meta_path.read_text())
         hits = ordered_hits(read(meta_path.with_suffix(".csv")))
@@ -183,9 +182,7 @@ def grind_section(d, fw):
             if k in CHECKPOINTS or k == len(hits):
                 model = FIXED + top + expected_max(rest, k)
                 print(f"| L={L} | {k:,} | {fmt(cost, 0)} | {best} | {fmt(model)} | {fmt(fw(best))} |")
-        best_rows[L] = max(hits, key=lambda h: int(h["compressions"]))
     print()
-    return best_rows
 
 
 def extrapolation_section(d, fw):
@@ -281,6 +278,20 @@ def core_section(d):
           f"50 x (input ms / 12) / Schnorr check: " + ", ".join(
               f"{label} {50 * st.median(v['min']) * 1e3 / v['slh'] / sch_us:.0f}"
               for (case, label), v in sorted(per.items()) if case == "A") + "\n")
+    a_cases = sorted((int(label.rsplit("_", 1)[1]), st.median(v["min"]) * 1e3 / v["slh"])
+                     for (case, label), v in per.items() if case == "A")
+    (c_lo, us_lo), (c_hi, us_hi) = a_cases[0], a_cases[-1]
+    slope = (us_hi - us_lo) / (c_hi - c_lo)
+    cross = c_lo + (WEIGHT / SCHNORR_WEIGHT * sch_us - us_lo) / slope
+    c_rand = next(v for (case, label), v in per.items() if case == "C" and label.startswith("random"))
+    c_count = int(next(label for (case, label) in per if case == "C" and label.startswith("random")).rsplit("_", 1)[1])
+    c_max_ms = st.median(c_rand["min"]) + c_rand["slh"] * slope * (THEORETICAL_MAX - c_count) / 1e3
+    c_max_block = 4e6 / c_rand["wit"] * c_max_ms / 1e3
+    print(f"Inferred from the two A cases: {slope * 1000:.1f} ns per compression inside VerifyScript. "
+          f"An SLH-DSA check costs more than {WEIGHT // SCHNORR_WEIGHT} in-script Schnorr checks above "
+          f"{cross:,.0f} compressions. Leaf C with {THEORETICAL_MAX}-compression signatures: "
+          f"{c_max_ms:.2f} ms per input, {c_max_block:.3f} s per block, "
+          f"{100 * (c_max_block / t_med - 1):+.1f}% vs Taproot.\n")
 
 
 def main():
@@ -288,7 +299,7 @@ def main():
     lm, lsd = moments(LAYER)
     print(f"Model: one layer mean {lm:.2f}, sd {lsd:.2f}; E[max of 512] {expected_max(LAYER, 512):.1f}; "
           f"total mean {moments(TOTAL)[0]:.1f}, sd {moments(TOTAL)[1]:.1f}, max {THEORETICAL_MAX}.\n")
-    fw, _, _ = corpus_section(d)
+    fw = corpus_section(d)
     grind_section(d, fw)
     extrapolation_section(d, fw)
     ground_timing_section(d, fw)

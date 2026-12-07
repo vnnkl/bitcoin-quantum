@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bench_verify import host_id  # noqa: E402
+from slh_report import TOTAL, moments  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 BIN = Path(os.environ.get("SLH_BIN_DIR", ROOT / "build" / "slh"))
@@ -127,7 +128,7 @@ def cmd_grind(a):
     prefix, chosen = greedy_roots(a.key, a.layers, out)
     bits = HP * a.layers
     shares = [a.hits * (j + 1) // a.jobs - a.hits * j // a.jobs for j in range(a.jobs)]
-    base = 1000 * a.layers + a.worker_base
+    base = 1000 * a.layers
     t0 = time.time()
     outs = parallel([[SLHX, "grind", a.key, a.msg, bits, prefix, base + j, 0, h]
                      for j, h in enumerate(shares) if h > 0], a.jobs)
@@ -149,9 +150,6 @@ def cmd_grind(a):
     print(json.dumps(meta, indent=1))
 
 
-MODEL_MEAN = 2193.9  # exact model, scripts/slh_report.py
-
-
 def cmd_select(a):
     out = results_dir()
     picked = []
@@ -159,7 +157,8 @@ def cmd_select(a):
         meta = json.loads(meta_path.read_text())
         hits = rows(meta_path.with_suffix(".csv").read_text())
         if meta["layers"] == 0:
-            typical = min(hits, key=lambda r: abs(int(r["compressions"]) - MODEL_MEAN))
+            mean = moments(TOTAL)[0]
+            typical = min(hits, key=lambda r: abs(int(r["compressions"]) - mean))
             picked.append(("random", meta, typical))
         picked.append((f"ground_L{meta['layers']}", meta, max(hits, key=lambda r: int(r["compressions"]))))
     records = BIN / f"{a.prefix}sel.bin"
@@ -233,7 +232,6 @@ def main():
     p.add_argument("--layers", type=int, choices=range(0, LAYERS), required=True)
     p.add_argument("--hits", type=int, required=True)
     p.add_argument("--jobs", type=int, default=12)
-    p.add_argument("--worker-base", type=int, default=0, help="offset for the R namespace")
     p.add_argument("--tag")
     p.set_defaults(f=cmd_grind)
     p = sub.add_parser("select")

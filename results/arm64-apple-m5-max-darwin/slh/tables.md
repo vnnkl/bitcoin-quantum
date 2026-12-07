@@ -99,3 +99,5 @@ slh_time, 5 serial runs, k=1001 each; load before each run: 10.85, 10.85, 10.85,
 
 In-script Schnorr check (Taproot leaf): 14.45 us. In-node fair weight of each A case = 50 x (input ms / 12) / Schnorr check: ground_L2_2634 967, random_2199 812
 
+Inferred from the two A cases: 103.3 ns per compression inside VerifyScript. An SLH-DSA check costs more than 22 in-script Schnorr checks above 3,005 compressions. Leaf C with 3894-compression signatures: 29.50 ms per input, 1.201 s per block, +3.8% vs Taproot.
+
