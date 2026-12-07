@@ -1,16 +1,18 @@
-Temporary test directory at /var/folders/wq/bz2k1krx1ksc2_x79bt6x6vw0000gn/T/test_runner_₿_🏃_20261207_185717
-1/8 - feature_p2mr_pq.py passed, Duration: 4 s
-2/8 - mempool_accept.py passed, Duration: 1 s
-3/8 - feature_segwit.py --v1transport passed, Duration: 7 s
-4/8 - feature_segwit.py --v2transport passed, Duration: 7 s
-5/8 - feature_versionbits_warning.py passed, Duration: 1 s
-6/8 - mining_basic.py passed, Duration: 23 s
-7/8 - feature_block.py passed, Duration: 45 s
-8/8 - feature_taproot.py passed, Duration: 48 s
+Temporary test directory at /var/folders/wq/bz2k1krx1ksc2_x79bt6x6vw0000gn/T/test_runner_₿_🏃_20261207_191345
+1/10 - feature_p2mr_pq.py passed, Duration: 4 s
+2/10 - feature_segwit.py --v1transport passed, Duration: 7 s
+3/10 - feature_segwit.py --v2transport passed, Duration: 7 s
+4/10 - mempool_accept.py passed, Duration: 2 s
+5/10 - rpc_blockchain.py --v1transport passed, Duration: 12 s
+6/10 - feature_versionbits_warning.py passed, Duration: 3 s
+7/10 - rpc_blockchain.py --v2transport passed, Duration: 12 s
+8/10 - mining_basic.py passed, Duration: 23 s
+9/10 - feature_block.py passed, Duration: 45 s
+10/10 - feature_taproot.py passed, Duration: 51 s
 WARNING! There is already a bitcoind process running on this system. Tests may fail unexpectedly due to resource contention!
-Remaining jobs: [feature_block.py, feature_segwit.py --v1transport, feature_segwit.py --v2transport, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py]
-Remaining jobs: [feature_block.py, feature_segwit.py --v2transport, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py]
-Remaining jobs: [feature_block.py, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py]
+Remaining jobs: [feature_block.py, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py, rpc_blockchain.py --v1transport, rpc_blockchain.py --v2transport]
+Remaining jobs: [feature_block.py, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py, rpc_blockchain.py --v2transport]
+Remaining jobs: [feature_block.py, feature_taproot.py, mining_basic.py, rpc_blockchain.py --v2transport]
 Remaining jobs: [feature_block.py, feature_taproot.py, mining_basic.py]
 Remaining jobs: [feature_block.py, feature_taproot.py]
 Remaining jobs: [feature_taproot.py]
@@ -21,11 +23,13 @@ feature_block.py                | ✓ Passed  | 45 s
 feature_p2mr_pq.py              | ✓ Passed  | 4 s
 feature_segwit.py --v1transport | ✓ Passed  | 7 s
 feature_segwit.py --v2transport | ✓ Passed  | 7 s
-feature_taproot.py              | ✓ Passed  | 48 s
-feature_versionbits_warning.py  | ✓ Passed  | 1 s
-mempool_accept.py               | ✓ Passed  | 1 s
+feature_taproot.py              | ✓ Passed  | 51 s
+feature_versionbits_warning.py  | ✓ Passed  | 3 s
+mempool_accept.py               | ✓ Passed  | 2 s
 mining_basic.py                 | ✓ Passed  | 23 s
+rpc_blockchain.py --v1transport | ✓ Passed  | 12 s
+rpc_blockchain.py --v2transport | ✓ Passed  | 12 s
 
-ALL                             | ✓ Passed  | 136 s (accumulated) 
-Runtime: 48 s
+ALL                             | ✓ Passed  | 166 s (accumulated) 
+Runtime: 51 s
 

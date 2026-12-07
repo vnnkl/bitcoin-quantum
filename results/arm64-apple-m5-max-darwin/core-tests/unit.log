@@ -65,26 +65,26 @@ test/miniminer_tests.cpp:16: Test suite "miniminer_tests" is skipped because dis
 test/miniscript_tests.cpp:499: Test suite "miniscript_tests" is skipped because disabled
 test/p2mr_pq_tests.cpp:157: Entering test suite "p2mr_pq_tests"
 test/p2mr_pq_tests.cpp:159: Entering test case "scheme_sizes_match_liboqs"
-test/p2mr_pq_tests.cpp:159: Leaving test case "scheme_sizes_match_liboqs"; testing time: 971us
+test/p2mr_pq_tests.cpp:159: Leaving test case "scheme_sizes_match_liboqs"; testing time: 3439us
 test/p2mr_pq_tests.cpp:173: Entering test case "native_sign_verify_each_scheme"
-test/p2mr_pq_tests.cpp:173: Leaving test case "native_sign_verify_each_scheme"; testing time: 554728us
+test/p2mr_pq_tests.cpp:173: Leaving test case "native_sign_verify_each_scheme"; testing time: 562308us
 test/p2mr_pq_tests.cpp:228: Entering test case "json_vectors"
-test/p2mr_pq_tests.cpp:228: Leaving test case "json_vectors"; testing time: 5617us
+test/p2mr_pq_tests.cpp:228: Leaving test case "json_vectors"; testing time: 8261us
 test/p2mr_pq_tests.cpp:263: Entering test case "encoding_strictness_negative_vectors"
-test/p2mr_pq_tests.cpp:263: Leaving test case "encoding_strictness_negative_vectors"; testing time: 601437us
+test/p2mr_pq_tests.cpp:263: Leaving test case "encoding_strictness_negative_vectors"; testing time: 602673us
 test/p2mr_pq_tests.cpp:339: Entering test case "large_element_copy_and_hash_ban"
-test/p2mr_pq_tests.cpp:339: Leaving test case "large_element_copy_and_hash_ban"; testing time: 1446656us
+test/p2mr_pq_tests.cpp:339: Leaving test case "large_element_copy_and_hash_ban"; testing time: 1503172us
 test/p2mr_pq_tests.cpp:391: Entering test case "element_size_limit_scoping"
-test/p2mr_pq_tests.cpp:391: Leaving test case "element_size_limit_scoping"; testing time: 13936us
+test/p2mr_pq_tests.cpp:391: Leaving test case "element_size_limit_scoping"; testing time: 20075us
 test/p2mr_pq_tests.cpp:421: Entering test case "sighash_domain_separation"
-test/p2mr_pq_tests.cpp:421: Leaving test case "sighash_domain_separation"; testing time: 1918149us
+test/p2mr_pq_tests.cpp:421: Leaving test case "sighash_domain_separation"; testing time: 1962808us
 test/p2mr_pq_tests.cpp:460: Entering test case "pq_signature_cache"
-test/p2mr_pq_tests.cpp:460: Leaving test case "pq_signature_cache"; testing time: 1124us
+test/p2mr_pq_tests.cpp:460: Leaving test case "pq_signature_cache"; testing time: 1130us
 test/p2mr_pq_tests.cpp:505: Entering test case "p2mr_pq_worstcase_bench"
 skipped (set PQ_BENCH=1)
 Test case p2mr_pq_tests/p2mr_pq_worstcase_bench did not check any assertions
-test/p2mr_pq_tests.cpp:505: Leaving test case "p2mr_pq_worstcase_bench"; testing time: 603us
-test/p2mr_pq_tests.cpp:157: Leaving test suite "p2mr_pq_tests"; testing time: 4543446us
+test/p2mr_pq_tests.cpp:505: Leaving test case "p2mr_pq_worstcase_bench"; testing time: 626us
+test/p2mr_pq_tests.cpp:157: Leaving test suite "p2mr_pq_tests"; testing time: 4664685us
 test/minisketch_tests.cpp:18: Test suite "minisketch_tests" is skipped because disabled
 test/multisig_tests.cpp:21: Test suite "multisig_tests" is skipped because disabled
 test/bip328_tests.cpp:25: Test suite "bip328_tests" is skipped because disabled
@@ -117,76 +117,76 @@ test/script_parse_tests.cpp:12: Test suite "script_parse_tests" is skipped becau
 test/script_segwit_tests.cpp:10: Test suite "script_segwit_tests" is skipped because disabled
 test/script_standard_tests.cpp:22: Entering test suite "script_standard_tests"
 test/script_standard_tests.cpp:24: Entering test case "dest_default_is_no_dest"
-test/script_standard_tests.cpp:24: Leaving test case "dest_default_is_no_dest"; testing time: 747us
+test/script_standard_tests.cpp:24: Leaving test case "dest_default_is_no_dest"; testing time: 632us
 test/script_standard_tests.cpp:30: Entering test case "script_standard_Solver_success"
-test/script_standard_tests.cpp:30: Leaving test case "script_standard_Solver_success"; testing time: 736us
+test/script_standard_tests.cpp:30: Leaving test case "script_standard_Solver_success"; testing time: 624us
 test/script_standard_tests.cpp:152: Entering test case "script_standard_Solver_failure"
-test/script_standard_tests.cpp:152: Leaving test case "script_standard_Solver_failure"; testing time: 684us
+test/script_standard_tests.cpp:152: Leaving test case "script_standard_Solver_failure"; testing time: 866us
 test/script_standard_tests.cpp:226: Entering test case "script_standard_ExtractDestination"
-test/script_standard_tests.cpp:226: Leaving test case "script_standard_ExtractDestination"; testing time: 663us
+test/script_standard_tests.cpp:226: Leaving test case "script_standard_ExtractDestination"; testing time: 708us
 test/script_standard_tests.cpp:307: Entering test case "script_standard_GetScriptFor_"
-test/script_standard_tests.cpp:307: Leaving test case "script_standard_GetScriptFor_"; testing time: 600us
+test/script_standard_tests.cpp:307: Leaving test case "script_standard_GetScriptFor_"; testing time: 814us
 test/script_standard_tests.cpp:387: Entering test case "script_standard_taproot_builder"
-test/script_standard_tests.cpp:387: Leaving test case "script_standard_taproot_builder"; testing time: 572us
+test/script_standard_tests.cpp:387: Leaving test case "script_standard_taproot_builder"; testing time: 1380us
 test/script_standard_tests.cpp:458: Entering test case "bip341_spk_test_vectors"
-test/script_standard_tests.cpp:458: Leaving test case "bip341_spk_test_vectors"; testing time: 816us
-test/script_standard_tests.cpp:22: Leaving test suite "script_standard_tests"; testing time: 4908us
+test/script_standard_tests.cpp:458: Leaving test case "bip341_spk_test_vectors"; testing time: 2006us
+test/script_standard_tests.cpp:22: Leaving test suite "script_standard_tests"; testing time: 7124us
 test/script_tests.cpp:435: Entering test suite "script_tests"
 test/script_tests.cpp:437: Entering test case "script_build"
-test/script_tests.cpp:437: Leaving test case "script_build"; testing time: 260676us
+test/script_tests.cpp:437: Leaving test case "script_build"; testing time: 258943us
 test/script_tests.cpp:914: Entering test case "script_json_test"
-test/script_tests.cpp:914: Leaving test case "script_json_test"; testing time: 416482us
+test/script_tests.cpp:914: Leaving test case "script_json_test"; testing time: 418334us
 test/script_tests.cpp:986: Entering test case "script_PushData"
-test/script_tests.cpp:986: Leaving test case "script_PushData"; testing time: 806us
+test/script_tests.cpp:986: Leaving test case "script_PushData"; testing time: 794us
 test/script_tests.cpp:1028: Entering test case "script_cltv_truncated"
-test/script_tests.cpp:1028: Leaving test case "script_cltv_truncated"; testing time: 615us
+test/script_tests.cpp:1028: Leaving test case "script_cltv_truncated"; testing time: 645us
 test/script_tests.cpp:1070: Entering test case "script_CHECKMULTISIG12"
-test/script_tests.cpp:1070: Leaving test case "script_CHECKMULTISIG12"; testing time: 871us
+test/script_tests.cpp:1070: Leaving test case "script_CHECKMULTISIG12"; testing time: 1150us
 test/script_tests.cpp:1099: Entering test case "script_CHECKMULTISIG23"
-test/script_tests.cpp:1099: Leaving test case "script_CHECKMULTISIG23"; testing time: 1431us
+test/script_tests.cpp:1099: Leaving test case "script_CHECKMULTISIG23"; testing time: 1441us
 test/script_tests.cpp:1188: Entering test case "script_size_and_capacity_test"
-test/script_tests.cpp:1188: Leaving test case "script_size_and_capacity_test"; testing time: 633us
+test/script_tests.cpp:1188: Leaving test case "script_size_and_capacity_test"; testing time: 657us
 test/script_tests.cpp:1278: Entering test case "script_combineSigs"
-test/script_tests.cpp:1278: Leaving test case "script_combineSigs"; testing time: 1495us
+test/script_tests.cpp:1278: Leaving test case "script_combineSigs"; testing time: 2131us
 test/script_tests.cpp:1399: Entering test case "sign_invalid_miniscript"
-test/script_tests.cpp:1399: Leaving test case "sign_invalid_miniscript"; testing time: 676us
+test/script_tests.cpp:1399: Leaving test case "sign_invalid_miniscript"; testing time: 864us
 test/script_tests.cpp:1420: Entering test case "sign_paytoanchor"
-test/script_tests.cpp:1420: Leaving test case "sign_paytoanchor"; testing time: 756us
+test/script_tests.cpp:1420: Leaving test case "sign_paytoanchor"; testing time: 717us
 test/script_tests.cpp:1432: Entering test case "script_standard_push"
-test/script_tests.cpp:1432: Leaving test case "script_standard_push"; testing time: 18419us
+test/script_tests.cpp:1432: Leaving test case "script_standard_push"; testing time: 19712us
 test/script_tests.cpp:1453: Entering test case "script_IsPushOnly_on_invalid_scripts"
-test/script_tests.cpp:1453: Leaving test case "script_IsPushOnly_on_invalid_scripts"; testing time: 737us
+test/script_tests.cpp:1453: Leaving test case "script_IsPushOnly_on_invalid_scripts"; testing time: 727us
 test/script_tests.cpp:1464: Entering test case "script_CheckMinimalPush_boundary"
-test/script_tests.cpp:1464: Leaving test case "script_CheckMinimalPush_boundary"; testing time: 671us
+test/script_tests.cpp:1464: Leaving test case "script_CheckMinimalPush_boundary"; testing time: 610us
 test/script_tests.cpp:1472: Entering test case "script_GetScriptAsm"
-test/script_tests.cpp:1472: Leaving test case "script_GetScriptAsm"; testing time: 585us
+test/script_tests.cpp:1472: Leaving test case "script_GetScriptAsm"; testing time: 1118us
 test/script_tests.cpp:1509: Entering test case "script_byte_array_u8_vector_equivalence"
-test/script_tests.cpp:1509: Leaving test case "script_byte_array_u8_vector_equivalence"; testing time: 579us
+test/script_tests.cpp:1509: Leaving test case "script_byte_array_u8_vector_equivalence"; testing time: 751us
 test/script_tests.cpp:1516: Entering test case "script_FindAndDelete"
-test/script_tests.cpp:1516: Leaving test case "script_FindAndDelete"; testing time: 624us
+test/script_tests.cpp:1516: Leaving test case "script_FindAndDelete"; testing time: 613us
 test/script_tests.cpp:1625: Entering test case "script_HasValidOps"
-test/script_tests.cpp:1625: Leaving test case "script_HasValidOps"; testing time: 583us
+test/script_tests.cpp:1625: Leaving test case "script_HasValidOps"; testing time: 564us
 test/script_tests.cpp:1639: Entering test case "bip341_keypath_test_vectors"
-test/script_tests.cpp:1639: Leaving test case "bip341_keypath_test_vectors"; testing time: 1158us
+test/script_tests.cpp:1639: Leaving test case "bip341_keypath_test_vectors"; testing time: 1112us
 test/script_tests.cpp:1712: Entering test case "compute_tapbranch"
-test/script_tests.cpp:1712: Leaving test case "compute_tapbranch"; testing time: 603us
+test/script_tests.cpp:1712: Leaving test case "compute_tapbranch"; testing time: 561us
 test/script_tests.cpp:1720: Entering test case "compute_tapleaf"
-test/script_tests.cpp:1720: Leaving test case "compute_tapleaf"; testing time: 606us
+test/script_tests.cpp:1720: Leaving test case "compute_tapleaf"; testing time: 538us
 test/script_tests.cpp:1730: Entering test case "formatscriptflags"
-test/script_tests.cpp:1730: Leaving test case "formatscriptflags"; testing time: 602us
-test/script_tests.cpp:435: Leaving test suite "script_tests"; testing time: 709906us
+test/script_tests.cpp:1730: Leaving test case "formatscriptflags"; testing time: 947us
+test/script_tests.cpp:435: Leaving test suite "script_tests"; testing time: 713249us
 test/scriptnum_tests.cpp:13: Test suite "scriptnum_tests" is skipped because disabled
 test/serfloat_tests.cpp:17: Test suite "serfloat_tests" is skipped because disabled
 test/serialize_tests.cpp:18: Test suite "serialize_tests" is skipped because disabled
 test/settings_tests.cpp:52: Test suite "settings_tests" is skipped because disabled
 test/sighash_tests.cpp:120: Entering test suite "sighash_tests"
 test/sighash_tests.cpp:122: Entering test case "sighash_test"
-test/sighash_tests.cpp:122: Leaving test case "sighash_test"; testing time: 71760us
+test/sighash_tests.cpp:122: Leaving test case "sighash_test"; testing time: 77702us
 test/sighash_tests.cpp:165: Entering test case "sighash_from_data"
-test/sighash_tests.cpp:165: Leaving test case "sighash_from_data"; testing time: 2736us
+test/sighash_tests.cpp:165: Leaving test case "sighash_from_data"; testing time: 3271us
 test/sighash_tests.cpp:211: Entering test case "sighash_caching"
-test/sighash_tests.cpp:211: Leaving test case "sighash_caching"; testing time: 760us
-test/sighash_tests.cpp:120: Leaving test suite "sighash_tests"; testing time: 75310us
+test/sighash_tests.cpp:211: Leaving test case "sighash_caching"; testing time: 752us
+test/sighash_tests.cpp:120: Leaving test suite "sighash_tests"; testing time: 81774us
 test/sigopcount_tests.cpp:29: Test suite "sigopcount_tests" is skipped because disabled
 test/skiplist_tests.cpp:17: Test suite "skiplist_tests" is skipped because disabled
 test/sock_tests.cpp:19: Test suite "sock_tests" is skipped because disabled
@@ -201,38 +201,38 @@ test/timeoffsets_tests.cpp:24: Test suite "timeoffsets_tests" is skipped because
 test/torcontrol_tests.cpp:17: Test suite "torcontrol_tests" is skipped because disabled
 test/transaction_tests.cpp:161: Entering test suite "transaction_tests"
 test/transaction_tests.cpp:163: Entering test case "tx_valid"
-test/transaction_tests.cpp:163: Leaving test case "tx_valid"; testing time: 67041us
+test/transaction_tests.cpp:163: Leaving test case "tx_valid"; testing time: 75576us
 test/transaction_tests.cpp:252: Entering test case "tx_invalid"
-test/transaction_tests.cpp:252: Leaving test case "tx_invalid"; testing time: 17016us
+test/transaction_tests.cpp:252: Leaving test case "tx_invalid"; testing time: 17891us
 test/transaction_tests.cpp:343: Entering test case "tx_no_inputs"
-test/transaction_tests.cpp:343: Leaving test case "tx_no_inputs"; testing time: 801us
+test/transaction_tests.cpp:343: Leaving test case "tx_no_inputs"; testing time: 802us
 test/transaction_tests.cpp:352: Entering test case "tx_oversized"
-test/transaction_tests.cpp:352: Leaving test case "tx_oversized"; testing time: 2043us
+test/transaction_tests.cpp:352: Leaving test case "tx_oversized"; testing time: 2121us
 test/transaction_tests.cpp:378: Entering test case "basic_transaction_tests"
-test/transaction_tests.cpp:378: Leaving test case "basic_transaction_tests"; testing time: 588us
+test/transaction_tests.cpp:378: Leaving test case "basic_transaction_tests"; testing time: 932us
 test/transaction_tests.cpp:394: Entering test case "test_Get"
-test/transaction_tests.cpp:394: Leaving test case "test_Get"; testing time: 758us
+test/transaction_tests.cpp:394: Leaving test case "test_Get"; testing time: 884us
 test/transaction_tests.cpp:492: Entering test case "test_big_witness_transaction"
-test/transaction_tests.cpp:492: Leaving test case "test_big_witness_transaction"; testing time: 743939us
+test/transaction_tests.cpp:492: Leaving test case "test_big_witness_transaction"; testing time: 748846us
 test/transaction_tests.cpp:572: Entering test case "test_witness"
-test/transaction_tests.cpp:572: Leaving test case "test_witness"; testing time: 3282us
+test/transaction_tests.cpp:572: Leaving test case "test_witness"; testing time: 3196us
 test/transaction_tests.cpp:750: Entering test case "test_IsStandard"
-test/transaction_tests.cpp:750: Leaving test case "test_IsStandard"; testing time: 1164us
+test/transaction_tests.cpp:750: Leaving test case "test_IsStandard"; testing time: 1276us
 test/transaction_tests.cpp:1023: Entering test case "max_standard_legacy_sigops"
-test/transaction_tests.cpp:1023: Leaving test case "max_standard_legacy_sigops"; testing time: 1008us
+test/transaction_tests.cpp:1023: Leaving test case "max_standard_legacy_sigops"; testing time: 962us
 test/transaction_tests.cpp:1132: Entering test case "getlegacysigopcount_inaccurate_test"
-test/transaction_tests.cpp:1132: Leaving test case "getlegacysigopcount_inaccurate_test"; testing time: 647us
+test/transaction_tests.cpp:1132: Leaving test case "getlegacysigopcount_inaccurate_test"; testing time: 621us
 test/transaction_tests.cpp:1148: Entering test case "checktxinputs_invalid_transactions_test"
-test/transaction_tests.cpp:1148: Leaving test case "checktxinputs_invalid_transactions_test"; testing time: 600us
+test/transaction_tests.cpp:1148: Leaving test case "checktxinputs_invalid_transactions_test"; testing time: 537us
 test/transaction_tests.cpp:1187: Entering test case "isfinaltx_sequences_test"
-test/transaction_tests.cpp:1187: Leaving test case "isfinaltx_sequences_test"; testing time: 553us
+test/transaction_tests.cpp:1187: Leaving test case "isfinaltx_sequences_test"; testing time: 530us
 test/transaction_tests.cpp:1210: Entering test case "calculatesequencelocks_tx_version_test"
-test/transaction_tests.cpp:1210: Leaving test case "calculatesequencelocks_tx_version_test"; testing time: 516us
+test/transaction_tests.cpp:1210: Leaving test case "calculatesequencelocks_tx_version_test"; testing time: 510us
 test/transaction_tests.cpp:1234: Entering test case "getvalueout_out_of_range_throws"
-test/transaction_tests.cpp:1234: Leaving test case "getvalueout_out_of_range_throws"; testing time: 540us
+test/transaction_tests.cpp:1234: Leaving test case "getvalueout_out_of_range_throws"; testing time: 934us
 test/transaction_tests.cpp:1244: Entering test case "spends_witness_prog"
-test/transaction_tests.cpp:1244: Leaving test case "spends_witness_prog"; testing time: 600us
-test/transaction_tests.cpp:161: Leaving test suite "transaction_tests"; testing time: 841331us
+test/transaction_tests.cpp:1244: Leaving test case "spends_witness_prog"; testing time: 757us
+test/transaction_tests.cpp:161: Leaving test suite "transaction_tests"; testing time: 856598us
 test/translation_tests.cpp:10: Test suite "translation_tests" is skipped because disabled
 test/txdownload_tests.cpp:20: Test suite "txdownload_tests" is skipped because disabled
 test/txgraph_tests.cpp:14: Test suite "txgraph_tests" is skipped because disabled
@@ -244,10 +244,10 @@ test/txrequest_tests.cpp:750: Test suite "txrequest_tests" is skipped because di
 test/txvalidation_tests.cpp:22: Test suite "txvalidation_tests" is skipped because disabled
 test/txvalidationcache_tests.cpp:29: Entering test suite "txvalidationcache_tests"
 test/txvalidationcache_tests.cpp:31: Entering test case "tx_mempool_block_doublespend"
-test/txvalidationcache_tests.cpp:31: Leaving test case "tx_mempool_block_doublespend"; testing time: 27670us
+test/txvalidationcache_tests.cpp:31: Leaving test case "tx_mempool_block_doublespend"; testing time: 33980us
 test/txvalidationcache_tests.cpp:165: Entering test case "checkinputs_test"
-test/txvalidationcache_tests.cpp:165: Leaving test case "checkinputs_test"; testing time: 310716us
-test/txvalidationcache_tests.cpp:29: Leaving test suite "txvalidationcache_tests"; testing time: 338420us
+test/txvalidationcache_tests.cpp:165: Leaving test case "checkinputs_test"; testing time: 312794us
+test/txvalidationcache_tests.cpp:29: Leaving test suite "txvalidationcache_tests"; testing time: 346810us
 test/uint256_tests.cpp:19: Test suite "uint256_tests" is skipped because disabled
 test/util_check_tests.cpp:10: Test suite "util_check_tests" is skipped because disabled
 test/util_expected_tests.cpp:17: Test suite "util_expected_tests" is skipped because disabled
@@ -263,10 +263,10 @@ test/validation_tests.cpp:22: Test suite "validation_tests" is skipped because d
 test/validationinterface_tests.cpp:16: Test suite "validationinterface_tests" is skipped because disabled
 test/versionbits_tests.cpp:187: Entering test suite "versionbits_tests"
 test/versionbits_tests.cpp:189: Entering test case "versionbits_test"
-test/versionbits_tests.cpp:189: Leaving test case "versionbits_test"; testing time: 123172us
+test/versionbits_tests.cpp:189: Leaving test case "versionbits_test"; testing time: 122301us
 test/versionbits_tests.cpp:443: Entering test case "versionbits_computeblockversion"
-test/versionbits_tests.cpp:443: Leaving test case "versionbits_computeblockversion"; testing time: 19965us
-test/versionbits_tests.cpp:187: Leaving test suite "versionbits_tests"; testing time: 143185us
+test/versionbits_tests.cpp:443: Leaving test case "versionbits_computeblockversion"; testing time: 19659us
+test/versionbits_tests.cpp:187: Leaving test suite "versionbits_tests"; testing time: 142007us
 wallet/test/db_tests.cpp:61: Test suite "db_tests" is skipped because disabled
 wallet/test/coinselector_tests.cpp:25: Test suite "coinselector_tests" is skipped because disabled
 wallet/test/coinselection_tests.cpp:13: Test suite "coinselection_tests" is skipped because disabled
@@ -283,6 +283,6 @@ wallet/test/wallet_tests.cpp:46: Test suite "wallet_tests" is skipped because di
 wallet/test/wallet_transaction_tests.cpp:16: Test suite "wallet_transaction_tests" is skipped because disabled
 wallet/test/walletdb_tests.cpp:15: Test suite "walletdb_tests" is skipped because disabled
 wallet/test/walletload_tests.cpp:15: Test suite "walletload_tests" is skipped because disabled
-Leaving test module "Bitcoin Core Test Suite"; testing time: 6657348us
+Leaving test module "Bitcoin Core Test Suite"; testing time: 6812988us
 
 *** No errors detected

@@ -19,7 +19,10 @@ The guard in `pqsig.cpp` rejects the aarch64 backends, and the build stops with:
     error: "pq-softfork: liboqs must be built portable (-DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic); see scripts/build.sh"
 
 The guard fails safe. Its message names two options the rejected build already
-sets, so it does not tell an ARM user what to change. These flags turn off the
+sets, and `LIBOQS_PIN.txt` repeats the x86-only flags, so neither tells an ARM
+user what to change. On macOS, `scripts/build.sh` stops even earlier at
+`dpkg -s` / `apt-get`. The functional test framework looks for `liboqs.so`, so
+on macOS it needs `PQ_LIBOQS=<path>/liboqs.dylib`. These flags turn off the
 explicit ARM backends, and the guard then accepts the build:
 
     -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF
@@ -37,7 +40,12 @@ with that macro defined still compiles. It does not matter for these three
 schemes. `nm` finds no liboqs common SHA-256 symbol, ARMv8 or C, in either bench
 binary. ML-DSA-44 and Falcon-512 hash with SHAKE, and SLH-DSA uses its own
 portable SHA-256 (`slh_dsa_c/sha2_256.c`, the only SHA-256 compression symbol
-linked). Adding the macro to the guard would be policy hardening, not a fix.
+linked). The timings agree: native SLH-DSA is no faster than strict (median
+237 µs vs 231 µs). The guard also does not check `OQS_USE_ARM_AES_INSTRUCTIONS`,
+`OQS_USE_ARM_NEON_INSTRUCTIONS`, or on x86 `OQS_USE_AES_INSTRUCTIONS`,
+`OQS_USE_AVX_INSTRUCTIONS` and `OQS_ENABLE_SHA3_xkcp_low_avx2`. None of the
+code they enable is linked by these three verifiers. Adding them to the guard
+would be policy hardening, not a fix.
 
 ## 2. Core tests on arm64
 
@@ -49,8 +57,12 @@ statuses and a hash of the patched tree in `results/.../core-tests/`.
   One of the 60, `p2mr_pq_worstcase_bench`, is opt-in and checks nothing unless
   `PQ_BENCH=1` is set.
 - Functional: `feature_p2mr_pq.py`, `feature_taproot.py`, `feature_block.py`,
-  `feature_segwit.py` (both P2P transport variants, v1 and v2), `mining_basic.py`,
-  `mempool_accept.py` and `feature_versionbits_warning.py` all pass, exit 0.
+  `feature_segwit.py` and `rpc_blockchain.py` (each over both P2P transports,
+  `--v1transport` and `--v2transport`), `mining_basic.py`, `mempool_accept.py`
+  and `feature_versionbits_warning.py` all pass, exit 0.
+- Official BIP-360 construction vectors (`tools/check_bip360_vectors.py`, bips
+  pinned at `5fd96e9`): 13 passed, 0 failed, 3 error-only vectors skipped.
+- Not run: the full `ctest` suite (154 suites on the author's machine).
 
 ## 3. Verify cost relative to Schnorr
 
@@ -68,6 +80,11 @@ straddles the threshold.
 
 The x86 ranges are from the author's `docs/BIP-DRAFT.md` (Xeon, one core).
 
+Raw medians, strict build: Schnorr 11.94 µs, ML-DSA-44 25.06 µs, SLH-DSA
+230.98 µs, Falcon-512 19.09 µs. The native build (aarch64 backends on, rejected
+by the guard) gives fair weights of 74.6, 999.1 and 63.3. All rows are in
+`results/arm64-apple-m5-max-darwin/SUMMARY.md`.
+
 - No run exceeds an assigned weight on this machine.
 - These are observations from two machines, not an architecture law. Relative
   to Schnorr, SLH-DSA and Falcon cost more here than on the author's Xeon, and
@@ -79,18 +96,24 @@ The x86 ranges are from the author's `docs/BIP-DRAFT.md` (Xeon, one core).
   the four combinations.
 - SLH-DSA has the least headroom. A slower ARM core, for example a Raspberry Pi,
   was not measured and is the obvious next data point.
+- The fair weight is relative to the platform's own Schnorr speed.
+  libsecp256k1 uses x86_64 assembly on the author's Xeon and portable C with
+  `__int128` here. Part of any cross-platform difference is in the denominator.
 
 Limits of these numbers:
 
 - Each bench process signs one fresh random message-key pair per scheme. SLH-DSA
-  verify time depends on the signature's WOTS chains, so its spread (about 9%
-  here) mixes input variation with scheduling noise. A fixed shared corpus would
-  separate the two. That needs a change to the upstream bench, which this harness
-  deliberately runs unmodified.
+  verify time depends on the signature, because WOTS+ verification runs
+  `15 - digit` hash steps per chain. Its spread (about 9% here) is mostly that
+  input variation, while ML-DSA and Falcon in the same processes stay within 2–3%.
+  Section 6 covers what an attacker who chooses the signature can do with this.
+- Each bench verifies one signature repeatedly, so key and signature stay hot in
+  L1 cache. A real block streams distinct signatures.
 - The machine was not idle. The load average was 35–75 on 18 cores from
   unrelated containers. Medians matched an earlier run at load 14 to within 1%.
-  Maxima moved by up to 2% (SLH-DSA 1009 → 1031). macOS may also run a process
-  on an efficiency core.
+  Maxima moved by up to 2% (SLH-DSA 1009 → 1031). The M5 Max has two core tiers
+  (6 "Super", 12 "Performance") and no efficiency cores. A run may land on
+  either tier, and the bench does not record which.
 - The limiter was not profiled. Hash and NTT work on one core is inferred from
   the code.
 
@@ -113,11 +136,22 @@ and sighash work that the PQ side includes. The roughly 9x ratio is therefore
 the prototype's witness-scaled estimate on this machine, and it is no bound on
 real block validation time.
 
+It also covers pure-PQ blocks only. P2MR leaves share the BIP342 budget
+(witness size + 50) with ordinary Schnorr checks. An SLH-DSA check charges 1100
+of a roughly 7,900-byte signature's budget, and the rest can pay for about 136
+Schnorr re-checks. A mixed block therefore stays at about the Taproot worst case
+only if each PQ check's real cost is at most its charged weight. Section 6
+tests that for SLH-DSA.
+
 The in-node fair weights (SLH-DSA 790–833) are lower than the standalone ones
 (941–1031) for two reasons. The node's Schnorr timing goes through
 `XOnlyPubKey::VerifySchnorr`, which parses the key on every call (14.1 µs vs
 12.4 µs). The PQ timing includes script interpreter and sighash work. The two
 tools time different things, and neither ratio is the "right" one.
+
+## 6. Adversarial SLH-DSA signatures
+
+In progress: `results/arm64-apple-m5-max-darwin/slh_grinding.md`.
 
 ## 5. 1-in vs 2-in transaction weights
 
