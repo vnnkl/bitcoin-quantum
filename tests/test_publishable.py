@@ -1,7 +1,8 @@
-"""The repository must stay publishable as-is: no local home paths, no personal
-email addresses, no stray build or scratch files, no oversized blobs."""
+"""The repository must stay publishable as-is: no local home paths or hostname, no
+personal email addresses, no stray build or scratch files, no oversized blobs."""
 import os
 import re
+import socket
 import subprocess
 import sys
 import unittest
@@ -33,6 +34,13 @@ class TrackedFilesArePublishable(unittest.TestCase):
     def test_no_local_home_paths(self):
         hits = [f for f in tracked_files() if (t := text_of(f)) and HOME_PATH.search(t)]
         self.assertEqual(hits, [], "absolute home paths; write repo-relative paths instead")
+
+    def test_no_local_hostname(self):
+        name = socket.gethostname().split(".")[0]
+        if len(name) < 4 or name.lower() == "localhost":
+            self.skipTest("hostname too generic to search for")
+        hits = [f for f in tracked_files() if (t := text_of(f)) and name.lower() in t.lower()]
+        self.assertEqual(hits, [])
 
     def test_no_personal_email_addresses(self):
         hits = sorted({f"{f}: {m.group(0)}" for f in tracked_files() if (t := text_of(f))
