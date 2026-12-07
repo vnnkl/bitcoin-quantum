@@ -1,0 +1,212 @@
+--- a/src/test/p2mr_pq_tests.cpp
++++ b/src/test/p2mr_pq_tests.cpp
+@@ -28,8 +28,11 @@
+ 
+ #include <boost/test/unit_test.hpp>
+ 
++#include <algorithm>
+ #include <chrono>
+ #include <cstdlib>
++#include <fstream>
++#include <sstream>
+ #include <map>
+ #include <string>
+ #include <vector>
+@@ -548,7 +551,197 @@
+         const double old_block_s = 4'000'000.0 / 100 * per_verify_us / 1e6 * (sch == PQScheme::SLHDSA_SHA2_128S ? 0.1 : 1.0);
+         BOOST_TEST_MESSAGE(strprintf("BENCH %s n=%d witness=%u verify_us=%.1f checks_per_block=%.0f worst_block_s=%.3f ratio_vs_taproot=%.2f fair_weight=%.0f weight=%d old_rule_block_s=%.3f",
+             info.name, n, wit, per_verify_us, checks_per_block, block_s, block_s / taproot_block_s, 50.0 * per_verify_us / schnorr_us, info.validation_weight, old_block_s));
++    }
++}
++
++// SLH-DSA grinding study (pq-bench, not upstream). Opt-in:
++//   PQ_SLH_PK=<hex pk>                       print the sighashes leaves A and C sign
++//   PQ_SLH_PK=<hex pk> PQ_SLH_SIGS=<file>   time VerifyScript for each "<A|C> <label> <hexsig>" line
++// Leaf A: SLH_N x (<pk> OP_CHECKSLHSIGVERIFY), N copies of one signature (p2mr_pq_worstcase_bench).
++// Leaf C: SLH_N units of (OP_ROT <pk> OP_CHECKSLHSIGVERIFY, then K x OP_2DUP OP_CHECKSIGVERIFY),
++//         then as many more OP_2DUP OP_CHECKSIGVERIFY as the leftover budget allows; each
++//         SLH-DSA signature's bytes fund Schnorr re-checks of one 64-byte signature.
++// Leaf T: the Taproot reference, TAPROOT_CHECKS Schnorr re-checks, budget funded by an annex
++//         (witness bytes the interpreter never touches).
++// Timing uses CachingTransactionSignatureChecker with store=false and an empty cache, the
++// ConnectBlock path for a block whose transactions were never in the mempool.
++namespace {
++const int SLH_N = 12;
++const int TAPROOT_CHECKS = 2000;
++const size_t SLH_SIG_SIZE = 7856;
++
++CScript LeafA(const Bytes& pk)
++{
++    CScript s;
++    for (int j = 0; j < SLH_N; ++j) s << pk << OP_CHECKSLHSIGVERIFY;
++    return s << OP_1;
++}
++
++CScript LeafC(const Bytes& pk, int k, int extra)
++{
++    CScript s;
++    for (int u = 0; u < SLH_N; ++u) {
++        s << OP_ROT << pk << OP_CHECKSLHSIGVERIFY;
++        for (int i = 0; i < k; ++i) s << OP_2DUP << OP_CHECKSIGVERIFY;
+     }
++    for (int i = 0; i < extra; ++i) s << OP_2DUP << OP_CHECKSIGVERIFY;
++    return s << OP_CHECKSIG;
++}
++
++CScript LeafT()
++{
++    CScript s;
++    for (int i = 0; i + 1 < TAPROOT_CHECKS; ++i) s << OP_2DUP << OP_CHECKSIGVERIFY;
++    return s << OP_CHECKSIG;
++}
++
++std::vector<Bytes> StackC(const std::vector<Bytes>& slh, const Bytes& ssig, const Bytes& spk)
++{
++    std::vector<Bytes> st = slh;
++    st.push_back(ssig);
++    st.push_back(spk);
++    return st;
+ }
+ 
++int64_t Budget(const P2MRSpend& sp) { return GetSerializeSize(sp.s.tx.vin[0].scriptWitness.stack) + VALIDATION_WEIGHT_OFFSET; }
++
++bool MixedFits(const Bytes& pk, int k, int extra)
++{
++    const int64_t slh_weight = GetPQSchemeInfo(PQScheme::SLHDSA_SHA2_128S).validation_weight;
++    P2MRSpend sp(LeafC(pk, k, extra));
++    sp.SetStack(StackC(std::vector<Bytes>(SLH_N, Bytes(SLH_SIG_SIZE)), Bytes(64), Bytes(32)));
++    return SLH_N * slh_weight + VALIDATION_WEIGHT_PER_SIGOP_PASSED * (SLH_N * k + extra + 1) <= Budget(sp);
++}
++
++/** Leaf C shape: the largest K per unit, then the most extra checks the leftover budget allows. */
++std::pair<int, int> MixedShape(const Bytes& pk)
++{
++    int k = 0, extra = 0;
++    while (MixedFits(pk, k + 1, 0)) ++k;
++    while (MixedFits(pk, k, extra + 1)) ++extra;
++    return {k, extra};
++}
++
++uint256 SighashWithAnnex(const Spend& s, const CScript& leaf, const Bytes& annex)
++{
++    PrecomputedTransactionData txdata;
++    txdata.Init(s.tx, std::vector<CTxOut>{s.spent}, /*force=*/true);
++    ScriptExecutionData execdata;
++    execdata.m_annex_init = true;
++    execdata.m_annex_present = true;
++    execdata.m_annex_hash = (HashWriter{} << annex).GetSHA256();
++    execdata.m_tapleaf_hash = ComputeTapleafHash(TAPROOT_LEAF_TAPSCRIPT, leaf);
++    execdata.m_tapleaf_hash_init = true;
++    execdata.m_codeseparator_pos = 0xFFFFFFFF;
++    execdata.m_codeseparator_pos_init = true;
++    uint256 h;
++    BOOST_REQUIRE(SignatureHashSchnorr(h, execdata, s.tx, 0, SIGHASH_DEFAULT, SigVersion::TAPSCRIPT, txdata, MissingDataBehavior::FAIL, 0));
++    return h;
++}
++
++Bytes SchnorrSign(const CKey& key, const uint256& h)
++{
++    Bytes sig(64);
++    BOOST_REQUIRE(key.SignSchnorr(h, sig, nullptr, uint256{}));
++    return sig;
++}
++
++/** Per-run seconds of VerifyScript on input 0, sorted. Every run must succeed. */
++std::vector<double> TimeVerify(const Spend& s, int reps)
++{
++    const CTransaction tx{s.tx};
++    PrecomputedTransactionData txdata;
++    txdata.Init(tx, std::vector<CTxOut>{s.spent});
++    SignatureCache cache{1 << 20};
++    std::vector<double> t;
++    for (int r = 0; r < reps; ++r) {
++        CachingTransactionSignatureChecker checker(&tx, 0, s.spent[0].nValue, /*storeIn=*/false, cache, txdata);
++        ScriptError err{SCRIPT_ERR_UNKNOWN_ERROR};
++        const auto t0 = std::chrono::steady_clock::now();
++        const bool ok = VerifyScript(tx.vin[0].scriptSig, s.spent[0].scriptPubKey, &tx.vin[0].scriptWitness, PQ_FLAGS, checker, &err);
++        t.push_back(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
++        BOOST_REQUIRE_MESSAGE(ok, "VerifyScript failed: " << ScriptErrorString(err));
++    }
++    std::sort(t.begin(), t.end());
++    return t;
++}
++
++struct BenchCase {
++    std::string name, label;
++    P2MRSpend sp;
++    int slh_checks, schnorr_checks;
++};
++} // namespace
++
++BOOST_AUTO_TEST_CASE(p2mr_pq_slh_grind_bench)
++{
++    const char* pk_hex = std::getenv("PQ_SLH_PK");
++    if (!pk_hex) {
++        BOOST_TEST_MESSAGE("skipped (set PQ_SLH_PK)");
++        return;
++    }
++    const Bytes pk = ParseHex(pk_hex);
++    BOOST_REQUIRE_EQUAL(pk.size(), 32U);
++    const auto [k, extra] = MixedShape(pk);
++    const CScript leaf_a = LeafA(pk), leaf_c = LeafC(pk, k, extra);
++    const char* sigs_path = std::getenv("PQ_SLH_SIGS");
++    if (!sigs_path) {
++        const uint256 ha = P2MRSpend(leaf_a).Sighash(PQScheme::SLHDSA_SHA2_128S);
++        const uint256 hc = P2MRSpend(leaf_c).Sighash(PQScheme::SLHDSA_SHA2_128S);
++        BOOST_TEST_MESSAGE(strprintf("SIGHASH A %s", HexStr(std::span<const unsigned char>{ha.begin(), ha.end()})));
++        BOOST_TEST_MESSAGE(strprintf("SIGHASH C %s k=%d extra=%d", HexStr(std::span<const unsigned char>{hc.begin(), hc.end()}), k, extra));
++        return;
++    }
++    const CKey skey = GenerateRandomKey();
++    const XOnlyPubKey xpk{skey.GetPubKey()};
++    const Bytes spk(xpk.begin(), xpk.end());
++    std::vector<BenchCase> cases;
++    std::ifstream in(sigs_path);
++    BOOST_REQUIRE_MESSAGE(in, "cannot open " << sigs_path);
++    for (std::string line; std::getline(in, line);) {
++        std::istringstream ls(line);
++        std::string name, label, hex;
++        if (!(ls >> name >> label >> hex)) continue;
++        const Bytes sig = ParseHex(hex);
++        BOOST_REQUIRE_EQUAL(sig.size(), SLH_SIG_SIZE);
++        BOOST_REQUIRE(name == "A" || name == "C");
++        P2MRSpend sp(name == "A" ? leaf_a : leaf_c);
++        if (name == "A") {
++            sp.SetStack(std::vector<Bytes>(SLH_N, sig));
++            cases.push_back({name, label, sp, SLH_N, 0});
++        } else {
++            const Bytes ssig = SchnorrSign(skey, P2MRSighash(sp.s, leaf_c, SIGHASH_DEFAULT, 0));
++            sp.SetStack(StackC(std::vector<Bytes>(SLH_N, sig), ssig, spk));
++            cases.push_back({name, label, sp, SLH_N, SLH_N * k + extra + 1});
++        }
++    }
++    {
++        const CScript leaf_t = LeafT();
++        P2MRSpend sp(leaf_t);
++        Bytes annex{ANNEX_TAG};
++        sp.SetStack({Bytes(64), spk});
++        sp.s.tx.vin[0].scriptWitness.stack.push_back(annex);
++        while (Budget(sp) < VALIDATION_WEIGHT_PER_SIGOP_PASSED * TAPROOT_CHECKS) {
++            annex.push_back(0);
++            sp.s.tx.vin[0].scriptWitness.stack.back() = annex;
++        }
++        sp.SetStack({SchnorrSign(skey, SighashWithAnnex(sp.s, leaf_t, annex)), spk});
++        sp.s.tx.vin[0].scriptWitness.stack.push_back(annex);
++        cases.push_back({"T", "taproot", sp, 0, TAPROOT_CHECKS});
++    }
++    const int rounds = std::getenv("PQ_SLH_ROUNDS") ? std::atoi(std::getenv("PQ_SLH_ROUNDS")) : 5;
++    const int reps = std::getenv("PQ_SLH_REPS") ? std::atoi(std::getenv("PQ_SLH_REPS")) : 11;
++    for (int round = 1; round <= rounds; ++round) {
++        for (size_t i = 0; i < cases.size(); ++i) {
++            const BenchCase& c = cases[round % 2 ? i : cases.size() - 1 - i];
++            const std::vector<double> t = TimeVerify(c.sp.s, reps);
++            const size_t wit = GetSerializeSize(c.sp.s.tx.vin[0].scriptWitness.stack);
++            BOOST_TEST_MESSAGE(strprintf("BENCH round=%d case=%s label=%s slh_checks=%d schnorr_checks=%d witness=%u budget_left=%d input_min_ms=%.4f input_med_ms=%.4f block_s_min=%.4f block_s_med=%.4f",
++                round, c.name, c.label, c.slh_checks, c.schnorr_checks, wit,
++                Budget(c.sp) - c.slh_checks * GetPQSchemeInfo(PQScheme::SLHDSA_SHA2_128S).validation_weight - c.schnorr_checks * VALIDATION_WEIGHT_PER_SIGOP_PASSED,
++                t.front() * 1e3, t[t.size() / 2] * 1e3, 4'000'000.0 / wit * t.front(), 4'000'000.0 / wit * t[t.size() / 2]));
++        }
++    }
++}
++
+ BOOST_AUTO_TEST_SUITE_END()

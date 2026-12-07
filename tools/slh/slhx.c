@@ -12,6 +12,7 @@
  *
  * Subcommands (all output is CSV on stdout, one header line first):
  *   gen   <first> <count> <out.bin>          fresh key, msg and opt_rand per seed
+ *   pk    <key>                              public key of key seed <key>, hex
  *   count <in.bin>                           exact compressions + per-layer chain steps
  *   roots <key> <layer> <parent>             chain steps of the 512 messages layer
  *                                            <layer> can sign below tree <parent>
@@ -361,6 +362,14 @@ int main(int argc, char **argv)
   uint8_t m[MSG_SZ], r[N];
   const char *cmd = argc > 1 ? argv[1] : "";
   if (!strcmp(cmd, "gen") && argc == 5) return cmd_gen((long)num(argv[2]), (long)num(argv[3]), argv[4]);
+  if (!strcmp(cmd, "pk") && argc == 3)
+  {
+    slh_key k;
+    make_key(&k, num(argv[2]));
+    print_hex(stdout, k.pk, PK_SZ);
+    printf("\n");
+    return 0;
+  }
   if (!strcmp(cmd, "count") && argc == 3) return cmd_count(argv[2]);
   if (!strcmp(cmd, "roots") && argc == 5) return cmd_roots(num(argv[2]), (uint32_t)num(argv[3]), num(argv[4]));
   if (!strcmp(cmd, "grind") && argc == 9 && parse_hex(m, MSG_SZ, argv[3]))
