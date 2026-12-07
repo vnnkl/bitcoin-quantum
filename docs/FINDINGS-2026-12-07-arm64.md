@@ -106,7 +106,7 @@ Limits of these numbers:
   verify time depends on the signature, because WOTS+ verification runs
   `15 - digit` hash steps per chain. Its spread (about 9% here) is mostly that
   input variation, while ML-DSA and Falcon in the same processes stay within 2–3%.
-  Section 6 covers what an attacker who chooses the signature can do with this.
+  Section 6 covers what a signer who chooses the signature can do with this.
 - Each bench verifies one signature repeatedly, so key and signature stay hot in
   L1 cache. A real block streams distinct signatures.
 - The machine was not idle. The load average was 35–75 on 18 cores from
@@ -149,10 +149,6 @@ The in-node fair weights (SLH-DSA 790–833) are lower than the standalone ones
 12.4 µs). The PQ timing includes script interpreter and sighash work. The two
 tools time different things, and neither ratio is the "right" one.
 
-## 6. Adversarial SLH-DSA signatures
-
-In progress: `results/arm64-apple-m5-max-darwin/slh_grinding.md`.
-
 ## 5. 1-in vs 2-in transaction weights
 
 See `results/arm64-apple-m5-max-darwin/tx_weights.md`. It contains serialized
@@ -173,6 +169,43 @@ transactions, prevouts, scriptPubKeys and commits for every case.
   so it cannot carry a signature.
 - PQ signatures are randomized, so txids differ per run while weights do not.
 
+## 6. Adversarial SLH-DSA signatures
+
+Details, method and raw data: `results/arm64-apple-m5-max-darwin/slh_grinding.md`.
+
+SLH-DSA verify time is linear in SHA-256 compressions, and the count depends on
+the signature: WOTS+ runs `15 - digit` steps per chain. A signer chooses the
+randomizer R and so can search for a signature whose digits are small. A random
+signature costs about 2194 compressions (sd 81). The theoretical maximum, which
+no valid signature reaches, is 3894.
+
+- Measured: a signature ground for 481 core-seconds, fixing the top two
+  hypertree layers greedily, costs 2634 compressions. Its standalone fair weight
+  is 1155 [1154..1155] over 5 runs, 5% above the assigned 1100. A random
+  signature measures 968. A second rerun gave 1155.3 and 972.0.
+- Inferred: more grinding gains slowly. The expected best is about 1182 after
+  125 core-hours and about 1198 after 20,000 core-hours.
+- Measured, block level: with `VerifyScript` and the ConnectBlock checker, a
+  4 MWU block of mixed leaves stays below Taproot's worst case. Each leaf has
+  one ground SLH-DSA check plus the 141 Schnorr re-checks its leftover budget
+  pays for. Two runs put it 1.4% and 0.5% below Taproot (1.140 vs 1.157 s, 1.158
+  vs 1.163 s), with non-overlapping ranges. A pure SLH-DSA block is 88% below.
+- Why both hold: inside the interpreter a Schnorr check costs 14.45 µs, not the
+  11.96 µs of a bare `secp256k1_schnorrsig_verify`. Against in-script Schnorr,
+  the ground signature's fair weight is 967. Inferred: the mixed block passes
+  Taproot only above about 3,005 compressions per signature.
+- Inferred: an invalid signature can be ground toward the maximum cheaply, but
+  it fails the spend, so it gets one check per failing transaction or block.
+
+So 1100 fails the prototype's own metric for an attacker who chooses the
+signature, while the block-level worst case still holds on this machine, by a
+margin of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum
+(fair weight 1693.6) with no assumption about grinding. It costs honest spends
+nothing, because a signature adds its own 7,856 witness bytes to the budget and
+a pure SLH-DSA leaf uses 16% of it even at 1100. The margin is relative to this
+machine's Schnorr speed, and a slower core (section 3) could change both
+results.
+
 ## Rerun
 
     scripts/build_deps.sh
@@ -181,8 +214,12 @@ transactions, prevouts, scriptPubKeys and commits for every case.
     scripts/matched_recipe.sh 5      # needs the patched Core build
     scripts/run_core_tests.sh build/core-pq build-strict <liboqs.dylib|.so> <out-dir>
 
+Section 6 has its own steps in `results/<host_id>/slh_grinding.md`.
+
 ## Not done
 
 - Raspberry Pi or other low-end ARM numbers.
 - Sanitizer and libFuzzer runs.
-- A fixed signature corpus for SLH-DSA timing.
+- A fixed signature corpus inside the upstream `pq_verify_bench` (section 6
+  uses its own tools and a reproducible corpus instead).
+- SLH-DSA grinding on a GPU, or against a slower core's Schnorr speed.
