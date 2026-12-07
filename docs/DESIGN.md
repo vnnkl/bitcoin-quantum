@@ -30,6 +30,7 @@ One JSONL record per (run, variant, scheme) in `results/<host_id>/verify.jsonl`:
   "run": 3,
   "variant": "strict" | "native",
   "order": 0 | 1,
+  "scale": 2,
   "scheme": "ML-DSA-44" | "SLH-DSA-SHA2-128s" | "Falcon-512",
   "verify_us": 24.7,
   "schnorr_us": 11.8,
@@ -44,7 +45,8 @@ One JSONL record per (run, variant, scheme) in `results/<host_id>/verify.jsonl`:
 
 `order` is the variant's position within its run (0 first, 1 second). Odd runs go strict then native, even runs
 native then strict. `cc` and the three commits come from `build/manifest.json`, not from the current checkout.
-Records from before `order` and the manifest fields existed still validate.
+`scale` is the bench iteration scale the run used (argument 1 of the bench binary).
+Records from before `order`, `scale` and the manifest fields existed still validate.
 
 `variant`:
 - `strict`: liboqs built with every CPU extension forced off

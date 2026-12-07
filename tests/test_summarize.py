@@ -169,6 +169,12 @@ class DatasetValidation(unittest.TestCase):
         self.assert_invalid([{**r, "variant": "turbo"} for r in make()], "'variant'")
         self.assert_invalid([{**r, "scheme": "Dilithium9"} for r in make()], "'scheme'")
 
+    def test_scale_field_is_optional_but_checked(self):
+        summarize(make())
+        summarize([{**r, "scale": 2} for r in make()])
+        self.assert_invalid([{**r, "scale": 0} for r in make()], "'scale'")
+        self.assert_invalid([{**r, "scale": True} for r in make()], "'scale'")
+
     def test_order_field_is_optional_but_checked(self):
         summarize([{**r, "order": 0} for r in make()])
         self.assert_invalid([{**r, "order": 2} for r in make()], "'order'")

@@ -57,6 +57,10 @@ class RunThroughManifest(FakeBuild):
         self.assertEqual(plat["manifest_sha256"], m.sha256_file(self.manifest))
         self.assertEqual(set(plat["bench_sha256"]), {"strict", "native"})
 
+    def test_scale_is_recorded(self):
+        self.run_main("--runs", "1", "--scale", "3")
+        self.assertEqual({r["scale"] for r in self.records()}, {3})
+
     def test_variant_order_alternates_and_is_recorded(self):
         self.run_main("--runs", "2")
         seen = {(r["run"], r["variant"]): r["order"] for r in self.records()}

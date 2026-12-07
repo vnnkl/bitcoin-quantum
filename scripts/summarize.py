@@ -77,6 +77,8 @@ def _check_record(i, r):
             raise DatasetError(f"{where}: field {field!r} {requirement}, got {r[field]!r}")
     if "order" in r and not (_is_int(r["order"]) and r["order"] in (0, 1)):
         raise DatasetError(f"{where}: field 'order' must be 0 or 1, got {r['order']!r}")
+    if "scale" in r and not (_is_int(r["scale"]) and r["scale"] >= 1):
+        raise DatasetError(f"{where}: field 'scale' must be an integer >= 1, got {r['scale']!r}")
     if r["assigned_weight"] != ASSIGNED_WEIGHTS[r["scheme"]]:
         raise DatasetError(f"{where}: assigned_weight {r['assigned_weight']} != "
                            f"{ASSIGNED_WEIGHTS[r['scheme']]} for {r['scheme']}")

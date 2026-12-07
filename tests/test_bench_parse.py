@@ -29,6 +29,11 @@ class ParseBenchOutput(unittest.TestCase):
         parsed = parse_bench_output(GOOD.replace("fair_weight 82 (ok=1)", "fair_weight 82 (ok=0)"))
         self.assertFalse(records_for(1, "strict", 0, parsed, "h", {})[2]["ok"])
 
+    def test_schnorr_ok_zero_is_recorded_not_dropped(self):
+        parsed = parse_bench_output(GOOD.replace("schnorr_us 11.74 (ok=1)", "schnorr_us 11.74 (ok=0)"))
+        self.assertFalse(parsed[1])
+        self.assertTrue(all(not r["ok"] for r in records_for(1, "strict", 0, parsed, "h", {})))
+
     def test_unparseable_line_fails_loudly(self):
         with self.assertRaises(BenchParseError):
             parse_bench_output(GOOD + "surprise line\n")
@@ -116,6 +121,10 @@ class RunOrder(unittest.TestCase):
         self.assertEqual(variant_order(1), ("strict", "native"))
         self.assertEqual(variant_order(2), ("native", "strict"))
         self.assertEqual(variant_order(3), ("strict", "native"))
+
+    def test_record_carries_scale(self):
+        parsed = parse_bench_output(GOOD)
+        self.assertEqual({r["scale"] for r in records_for(1, "strict", 0, parsed, "h", {}, scale=7)}, {7})
 
     def test_record_carries_order(self):
         parsed = parse_bench_output(GOOD)

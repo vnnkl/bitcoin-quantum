@@ -140,10 +140,10 @@ def variant_order(run):
     return VARIANTS if run % 2 == 1 else VARIANTS[::-1]
 
 
-def records_for(run, variant, order, parsed, host, plat):
+def records_for(run, variant, order, parsed, host, plat, scale=None):
     schnorr_us, schnorr_ok, _, rows = parsed
     return [{
-        "schema": 1, "host_id": host, "run": run, "variant": variant, "order": order,
+        "schema": 1, "host_id": host, "run": run, "variant": variant, "order": order, "scale": scale,
         "scheme": r["scheme"], "verify_us": r["verify_us"], "schnorr_us": schnorr_us,
         "fair_weight": r["fair_weight"], "assigned_weight": ASSIGNED_WEIGHTS[r["scheme"]],
         "ok": r["ok"] and schnorr_ok, "platform": plat,
@@ -201,7 +201,7 @@ def main(argv):
     for run in range(1, args.runs + 1):
         for order, variant in enumerate(variant_order(run)):
             parsed = run_bench(binaries[variant], args.scale, data["liboqs_version"])
-            records += records_for(run, variant, order, parsed, host, plat)
+            records += records_for(run, variant, order, parsed, host, plat, args.scale)
             print(f"run {run} {variant}: " + ", ".join(
                 f"{r['scheme']}={r['fair_weight']}" for r in parsed[3]), flush=True)
     with open(out, "w", encoding="utf-8") as f:
