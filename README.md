@@ -60,9 +60,9 @@ consistent with the timings. Only the `strict` variant decides the exit code.
 | 3 | invalid dataset (reason on stderr, no verdict) |
 | 64 | usage error |
 
-Margin is assigned minus max recomputed fair weight. Small margins (strict Falcon-512 on the
-committed M5 Max result is +17) mean run-to-run noise could flip the verdict, so
-rerun on a quiet machine. `secp_commit` is Bitcoin Core's commit because
+Margin is assigned minus max recomputed fair weight. A margin smaller than the
+run-to-run spread (see `SUMMARY.md` for each host) means noise could flip the
+verdict, so rerun on a quiet machine and report the load average with the result. `secp_commit` is Bitcoin Core's commit because
 libsecp256k1 is a subtree of Core.
 
 Committed results: `results/<host_id>/verify.jsonl` and `SUMMARY.md`.
