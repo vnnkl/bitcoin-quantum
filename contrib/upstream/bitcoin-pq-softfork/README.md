@@ -56,6 +56,12 @@ updates the two tables in `docs/BIP-DRAFT.md`, the reason, the R3 paragraph and 
 The 1700 comes from the 3894-compression worst case on arm64 (fair weight 1693.6), see
 [`docs/FINDINGS-2026-12-07-arm64.md`](../../../docs/FINDINGS-2026-12-07-arm64.md) section 6.
 Blockstream's SHRINCS parameter report gives the same worst case, 3,893. No test pins the value.
+
+The number is provisional. 1700 covers the worst case on macOS. Under Linux and GCC on the same
+chip it would need about 1800-1830 (inferred,
+[`NOTE.md`](../../../results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The patch shows the
+mechanics and that honest spends still fit; the value should come from the slowest platform
+measured.
 Honest spends still fit the budget: under R1 each SLH-DSA check needs its own 7856-byte signature,
 which adds about 7860 units to the input's budget, against a charge of 1700. Two checks in the
 1+2+3 run exercise this at 1700:

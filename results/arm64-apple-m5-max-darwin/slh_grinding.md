@@ -40,6 +40,12 @@ witness bytes to the budget, so a pure SLH-DSA leaf uses only 16% of its budget
 (13,200 of 94,805 in the 12-check input) even at 1100. A higher weight only
 shrinks the leftover budget that mixed leaves spend on Schnorr re-checks.
 
+Under Linux and GCC on the same chip the same maximum works out to about
+1800-1830 (inferred from the ground signatures there, which cost 6.5% more
+relative to Schnorr). So 1700 is not enough everywhere. The value has to come
+from the slowest platform that must keep up, which a Raspberry Pi run would
+show. See `results/aarch64-apple-m5-max-orbstack-linux/NOTE.md`.
+
 **What would change this.**
 
 - A slower core where SLH-DSA costs more relative to Schnorr. The author's x86

@@ -220,13 +220,17 @@ may therefore be too low on arm64 and only just enough on his Xeon.
 their own liboqs and libsecp256k1 builds with one command.
 
 So on this machine 1100 fails the prototype's own metric for a signer who
-chooses the signature, while the block-level worst case still holds, by a
-margin of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum
-(fair weight 1693.6) with no assumption about grinding. It costs honest spends
-nothing, because a signature adds its own 7,856 witness bytes to the budget and
-a pure SLH-DSA leaf uses 16% of it even at 1100. The margin is relative to this
-machine's Schnorr speed, and a slower core (section 3) could change both
-results.
+chooses the signature, while the block-level worst case still holds, by a margin
+of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum (fair
+weight 1693.6) on macOS with no assumption about grinding. Under Linux and GCC
+on the same chip the same maximum works out to about 1800-1830 (inferred from
+the ground signatures there, which cost 6.5% more relative to Schnorr). So 1700
+is not enough everywhere. The value has to come from the slowest platform that
+must keep up, which a Raspberry Pi run would show. A weight raise costs honest
+spends nothing, because a signature adds its own 7,856 witness bytes to the
+budget and a pure SLH-DSA leaf uses 16% of it even at 1100. The margin is
+relative to this machine's Schnorr speed, and a slower core (section 3) could
+change both results.
 
 ## 7. Sanitizers and fuzzing
 
