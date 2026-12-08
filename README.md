@@ -22,8 +22,8 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
 - The same chip under Linux and GCC 14 (OrbStack VM) gives different weights:
   ML-DSA 113, SLH-DSA 1028, Falcon 68. One of 14 SLH-DSA runs measured 1106,
   over 1100, and the ground signature measures 1235
-  ([`NOTE.md`](results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The OS
-  and compiler alone move the weights by up to 16%.
+  ([`NOTE.md`](results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The OS,
+  compiler and VM together move the weights by up to 16%.
 - A signer can grind SLH-DSA signatures that cost more to verify. One ground for
   8 core-minutes measures 1155 here, over 1100. On the author's x86 Xeon it
   would be about 900-1060 (inferred, not yet measured;

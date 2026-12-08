@@ -91,8 +91,9 @@ Same chip under Linux and GCC 14 (Debian trixie in an OrbStack VM, measured
 2026-12-08, `results/aarch64-apple-m5-max-orbstack-linux/NOTE.md`): ML-DSA 113.3,
 SLH-DSA 1028.3 and Falcon 68.2, medians over 14 runs. One random-signature run
 measured SLH-DSA at 1106.5, above 1100. The ground signatures of section 6 cost
-6.3-6.6% more relative to Schnorr there (ground_L2 1235 vs 1159). The OS and
-compiler alone move these weights by up to 16%.
+6.3-6.6% more relative to Schnorr there (ground_L2 1235 vs 1159). The OS,
+compiler and VM together move these weights by up to 16%; this run does not
+separate them.
 
 - No run exceeds an assigned weight on this machine.
 - These are observations from two machines, not an architecture law. Relative
