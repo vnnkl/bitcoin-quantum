@@ -21,7 +21,8 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   headroom: median 989, worst run 1044 against 1100.
 - A signer can grind SLH-DSA signatures that cost more to verify. One ground for
   8 core-minutes measures 1155 here, over 1100. On the author's x86 Xeon it
-  would be about 900-1060 (inferred, not yet measured). A worst-case mixed block still
+  would be about 900-1060 (inferred, not yet measured;
+  [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/) measures it in one command). A worst-case mixed block still
   validates 0.5-1.4% faster than Taproot's worst case
   ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)).
 - 1-in and 2-in transaction weights for each scheme, with serialized

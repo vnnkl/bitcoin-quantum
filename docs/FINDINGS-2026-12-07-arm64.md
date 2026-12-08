@@ -208,6 +208,8 @@ ratio follows from the compression counts, so it should carry over to any
 machine where verify time is linear in compressions. Applied to the author's x86 range for
 random signatures (755-890), it gives about 900-1060, under 1100. The weight
 may therefore be too low on arm64 and only just enough on his Xeon.
+`contrib/slh-ground-sigs/` lets anyone time the same five signatures against
+their own liboqs and libsecp256k1 builds with one command.
 
 So on this machine 1100 fails the prototype's own metric for a signer who
 chooses the signature, while the block-level worst case still holds, by a
