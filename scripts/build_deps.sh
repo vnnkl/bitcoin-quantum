@@ -55,12 +55,16 @@ fetch_pinned() { # name url commit
 
 # Fails unless the header is readable and defines no CPU extension, arch-specific algorithm variant,
 # distribution build or OpenSSL use. liboqs leaves a disabled option undefined, so any match is a failure.
+# The exception is SSE and SSE2: liboqs defines them on every x86_64 build, every x86_64 CPU has them,
+# and liboqs 0.16.0 reads them only in tests/system_info.c. The prototype's x86_64 build has them too.
+X86_64_BASELINE='OQS_USE_SSE2?_INSTRUCTIONS'
 STRICT_BAD_DEFINES='OQS_(USE_[A-Za-z0-9_]*_INSTRUCTIONS|USE_OPENSSL|USE_[A-Za-z0-9_]*_OPENSSL|ENABLE_SHA3_xkcp_low_avx2|ENABLE_SIG_[A-Za-z0-9_]*_(aarch64|avx2|x86_64)|DIST_[A-Za-z0-9_]*BUILD)'
 check_strict_header() { # oqsconfig.h
   [ -r "$1" ] || die "cannot read $1"
   local bad rc=0
   bad="$(grep -E "^[[:space:]]*#[[:space:]]*define[[:space:]]+${STRICT_BAD_DEFINES}([[:space:]]|\$)" "$1")" || rc=$?
   [ "$rc" -le 1 ] || die "grep failed on $1 (exit $rc)"
+  bad="$(printf '%s\n' "$bad" | grep -vE "define[[:space:]]+${X86_64_BASELINE}([[:space:]]|\$)" || true)"
   [ -z "$bad" ] || die "strict liboqs has CPU extensions enabled:
 $bad"
 }

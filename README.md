@@ -117,7 +117,8 @@ the same inputs and its hash still matches, so rerunning with nothing changed is
 ## Variants
 
 - `strict`: liboqs with every CPU extension off. The build the prototype's consensus guard intends to accept.
-  The build script fails if `oqsconfig.h` still enables any ARM/AVX feature or arch-specific variant.
+  The build script fails if `oqsconfig.h` still enables any ARM/AVX feature or arch-specific variant. SSE and
+  SSE2 are allowed: liboqs defines them on every x86_64 build, and in 0.16.0 they change no compiled code.
 - `native`: informational only; it never affects the exit code. The prototype's documented flags. On arm64 this enables aarch64 ML-DSA and Falcon code that the prototype's `#error` guard rejects. Measured to show the size of the gap.
 
 ## Reading verdicts

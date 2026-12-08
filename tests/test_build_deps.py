@@ -138,6 +138,16 @@ class StrictHeader(Fixture):
         res = call("check_strict_header", self.header(text), vendor=self.vendor, build=self.build)
         self.assertEqual(res.returncode, 0, res.stderr)
 
+    def test_x86_64_baseline_sse_passes(self):
+        # liboqs defines these on every x86_64 build; in 0.16.0 they change no compiled code.
+        text = "#define OQS_USE_SSE_INSTRUCTIONS 1\n#define OQS_USE_SSE2_INSTRUCTIONS 1\n"
+        res = call("check_strict_header", self.header(text), vendor=self.vendor, build=self.build)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_sse_beyond_the_x86_64_baseline_is_rejected(self):
+        for name in ("OQS_USE_SSE3_INSTRUCTIONS", "OQS_USE_POPCNT_INSTRUCTIONS", "OQS_USE_BMI2_INSTRUCTIONS"):
+            self.assert_rejected(f"#define {name} 1")
+
     def test_clean_header_passes(self):
         res = call("check_strict_header", self.header('#define OQS_VERSION_TEXT "0.16.0"\n'),
                    vendor=self.vendor, build=self.build)
