@@ -1,4 +1,4 @@
-# Run the Linux benches (PQ verify, SLH-DSA ground signatures, P-521) on a GitHub-hosted x86_64
+# Run the Linux benches (PQ verify, SLH-DSA ground signatures, P-521, SQIsign) on a GitHub-hosted x86_64
 # runner. Started by hand. Results land in the run summary and in a results artifact; copy them into
 # results/ to keep them past the artifact's retention.
 name: x86 bench
@@ -9,6 +9,9 @@ on:
       runs:
         description: Runs per bench in each of the two sets
         default: "7"
+      benches:
+        description: "pq (PQ verify, SLH ground signatures, P-521) and/or iso (SQIsign)"
+        default: "pq iso"
 
 permissions:
   contents: read
@@ -29,6 +32,7 @@ jobs:
       - name: Build and bench
         env:
           RUNS: ${{ inputs.runs }}
+          BENCHES: ${{ inputs.benches }}
           HOST_SUFFIX: -github-actions
           JOBS: "4"
         run: scripts/ci_bench.sh
@@ -36,13 +40,14 @@ jobs:
       - name: Record the runner
         env:
           RUNS: ${{ inputs.runs }}
+          BENCHES: ${{ inputs.benches }}
         run: |
           dir="$(ls -d results/*-github-actions)"
           {
             echo "run          $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID (attempt $GITHUB_RUN_ATTEMPT)"
             echo "commit       $GITHUB_SHA"
             echo "runner       $RUNNER_NAME, image $ImageOS $ImageVersion"
-            echo "runs         $RUNS per bench and set"
+            echo "runs         $RUNS per bench and set, benches: $BENCHES"
             echo "nproc        $(nproc)"
             echo "loadavg      $(cut -d' ' -f1-3 /proc/loadavg)"
             echo
@@ -55,14 +60,20 @@ jobs:
           {
             echo "# x86 bench: ${RESULTS#results/}"
             echo '```'; sed -n '1,6p' "$RESULTS/runner.txt"; echo '```'
-            echo "## PQ verify, set 1"; cat "$RESULTS/SUMMARY.md"
-            echo "## PQ verify, set 2"; cat "$RESULTS/SUMMARY_rerun.md"
-            for r in run1 run2; do
-              echo "## SLH-DSA ground signatures, $r"
-              echo '```'; cat "$RESULTS/slh_ground_kit/$r/summary.txt"; echo '```'
-            done
-            echo "## P-521, set 1"; sed '1d' "$RESULTS/p521.md"
-            echo "## P-521, set 2"; sed '1d' "$RESULTS/p521_rerun.md"
+            if [ -f "$RESULTS/SUMMARY.md" ]; then
+              echo "## PQ verify, set 1"; cat "$RESULTS/SUMMARY.md"
+              echo "## PQ verify, set 2"; cat "$RESULTS/SUMMARY_rerun.md"
+              for r in run1 run2; do
+                echo "## SLH-DSA ground signatures, $r"
+                echo '```'; cat "$RESULTS/slh_ground_kit/$r/summary.txt"; echo '```'
+              done
+              echo "## P-521, set 1"; sed '1d' "$RESULTS/p521.md"
+              echo "## P-521, set 2"; sed '1d' "$RESULTS/p521_rerun.md"
+            fi
+            if [ -f "$RESULTS/iso.md" ]; then
+              echo "## SQIsign, set 1"; sed '1d' "$RESULTS/iso.md"
+              echo "## SQIsign, set 2"; sed '1d' "$RESULTS/iso_rerun.md"
+            fi
           } >>"$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

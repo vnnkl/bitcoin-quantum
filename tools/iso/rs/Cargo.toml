@@ -1,0 +1,18 @@
+[package]
+name = "sqisign_rs_bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Times sqisign-rs verification (standard and dimension-4 compact) next to libsecp256k1 BIP-340 verify, in the same process"
+
+[dependencies]
+# anchorageoss/sqisign-rs main, 2026-12-08 ("Randomisable keys and the Bitcoin key-management checklist")
+sqisign-rs = { git = "https://github.com/anchorageoss/sqisign-rs", rev = "3ec7ce3c1bfe738e148b74c29c78e36a2a3393a9", features = ["compact"] }
+sqisign-verify = { git = "https://github.com/anchorageoss/sqisign-rs", rev = "3ec7ce3c1bfe738e148b74c29c78e36a2a3393a9", features = ["compact"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+signature = "2"
+
+[profile.release]
+debug = false
+
+[workspace]

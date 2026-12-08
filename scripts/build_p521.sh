@@ -20,7 +20,7 @@ MANIFEST="$P521_DIR/manifest.json"
 MANIFEST_PY="$ROOT/scripts/manifest.py"
 BENCH_SRC="$ROOT/tools/p521/p521_bench.c"
 JOBS="${JOBS:-8}"
-P521_IMPLS="${P521_IMPLS:-openssl openssl-nistp awslc boringssl}"
+P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl}" # set but empty: libsecp256k1 only
 
 OPENSSL_URL=https://github.com/openssl/openssl.git
 OPENSSL_COMMIT=c8bd5a57108599ac650bbae77fcabe3109dab2e8   # tag openssl-3.6.5

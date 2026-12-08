@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Build everything, then run the three Linux benches in two sets, as on the other platforms:
+# Build everything, then run the Linux benches in two sets, as on the other platforms:
 #   verify.jsonl, SUMMARY.md          PQ verify vs Schnorr (bench_verify.py, summarize.py)
 #   slh_ground_kit/run1/              the five signatures of contrib/slh-ground-sigs
 #   p521.jsonl, p521.md               P-521 vs Schnorr (bench_p521.py), with the SHA256 cost per
 #                                     compression measured by the kit in the same set
-# The second set writes verify_rerun.jsonl, SUMMARY_rerun.md, slh_ground_kit/run2 and p521_rerun.*.
+#   iso.jsonl, iso.md                 SQIsign vs Schnorr (bench_iso.py)
+# The second set writes verify_rerun.jsonl, SUMMARY_rerun.md, slh_ground_kit/run2, p521_rerun.* and
+# iso_rerun.*.
 #
 # Env: RUNS (runs per bench and set, default 7), HOST_ID (default: detected host_id plus
-# HOST_SUFFIX), RESULTS_DIR (default results/<HOST_ID>), JOBS (default 8).
+# HOST_SUFFIX), RESULTS_DIR (default results/<HOST_ID>), JOBS (default 8), BENCHES (default
+# "pq iso": pq is the verify bench, the SLH kit and P-521, which uses the kit's SHA256 cost).
 # A summarize.py VIOLATION is a result, not a failure: its exit code is recorded in verdicts.txt.
 set -euo pipefail
 
@@ -20,7 +23,11 @@ HOST_ID="${HOST_ID:-$detected${HOST_SUFFIX:-}}"
 OUT="${RESULTS_DIR:-results/$HOST_ID}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
 P521_DIR="${P521_DIR:-$BUILD_DIR/p521}"
-export BUILD_DIR P521_DIR
+ISO_DIR="${ISO_DIR:-$BUILD_DIR/iso}"
+BENCHES="${BENCHES:-pq iso}"
+export BUILD_DIR P521_DIR ISO_DIR
+
+wants() { case " $BENCHES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 log() { printf '[ci_bench] %s\n' "$*"; }
 
@@ -30,6 +37,14 @@ sha_units() { # table.txt
 }
 
 run_set() { # suffix kit_run
+  if wants pq; then run_pq "$@"; fi
+  if wants iso; then
+    log "set $2: SQIsign bench"
+    python3 scripts/bench_iso.py --runs "$RUNS" --host-id "$HOST_ID" --out "$OUT/iso$1.jsonl"
+  fi
+}
+
+run_pq() { # suffix kit_run
   local sfx="$1" kit="$OUT/slh_ground_kit/$2" code=0 units fw comp
   log "set $2: verify bench"
   python3 scripts/bench_verify.py --runs "$RUNS" --host-id "$HOST_ID" --out "$OUT/verify$sfx.jsonl"
@@ -49,18 +64,27 @@ run_set() { # suffix kit_run
 
 main() {
   log "host_id $HOST_ID, results in $OUT"
-  scripts/build_deps.sh
-  scripts/build_p521.sh
   mkdir -p "$OUT"
-  rm -f "$OUT/verdicts.txt"
-  cp "$BUILD_DIR/manifest.json" "$OUT/manifest.json"
-  cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
+  if wants pq; then
+    scripts/build_deps.sh
+    scripts/build_p521.sh
+    rm -f "$OUT/verdicts.txt"
+    cp "$BUILD_DIR/manifest.json" "$OUT/manifest.json"
+    cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
+  fi
+  if wants iso; then
+    wants pq || P521_IMPLS="" scripts/build_p521.sh # libsecp256k1 only
+    scripts/build_iso.sh
+    cp "$ISO_DIR/manifest.json" "$OUT/iso_manifest.json"
+  fi
   run_set "" run1
   run_set "_rerun" run2
-  rm -f "$OUT"/slh_ground_kit/run*/slh_time
-  # The kit records library paths; keep them repo-relative so the results stay publishable.
-  sed -i.bak -e "s#$ROOT/#./#g" -e "s#$HOME/#~/#g" "$OUT"/slh_ground_kit/run*/{env,summary}.txt
-  rm -f "$OUT"/slh_ground_kit/run*/*.bak
+  if wants pq; then
+    rm -f "$OUT"/slh_ground_kit/run*/slh_time
+    # The kit records library paths; keep them repo-relative so the results stay publishable.
+    sed -i.bak -e "s#$ROOT/#./#g" -e "s#$HOME/#~/#g" "$OUT"/slh_ground_kit/run*/{env,summary}.txt
+    rm -f "$OUT"/slh_ground_kit/run*/*.bak
+  fi
   log "done: $OUT"
 }
 
