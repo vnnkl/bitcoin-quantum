@@ -26,7 +26,8 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
 - 1-in and 2-in transaction weights for each scheme, with serialized
   transactions.
 - 18 core-hours of sanitizer fuzzing found no memory-safety bug. It found one
-  undefined-behaviour bug in liboqs's ML-DSA path, and two prototype flags that
+  undefined-behaviour bug in liboqs's ML-DSA path (already fixed upstream after
+  the pinned 0.16.0), and two prototype flags that
   break an assumption in one of Core's fuzz harnesses
   ([`fuzz.md`](results/arm64-apple-m5-max-darwin/fuzz.md)).
 

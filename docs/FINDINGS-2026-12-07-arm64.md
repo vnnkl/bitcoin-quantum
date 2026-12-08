@@ -180,7 +180,10 @@ SLH-DSA verify time is linear in SHA-256 compressions, and the count depends on
 the signature: WOTS+ runs `15 - digit` steps per chain. A signer chooses the
 randomizer R and so can search for a signature whose digits are small. A random
 signature costs about 2194 compressions (sd 81). The theoretical maximum, which
-no valid signature reaches, is 3894.
+no valid signature reaches, is 3894. Blockstream Research's SHRINCS parameter
+report (2026-12-01, Appendix B) independently gives 2,193 average and 3,893
+worst case. It notes the worst case depends only on the signed message. It does
+not consider a signer choosing that message through R, or validation weights.
 
 - Measured: a signature ground for 481 core-seconds, fixing the top two
   hypertree layers greedily, costs 2634 compressions. Its standalone fair weight
@@ -224,7 +227,9 @@ memory-safety error, leak, timeout or nondeterminism.
   `KeccakP1600times4_ExtractBytes` is defined with `void *states` but called
   through a pointer typed `const void *` (`xkcp_dispatch.h:76`,
   `PlSnP-Fallback.inc:213`). Inferred: harmless on arm64 and x86-64, but a
-  build with clang's `cfi-icall` would likely abort.
+  build with clang's `cfi-icall` would likely abort. Already known upstream: reported as liboqs issue #2644 (2026-10-23) and fixed by PR #2652.
+  The fix is in 0.17.0-rc1.
+  The 0.16.0 release the prototype pins still has it.
 - Core's `script_flags` harness assumes that removing a flag never turns a
   valid spend invalid. Two prototype flags break that: removing `P2MR` while
   `DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM` is set, and removing `P2MR_PQSIG`

@@ -114,7 +114,13 @@ L = 2 (inferred from the per-tree costs).
 id (`slh/corpus_gen.csv`). Their compressions match the exact model: mean
 2194.8 vs 2193.9, sd 81.3 vs 80.0, max 2454 of a possible 3894. The fixed part
 is 324 for every signature. That confirms the reviewer's DP: mean 2194, sd
-about 80 (3.65%), maximum 3894.
+about 80 (3.65%), maximum 3894. Blockstream Research's
+[SHRINCS parameter report](https://blockstreamresearch.github.io/SPHINCS-Parameters/site/report.pdf)
+(2026-12-01, Appendix B) gives the same figures independently: 2,193 average
+and 3,893 worst case, one less than ours because of a counting convention
+(inferred). It says the worst case "depends solely on the message being signed".
+It does not consider that the signer picks that message through R, which is
+what this note measures.
 
 Timing used k=31 per signature, under load average 10-12 on 18 cores from
 unrelated containers. 1879 records ran with Schnorr within 2% of its median.

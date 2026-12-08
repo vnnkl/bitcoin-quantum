@@ -16,7 +16,7 @@ MSan (measured). Three findings, none of them a consensus bug:
 
 | # | what | where | class |
 |---|---|---|---|
-| F1 | UBSan `-fsanitize=function` on every ML-DSA-44 verify | liboqs `xkcp_sha3x4.c:144` | liboqs bug (UB, benign on this ABI) |
+| F1 | UBSan `-fsanitize=function` on every ML-DSA-44 verify | liboqs `xkcp_sha3x4.c:144` | liboqs bug (UB, benign on this ABI), already fixed upstream after 0.16.0 |
 | F2 | `script_flags` assert: removing `P2MR` flips a valid spend to invalid | prototype `interpreter.cpp:2175` | prototype design, breaks a Core harness invariant |
 | F3 | `script_flags` assert: removing `P2MR_PQSIG` flips a valid spend to invalid | prototype `interpreter.cpp:2010` | harness artifact, inherent to OP_SUCCESS soft forks |
 
@@ -144,6 +144,7 @@ verify (`polyvec_matrix_expand_eager` → `keccak_x4_inc_squeeze`).
   the calling convention. A build with clang CFI (`-fsanitize=cfi-icall`) would
   probably trap on every ML-DSA verify.
 - Repro: `UBSAN_OPTIONS=halt_on_error=1 FUZZ=pqsig_verify fuzz fuzz/repro/pqsig_verify-mldsa-valid`.
+- Already known upstream: reported as liboqs issue [#2644](https://github.com/open-quantum-safe/liboqs/issues/2644) (2026-10-23) and fixed by PR [#2652](https://github.com/open-quantum-safe/liboqs/pull/2652). The fix is in 0.17.0-rc1. The 0.16.0 release the prototype pins still has it.
 
 **F2, prototype design.** Core's `script_flags` target asserts that removing
 flags from a passing spend keeps it passing. Taproot respects this. Without
