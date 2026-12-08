@@ -109,3 +109,6 @@ This document covers the standalone verify bench. Later units built on it:
 - P-521 vs BIP-340 verify cost and the CHECKSIGMUX sigops budget: `scripts/build_p521.sh` (own
   manifest in `build/p521/`), `tools/p521/p521_bench.c`, `scripts/bench_p521.py`, `scripts/p521_report.py`,
   `scripts/p521_budget.py`. Written up in `docs/FINDINGS-2026-12-08-p521.md`.
+- SQIsign verify cost on the same scale: `scripts/build_iso.sh` (own manifest in `build/iso/`), `tools/iso/`
+  (C bench against the reference implementation, Rust bench against sqisign-rs), `scripts/bench_iso.py`.
+  Written up in the same note.
