@@ -1,0 +1,10 @@
+image debian:trixie (linux/arm64)
+jobs 8
+prototype_base 486de726b3e60d3f075b860e0c6fe84af09d02df
+series:
+  a578c40 R19: build and test on arm64 and macOS
+patches_sha256:
+  b67b0ef1455f1f709d076cdddedb5e455eca9e95e4932dbb5e0a619e06f7b548 0001-R19-build-and-test-on-arm64-and-macOS.patch
+Linux 7.2.12-orbstack-00394-gbecdd6130068 aarch64
+Debian GNU/Linux 13 (trixie)
+g++ (Debian 14.2.0-19) 14.2.0

@@ -1,0 +1,163 @@
+From 25004ccff1726d2e56d92702f003acbc3f452235 Mon Sep 17 00:00:00 2001
+From: vnnkl <8235476+vnnkl@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 02:04:31 +0100
+Subject: [PATCH] R3: raise the SLH-DSA-SHA2-128s validation weight from 1100
+ to 1700
+
+SLH-DSA verify time depends on the signature: WOTS+ runs 15 - digit
+hash steps per chain, and the signer chooses the signature through the
+randomizer R. On an Apple M5 Max (arm64) a signature ground for 8
+core-minutes has a standalone fair weight of 1155, above 1100. The
+theoretical maximum of 3894 SHA-256 compressions per verify measures
+1693.6 there, so 1700 covers any signature, however long the signer
+grinds. Blockstream Research's SHRINCS parameter report (2026-12-01,
+Appendix B) independently gives the same worst case, 3,893
+compressions.
+
+Honest spends are unaffected: under R1 each check needs its own
+7856-byte signature in the witness, which adds about 7860 units to the
+input's budget, against a charge of 1700. feature_p2mr_pq.py (the
+single-signature SLH-DSA spend and the two-copy re-check in one input)
+and the 2-input SLH-DSA spend in tools/tx_weights.py still pass.
+
+- New patches/0007: WEIGHT_SLHDSA_SHA2_128S = 1700 in pqsig.h. No test
+  pins the value.
+- docs/BIP-DRAFT.md: opcode and weight tables, the reason, R3.
+- README: R3 summary.
+
+Measurements and method:
+https://github.com/vnnkl/bitcoin-quantum/blob/main/docs/FINDINGS-2026-12-07-arm64.md
+(section 6) and results/arm64-apple-m5-max-darwin/slh_grinding.md in
+the same repository.
+---
+ README.md                                     |  3 +-
+ docs/BIP-DRAFT.md                             | 27 ++++++++++---
+ ...LH-DSA-SHA2-128s-validation-weight-1.patch | 38 +++++++++++++++++++
+ 3 files changed, 61 insertions(+), 7 deletions(-)
+ create mode 100644 patches/0007-pq-softfork-R3-SLH-DSA-SHA2-128s-validation-weight-1.patch
+
+diff --git a/README.md b/README.md
+index bc4325b..499188a 100644
+--- a/README.md
++++ b/README.md
+@@ -172,7 +172,8 @@ This was an internal review, not an independent audit. Fixed in code with tests:
+ 
+ - R1: DoS through 8000-byte elements and signature re-use. New large-element rule; the worst-case
+   block went from about 2.9 s to 0.26 s.
+-- R3: validation weights re-derived from the portable build (150/1100/100).
++- R3: validation weights re-derived from the portable build (150/1100/100), then SLH-DSA raised to
++  1700 to cover its worst-case signature (3894 SHA-256 compressions), which a signer can grind toward.
+ - R4: explicit encoding checks plus negative vectors.
+ - R7: liboqs CPU-dispatch removed from consensus and the build enforced.
+ - R9: PQ signature cache.
+diff --git a/docs/BIP-DRAFT.md b/docs/BIP-DRAFT.md
+index 79b8a9a..74c80f1 100644
+--- a/docs/BIP-DRAFT.md
++++ b/docs/BIP-DRAFT.md
+@@ -68,7 +68,7 @@ the script is a P2MR leaf with version `0xc0`. Everywhere else the bytes keep th
+ | Byte | Opcode | Scheme (key_version) | Pubkey | Sig (+opt. hashtype) | Validation weight |
+ |---|---|---|---|---|---|
+ | 0xd0 / 0xd1 / 0xd2 | `OP_CHECKMLSIG` / `…VERIFY` / `…ADD` | ML-DSA-44 (1) | 1312 | 2420 (+1) | 150 |
+-| 0xd3 / 0xd4 / 0xd5 | `OP_CHECKSLHSIG` / `…VERIFY` / `…ADD` | SLH-DSA-SHA2-128s (2) | 32 | 7856 (+1) | 1100 |
++| 0xd3 / 0xd4 / 0xd5 | `OP_CHECKSLHSIG` / `…VERIFY` / `…ADD` | SLH-DSA-SHA2-128s (2) | 32 | 7856 (+1) | 1700 |
+ | 0xd6 / 0xd7 / 0xd8 | `OP_CHECKFALCONSIG` / `…VERIFY` / `…ADD` | Falcon-512, padded (3) | 897 | 666 (+1) | 100 |
+ 
+ **Pre-scan.** During the tapscript OP_SUCCESSx pre-scan of a P2MR leaf with `pqsig` active, the
+@@ -152,12 +152,25 @@ requires (no AVX2 code paths, see R7). Output files: `test-vectors/bench_verify_
+ |---|---|---|---|
+ | Schnorr (libsecp256k1) | 27–34 µs | 50 | 50 |
+ | ML-DSA-44 | 67–73 µs | 102–125 | **150** |
+-| SLH-DSA-SHA2-128s | 476–514 µs | 755–890 | **1100** |
++| SLH-DSA-SHA2-128s | 476–514 µs | 755–890 | **1700** (see below) |
+ | Falcon-512 | 34–37 µs | 52–63 | **100** |
+ 
+ (The earlier 14 µs ML-DSA figure came from liboqs' AVX2 path, and the old weight of 100 under-charged
+ the portable code by up to 25%.)
+ 
++**SLH-DSA is charged for its worst case, not a random signature.** Its verify time depends on the
++signature: WOTS+ runs `15 - digit` hash steps per chain, so the SHA-256 compression count varies
++(about 2194 on average, theoretical maximum 3894). The signer chooses the signature through the
++randomizer R and can search for slow ones. On an Apple M5 Max (arm64) a signature ground for 8
++core-minutes measured fair weight 1155, above the earlier 1100, and the 3894-compression maximum
++measures 1693.6. The weight is 1700 so that it covers that maximum without any assumption about
++grinding. Honest spends lose nothing: under R1 every check needs its own 7856-byte signature in the
++witness, which adds about 7860 units to the input's budget. Measurements:
++[bitcoin-quantum findings, section 6](https://github.com/vnnkl/bitcoin-quantum/blob/main/docs/FINDINGS-2026-12-07-arm64.md).
++Blockstream Research's
++[SHRINCS parameter report](https://blockstreamresearch.github.io/SPHINCS-Parameters/site/report.pdf)
++(Appendix B) independently gives the same worst case, 3,893 compressions (one less by its counting).
++
+ **Worst-case block.** The script-level benchmark builds, for each scheme, one P2MR input of about
+ 100 kB of witness that forces as many verifications as possible under the current rules: N copies
+ of a signature in the witness and N `<pk> OP_CHECK…SIGVERIFY` in the leaf. It then times real
+@@ -197,7 +210,8 @@ including PQ signatures, fund Schnorr checks at the same rate as in Taproot toda
+ 6. **Element size 8000** in PQ-enabled leaves. BIP-360 says an increase is needed but gives no number.
+ 7. **Sighash `key_version` = scheme id.** BIP-360 says P2MR uses the BIP-342 message unchanged. That
+    is true here for Schnorr; PQ opcodes use key_version 1, 2 or 3, which BIP-342 reserves for new key types.
+-8. **Validation weights** (150/1100/100) are our own, derived from the portable-build benchmark above.
++8. **Validation weights** (150/1700/100) are our own, derived from the portable-build benchmark above
++   (SLH-DSA from its worst-case signature).
+ 9. **Large-element rule** (no duplicating or hashing elements over 520 bytes in PQ leaves) is our own addition; see R1.
+ 10. **Policy**: depth-zero trees and annexes are non-standard. BIP-360 defines only consensus.
+ 11. Old BIP-360 drafts (P2QRH, ≤ v0.7) had an "attestation" structure, algorithm-ID bitmasks and
+@@ -287,9 +301,10 @@ arguments may exceed 520) would be tighter but more complex. Tests (`element_siz
+ - the 8000/8001 boundary holds for witness items and for pushes;
+ - without `pqsig`, the leaf stays OP_SUCCESSx.
+ 
+-**R3, fixed.** The weights are now ML-DSA 150, SLH-DSA 1100 and Falcon 100. They come from the
+-portable build with a margin of about 1.2–1.5× (see the "Validation cost and DoS" section). They
+-still need benchmarks on ARM and on older x86 machines (R19).
++**R3, fixed.** The weights are now ML-DSA 150, SLH-DSA 1700 and Falcon 100. They come from the
++portable build with a margin of about 1.2–1.5× (see the "Validation cost and DoS" section). SLH-DSA
++was 1100 on the same basis; it is now set from its worst-case signature, because a signer can grind
++for slow ones. They still need benchmarks on ARM and on older x86 machines (R19).
+ 
+ **R4, fixed.** `PQVerify` checks exact sizes and, for Falcon, the public-key header `0x09` and the
+ signature header `0x39`. Deeper encoding rules are enforced by liboqs and checked from source:
+diff --git a/patches/0007-pq-softfork-R3-SLH-DSA-SHA2-128s-validation-weight-1.patch b/patches/0007-pq-softfork-R3-SLH-DSA-SHA2-128s-validation-weight-1.patch
+new file mode 100644
+index 0000000..0eb7566
+--- /dev/null
++++ b/patches/0007-pq-softfork-R3-SLH-DSA-SHA2-128s-validation-weight-1.patch
+@@ -0,0 +1,38 @@
++From 6bd59aa6953fd1c58d5f9ee668ab341dec4f8921 Mon Sep 17 00:00:00 2001
++From: vnnkl <8235476+vnnkl@users.noreply.github.com>
++Date: Tue, 8 Dec 2026 01:59:24 +0100
++Subject: [PATCH] pq-softfork: R3 - SLH-DSA-SHA2-128s validation weight 1100 ->
++ 1700 (covers the 3894-compression worst case, not just random signatures)
++
++SLH-DSA verify cost depends on the signature, and the signer chooses it
++through the randomizer R. A signature ground for 8 core-minutes measures
++fair weight 1155 on an Apple M5 Max (arm64), above 1100. The theoretical
++maximum, 3894 SHA-256 compressions, measures 1693.6 there; 1700 covers
++it without any assumption about grinding. Honest spends are unaffected:
++each check needs its own 7856-byte signature, which adds about 7860
++units to the input's budget.
++---
++ src/script/pqsig.h | 7 ++++++-
++ 1 file changed, 6 insertions(+), 1 deletion(-)
++
++diff --git a/src/script/pqsig.h b/src/script/pqsig.h
++index 8e60ced..c7b4364 100644
++--- a/src/script/pqsig.h
+++++ b/src/script/pqsig.h
++@@ -41,7 +41,12 @@ struct PQSchemeInfo {
++  *  than a block filled with Schnorr checks (see p2mr_pq_worstcase_bench and
++  *  docs/BIP-DRAFT.md "Known issues & review responses"). */
++ inline constexpr int64_t WEIGHT_MLDSA44 = 150;
++-inline constexpr int64_t WEIGHT_SLHDSA_SHA2_128S = 1100;
+++/** SLH-DSA verify time depends on the signature (WOTS+ runs 15 - digit hash steps
+++ *  per chain), and the signer picks the randomizer, so it can search for slow
+++ *  signatures. 1700 covers the theoretical maximum of 3894 SHA-256 compressions
+++ *  per verify (fair weight 1693.6 on an Apple M5 Max, arm64), so it holds however
+++ *  long the signer grinds. A random signature costs about 2194 compressions. */
+++inline constexpr int64_t WEIGHT_SLHDSA_SHA2_128S = 1700;
++ inline constexpr int64_t WEIGHT_FALCON512 = 100;
++ 
++ /** Return the info for a scheme. */
++-- 
++2.54.0 (Apple Git-157)
++
+-- 
+2.54.0 (Apple Git-157)
+

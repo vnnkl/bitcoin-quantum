@@ -1,0 +1,11 @@
+# diff original vs patch 1 scripts/build.sh, recorded argv, as Darwin arm64
+1,2c1,6
+< sudo apt-get install -y cmake ninja-build g++ libboost-dev libevent-dev libsqlite3-dev pkg-config
+< cmake -S <root>/liboqs -B <root>/oqs-build-portable -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512 -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX=<root>/oqs-install-portable
+---
+> brew list --versions cmake
+> brew list --versions ninja
+> brew list --versions boost
+> brew list --versions libevent
+> brew list --versions pkgconf
+> cmake -S <root>/liboqs -B <root>/oqs-build-portable -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512 -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX=<root>/oqs-install-portable

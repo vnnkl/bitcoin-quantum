@@ -1,0 +1,232 @@
+From aba00b0c27c62af1559ec21e68d0f0e93bfce67f Mon Sep 17 00:00:00 2001
+From: vnnkl <8235476+vnnkl@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 02:00:42 +0100
+Subject: [PATCH] R19: build and test on arm64 and macOS
+
+On arm64 the documented liboqs flags switch off only the x86 backends,
+so liboqs enables its aarch64 ML-DSA-44 and Falcon-512 code and
+OQS_USE_ARM_*. The pqsig.cpp guard then stops the build with a message
+that names -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic, which the
+build already sets.
+
+- scripts/build.sh adds the aarch64 variant and OQS_USE_ARM_* OFF flags
+  when uname -m is arm64 or aarch64. The x86_64 cmake command line is
+  unchanged.
+- LIBOQS_PIN.txt lists the same flags.
+- scripts/build.sh uses apt only where dpkg exists, Homebrew on macOS,
+  and otherwise asks for the deps to be installed by hand.
+- New patches/0006: the guard rejects the same macros, split by cause,
+  so an arm64 build is told which flags to set; the functional test
+  framework loads liboqs.dylib on macOS without PQ_LIBOQS.
+
+Tested on macOS arm64 (Apple clang): scripts/build.sh from a clean
+clone, test_bitcoin p2mr_pq_tests plus the six suites in run_tests.sh,
+the eight functional tests and the BIP-360 vectors all pass.
+---
+ LIBOQS_PIN.txt                                |  4 ++
+ README.md                                     |  6 +-
+ docs/BIP-DRAFT.md                             |  9 ++-
+ ...arm64-macOS-build-name-the-aarch64-l.patch | 70 +++++++++++++++++++
+ scripts/build.sh                              | 43 +++++++++---
+ 5 files changed, 117 insertions(+), 15 deletions(-)
+ create mode 100644 patches/0006-pq-softfork-R19-arm64-macOS-build-name-the-aarch64-l.patch
+
+diff --git a/LIBOQS_PIN.txt b/LIBOQS_PIN.txt
+index dfc1117..250845e 100644
+--- a/LIBOQS_PIN.txt
++++ b/LIBOQS_PIN.txt
+@@ -5,6 +5,10 @@ Consensus build (required; enforced at compile time in bitcoin/src/script/pqsig.
+   -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic -DOQS_USE_OPENSSL=OFF
+   -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF
+   -DOQS_MINIMAL_BUILD="SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512"
++  on arm64 (aarch64) also, as scripts/build.sh does (R19):
++  -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF
++  -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF
++  -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF
+   static library, installed to oqs-install-portable/
+ Implementations compiled in: mldsa-native ML-DSA-44 ref, PQClean falcon-padded-512 clean, slh_dsa_c pure SHA2-128s.
+ pqsig.cpp static_asserts OQS_VERSION 0.16.0 and checks OQS_version() at runtime.
+diff --git a/README.md b/README.md
+index fc48e9a..abc34b2 100644
+--- a/README.md
++++ b/README.md
+@@ -95,12 +95,14 @@ This builds liboqs 0.16.0 (portable static library for consensus, plus a shared
+ library for the Python tests) and then `bitcoind`, `bitcoin-cli` and
+ `test_bitcoin` into `bitcoin/build-pq`.
+ 
+-Builds on Debian 13 / GCC 14. The patched `CMakeLists` reads liboqs from
++Builds on Debian 13 / GCC 14 (x86_64) and on macOS arm64 with Apple clang and Homebrew
++(R19). On arm64 `scripts/build.sh` also turns off liboqs's aarch64 backends and ARM
++instruction switches (see `LIBOQS_PIN.txt`). The patched `CMakeLists` reads liboqs from
+ `../oqs-install-portable` (override with `-DLIBOQS_ROOT=…`).
+ `src/script/pqsig.cpp` refuses to compile against anything other than liboqs
+ 0.16.0 built portable, with no AVX2/AVX-512 runtime dispatch and no OpenSSL
+ (see `LIBOQS_PIN.txt`). The Python tests load
+-`../oqs-install-shared/lib/liboqs.so` (override with `PQ_LIBOQS=…`).
++`../oqs-install-shared/lib/liboqs.so`, or `liboqs.dylib` on macOS (override with `PQ_LIBOQS=…`).
+ 
+ ## Run tests
+ 
+diff --git a/docs/BIP-DRAFT.md b/docs/BIP-DRAFT.md
+index b83f7ba..79b8a9a 100644
+--- a/docs/BIP-DRAFT.md
++++ b/docs/BIP-DRAFT.md
+@@ -403,9 +403,12 @@ few KB for Falcon. The C code cannot throw. The `OQS_SIG` objects are created on
+ `std::call_once` and only read afterwards, so they are safe across script-check threads. If liboqs
+ fails to start, the node stops on an `assert` by design.
+ 
+-**R19, open.** The portable C code has only been tested on x86_64 Linux with GCC 14. It still needs
+-the test vectors and fuzz corpora run on aarch64, big-endian (s390x), 32-bit, macOS and Windows, and
+-benchmarks for the weights on Raspberry-Pi-class hardware.
++**R19, open.** The portable C code has been tested on x86_64 Linux with GCC 14 and on macOS arm64
++with Apple clang (unit, functional and BIP-360 vector tests). On arm64, liboqs also has aarch64
++ML-DSA-44 and Falcon-512 backends and ARM instruction switches; `scripts/build.sh` turns them off
++(flags in `LIBOQS_PIN.txt`), and the `pqsig.cpp` guard names those flags when they are missing. It
++still needs the fuzz corpora run on aarch64, the test vectors and fuzz corpora on big-endian (s390x),
++32-bit and Windows, and benchmarks for the weights on Raspberry-Pi-class hardware.
+ 
+ **R20, open.** There is no wallet, descriptor, PSBT or key-derivation support yet.
+ 
+diff --git a/patches/0006-pq-softfork-R19-arm64-macOS-build-name-the-aarch64-l.patch b/patches/0006-pq-softfork-R19-arm64-macOS-build-name-the-aarch64-l.patch
+new file mode 100644
+index 0000000..46dc11b
+--- /dev/null
++++ b/patches/0006-pq-softfork-R19-arm64-macOS-build-name-the-aarch64-l.patch
+@@ -0,0 +1,70 @@
++From 6e26d3557b578a38b5b27f09b348b83976b2eddb Mon Sep 17 00:00:00 2001
++From: vnnkl <8235476+vnnkl@users.noreply.github.com>
++Date: Tue, 8 Dec 2026 01:59:09 +0100
++Subject: [PATCH] pq-softfork: R19 - arm64/macOS build: name the aarch64 liboqs
++ flags in the portable-build guard, load liboqs.dylib on macOS
++
++The guard rejects the same liboqs macros as before. It is split by cause
++so that an arm64 build with the aarch64 ML-DSA-44 or Falcon-512 backends
++enabled is told which cmake flags turn them off, instead of being told
++to set -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic, which it already
++does.
++
++The functional test framework's default liboqs path ends in liboqs.dylib
++on macOS and liboqs.so elsewhere. PQ_LIBOQS still overrides it.
++---
++ src/script/pqsig.cpp                   | 11 ++++++++---
++ test/functional/test_framework/p2mr.py |  6 ++++--
++ 2 files changed, 12 insertions(+), 5 deletions(-)
++
++diff --git a/src/script/pqsig.cpp b/src/script/pqsig.cpp
++index 728a982..c97c83b 100644
++--- a/src/script/pqsig.cpp
+++++ b/src/script/pqsig.cpp
++@@ -23,11 +23,16 @@ static_assert(OQS_VERSION_MAJOR == 0 && OQS_VERSION_MINOR == 16 && OQS_VERSION_P
++ #if defined(OQS_VERSION_PRE_RELEASE)
++ #error "pq-softfork: liboqs pre-release builds are not allowed (consensus-critical)"
++ #endif
++-#if defined(OQS_DIST_BUILD) || defined(OQS_ENABLE_SIG_ml_dsa_44_x86_64) || defined(OQS_ENABLE_SIG_ml_dsa_44_aarch64) || \
++-    defined(OQS_ENABLE_SIG_falcon_padded_512_avx2) || defined(OQS_ENABLE_SIG_falcon_padded_512_aarch64) || \
++-    defined(OQS_USE_AVX2_INSTRUCTIONS) || defined(OQS_USE_AVX512_INSTRUCTIONS) || defined(OQS_USE_SHA3_AVX512VL)
+++// Split by cause so the message names the cmake flags that fix it on that CPU.
+++#if defined(OQS_DIST_BUILD) || defined(OQS_USE_AVX2_INSTRUCTIONS) || defined(OQS_USE_AVX512_INSTRUCTIONS) || defined(OQS_USE_SHA3_AVX512VL)
++ #error "pq-softfork: liboqs must be built portable (-DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic); see scripts/build.sh"
++ #endif
+++#if defined(OQS_ENABLE_SIG_ml_dsa_44_x86_64) || defined(OQS_ENABLE_SIG_falcon_padded_512_avx2)
+++#error "pq-softfork: liboqs has x86_64 backends enabled; build it with -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF (see LIBOQS_PIN.txt)"
+++#endif
+++#if defined(OQS_ENABLE_SIG_ml_dsa_44_aarch64) || defined(OQS_ENABLE_SIG_falcon_padded_512_aarch64)
+++#error "pq-softfork: liboqs has aarch64 backends enabled; on arm64 build it with -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF (see LIBOQS_PIN.txt)"
+++#endif
++ #if defined(OQS_USE_OPENSSL) && OQS_USE_OPENSSL
++ #error "pq-softfork: liboqs must not use OpenSSL (consensus code must not depend on a system library)"
++ #endif
++diff --git a/test/functional/test_framework/p2mr.py b/test/functional/test_framework/p2mr.py
++index 1b9a72b..2084c9f 100644
++--- a/test/functional/test_framework/p2mr.py
+++++ b/test/functional/test_framework/p2mr.py
++@@ -11,6 +11,7 @@
++ """
++ import ctypes
++ import os
+++import sys
++ from dataclasses import dataclass
++ 
++ from .key import TaggedHash
++@@ -56,8 +57,9 @@ def _liboqs():
++         path = os.environ.get("PQ_LIBOQS")
++         if not path:
++             here = os.path.dirname(os.path.abspath(__file__))
++-            # <repo>/test/functional/test_framework -> <pq-softfork>/oqs-install-shared/lib/liboqs.so
++-            path = os.path.normpath(os.path.join(here, "..", "..", "..", "..", "oqs-install-shared", "lib", "liboqs.so"))
+++            # <repo>/test/functional/test_framework -> <pq-softfork>/oqs-install-shared/lib/liboqs.so (.dylib on macOS)
+++            name = "liboqs.dylib" if sys.platform == "darwin" else "liboqs.so"
+++            path = os.path.normpath(os.path.join(here, "..", "..", "..", "..", "oqs-install-shared", "lib", name))
++         _lib = ctypes.CDLL(path)
++         _lib.OQS_init()
++         _lib.OQS_SIG_new.restype = ctypes.POINTER(_OQS_SIG)
++-- 
++2.54.0 (Apple Git-157)
++
+diff --git a/scripts/build.sh b/scripts/build.sh
+index 8823499..71ea103 100755
+--- a/scripts/build.sh
++++ b/scripts/build.sh
+@@ -15,16 +15,30 @@ if [ ! -f "$ROOT/bitcoin/src/script/pqsig.cpp" ]; then
+   done
+ fi
+ 
+-# Install Debian build deps only if they are missing (needs sudo when something is not installed).
+-DEPS=(cmake ninja-build g++ libboost-dev libevent-dev libsqlite3-dev pkg-config)
+-missing=()
+-for pkg in "${DEPS[@]}"; do
+-  if ! dpkg -s "$pkg" >/dev/null 2>&1; then
+-    missing+=("$pkg")
++# Install build deps only if they are missing: apt on Debian/Ubuntu (needs sudo when something is
++# not installed), Homebrew on macOS (R19). Elsewhere, install them yourself.
++if command -v dpkg >/dev/null 2>&1; then
++  DEPS=(cmake ninja-build g++ libboost-dev libevent-dev libsqlite3-dev pkg-config)
++  missing=()
++  for pkg in "${DEPS[@]}"; do
++    if ! dpkg -s "$pkg" >/dev/null 2>&1; then
++      missing+=("$pkg")
++    fi
++  done
++  if [ ${#missing[@]} -gt 0 ]; then
++    sudo apt-get install -y "${missing[@]}"
+   fi
+-done
+-if [ ${#missing[@]} -gt 0 ]; then
+-  sudo apt-get install -y "${missing[@]}"
++elif [ "$(uname -s)" = Darwin ]; then
++  command -v brew >/dev/null 2>&1 || { echo "macOS: install Homebrew (https://brew.sh) and Xcode command line tools first" >&2; exit 1; }
++  missing=()
++  for pkg in cmake ninja boost libevent pkgconf; do
++    brew list --versions "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
++  done
++  if [ ${#missing[@]} -gt 0 ]; then
++    brew install "${missing[@]}"
++  fi
++else
++  echo "Not Debian or macOS: install cmake, ninja, a C++ compiler, Boost, libevent, SQLite and pkg-config yourself" >&2
+ fi
+ # Official BIP-360 construction vectors (pinned; needed by tools/check_bip360_vectors.py).
+ BIPS_PIN="$(awk 'NR==1{print; exit}' "$ROOT/BIPS_PIN.txt")"
+@@ -40,9 +54,18 @@ fi
+ ALGS="SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512"
+ # Consensus build (review response R7): portable C only, no runtime CPU dispatch, no OpenSSL.
+ # src/script/pqsig.cpp refuses to compile against anything else.
++# On arm64 liboqs also enables aarch64 ML-DSA-44 and Falcon-512 backends and ARM instruction
++# switches; turn those off too (R19). On x86_64 the command line is unchanged.
++OQS_ARCH_FLAGS=()
++case "$(uname -m)" in
++  arm64|aarch64)
++    OQS_ARCH_FLAGS=(-DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF
++      -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF
++      -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF) ;;
++esac
+ cmake -S "$ROOT/liboqs" -B "$ROOT/oqs-build-portable" -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+   -DOQS_MINIMAL_BUILD="$ALGS" -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic \
+-  -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF \
++  -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF ${OQS_ARCH_FLAGS[@]+"${OQS_ARCH_FLAGS[@]}"} \
+   -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$ROOT/oqs-install-portable"
+ ninja -C "$ROOT/oqs-build-portable" install
+ # Shared library: only used by the Python test framework for keygen/signing (not consensus).
+-- 
+2.54.0 (Apple Git-157)
+

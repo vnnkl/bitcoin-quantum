@@ -1,0 +1,33 @@
+Temporary test directory at /var/folders/wq/bz2k1krx1ksc2_x79bt6x6vw0000gn/T/test_runner_₿_🏃_20261208_020939
+1/10 - feature_p2mr_pq.py passed, Duration: 4 s
+2/10 - feature_segwit.py --v2transport passed, Duration: 6 s
+3/10 - feature_segwit.py --v1transport passed, Duration: 6 s
+4/10 - rpc_blockchain.py --v1transport passed, Duration: 10 s
+5/10 - rpc_blockchain.py --v2transport passed, Duration: 10 s
+6/10 - mempool_accept.py passed, Duration: 1 s
+7/10 - feature_versionbits_warning.py passed, Duration: 1 s
+8/10 - mining_basic.py passed, Duration: 22 s
+9/10 - feature_block.py passed, Duration: 45 s
+10/10 - feature_taproot.py passed, Duration: 47 s
+WARNING! There is already a bitcoind process running on this system. Tests may fail unexpectedly due to resource contention!
+Remaining jobs: [feature_block.py, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py]
+Remaining jobs: [feature_block.py, feature_taproot.py, mining_basic.py]
+Remaining jobs: [feature_block.py, feature_taproot.py]
+Remaining jobs: [feature_taproot.py]
+
+TEST                            | STATUS    | DURATION
+
+feature_block.py                | ✓ Passed  | 45 s
+feature_p2mr_pq.py              | ✓ Passed  | 4 s
+feature_segwit.py --v1transport | ✓ Passed  | 6 s
+feature_segwit.py --v2transport | ✓ Passed  | 6 s
+feature_taproot.py              | ✓ Passed  | 47 s
+feature_versionbits_warning.py  | ✓ Passed  | 1 s
+mempool_accept.py               | ✓ Passed  | 1 s
+mining_basic.py                 | ✓ Passed  | 22 s
+rpc_blockchain.py --v1transport | ✓ Passed  | 10 s
+rpc_blockchain.py --v2transport | ✓ Passed  | 10 s
+
+ALL                             | ✓ Passed  | 152 s (accumulated) 
+Runtime: 47 s
+

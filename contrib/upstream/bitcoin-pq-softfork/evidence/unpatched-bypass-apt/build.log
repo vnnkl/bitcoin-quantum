@@ -1,0 +1,1109 @@
+Applying 0001-pq-softfork-P2MR-BIP-360-PQ-signature-opcodes-via-li.patch
+Applying 0002-pq-softfork-unit-tests-vectors-functional-test-polic.patch
+Applying 0003-pq-softfork-deployment-bits-3-4-VERSIONBITS_NUM_BITS.patch
+Applying 0004-pq-softfork-review-fixes-large-element-rule-no-dup-h.patch
+Applying 0005-pq-softfork-R11-keep-Falcon-name-it-Falcon-512-round.patch
+Cloning into '<run>/bitcoin-pq-softfork/bips-ref'...
+Updating files:   0% (1/226)Updating files:   1% (3/226)Updating files:   2% (5/226)Updating files:   3% (7/226)Updating files:   4% (10/226)Updating files:   5% (12/226)Updating files:   6% (14/226)Updating files:   7% (16/226)Updating files:   8% (19/226)Updating files:   9% (21/226)Updating files:  10% (23/226)Updating files:  11% (25/226)Updating files:  12% (28/226)Updating files:  13% (30/226)Updating files:  14% (32/226)Updating files:  15% (34/226)Updating files:  16% (37/226)Updating files:  17% (39/226)Updating files:  18% (41/226)Updating files:  19% (43/226)Updating files:  20% (46/226)Updating files:  21% (48/226)Updating files:  22% (50/226)Updating files:  23% (52/226)Updating files:  24% (55/226)Updating files:  25% (57/226)Updating files:  26% (59/226)Updating files:  27% (62/226)Updating files:  28% (64/226)Updating files:  29% (66/226)Updating files:  30% (68/226)Updating files:  31% (71/226)Updating files:  32% (73/226)Updating files:  33% (75/226)Updating files:  34% (77/226)Updating files:  35% (80/226)Updating files:  36% (82/226)Updating files:  37% (84/226)Updating files:  38% (86/226)Updating files:  39% (89/226)Updating files:  40% (91/226)Updating files:  41% (93/226)Updating files:  42% (95/226)Updating files:  43% (98/226)Updating files:  44% (100/226)Updating files:  45% (102/226)Updating files:  46% (104/226)Updating files:  47% (107/226)Updating files:  48% (109/226)Updating files:  49% (111/226)Updating files:  50% (113/226)Updating files:  51% (116/226)Updating files:  52% (118/226)Updating files:  53% (120/226)Updating files:  54% (123/226)Updating files:  55% (125/226)Updating files:  56% (127/226)Updating files:  57% (129/226)Updating files:  58% (132/226)Updating files:  59% (134/226)Updating files:  60% (136/226)Updating files:  61% (138/226)Updating files:  62% (141/226)Updating files:  63% (143/226)Updating files:  64% (145/226)Updating files:  65% (147/226)Updating files:  66% (150/226)Updating files:  67% (152/226)Updating files:  68% (154/226)Updating files:  69% (156/226)Updating files:  70% (159/226)Updating files:  71% (161/226)Updating files:  72% (163/226)Updating files:  73% (165/226)Updating files:  74% (168/226)Updating files:  75% (170/226)Updating files:  76% (172/226)Updating files:  77% (175/226)Updating files:  78% (177/226)Updating files:  79% (179/226)Updating files:  80% (181/226)Updating files:  81% (184/226)Updating files:  82% (186/226)Updating files:  83% (188/226)Updating files:  84% (190/226)Updating files:  85% (193/226)Updating files:  86% (195/226)Updating files:  87% (197/226)Updating files:  88% (199/226)Updating files:  89% (202/226)Updating files:  90% (204/226)Updating files:  91% (206/226)Updating files:  92% (208/226)Updating files:  93% (211/226)Updating files:  94% (213/226)Updating files:  95% (215/226)Updating files:  96% (217/226)Updating files:  97% (220/226)Updating files:  98% (222/226)Updating files:  99% (224/226)Updating files: 100% (226/226)Updating files: 100% (226/226), done.
+From https://github.com/bitcoin/bips
+ * branch            5fd96e901f0e92c94ed22d6f8e38222384fede09 -> FETCH_HEAD
+HEAD is now at 5fd96e9 bip360: fix P2PK example, BIP 350 reference and typos
+-- The C compiler identification is AppleClang 21.0.0.21000334
+-- The ASM compiler identification is AppleClang
+-- Found assembler: /usr/bin/cc
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- OQS Testing: Pytest parallel workers set to 'auto'
+-- CMAKE_BUILD_TYPE=Release
+-- Performing Test CC_SUPPORTS_WA_NOEXECSTACK
+-- Performing Test CC_SUPPORTS_WA_NOEXECSTACK - Success
+-- Performing Test LD_SUPPORTS_WL_Z_NOEXECSTACK
+-- Performing Test LD_SUPPORTS_WL_Z_NOEXECSTACK - Failed
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+CMake Warning (policy) at .CMake/alg_support.cmake:15 (if):
+  Policy CMP0218 is not set: The CMAKE_WARN_DEPRECATED and
+  CMAKE_ERROR_DEPRECATED variables are ignored.  Run "cmake --help-policy
+  CMP0218" for policy details.  Use the cmake_policy command to set the
+  policy and suppress this warning.
+Call Stack (most recent call first):
+  .CMake/alg_support.cmake:434 (filter_algs)
+  CMakeLists.txt:200 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+CMake Warning (policy) at .CMake/alg_support.cmake:15 (if):
+  Policy CMP0218 is not set: The CMAKE_WARN_DEPRECATED and
+  CMAKE_ERROR_DEPRECATED variables are ignored.  Run "cmake --help-policy
+  CMP0218" for policy details.  Use the cmake_policy command to set the
+  policy and suppress this warning.
+Call Stack (most recent call first):
+  .CMake/alg_support.cmake:434 (filter_algs)
+  CMakeLists.txt:200 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+-- Algorithms filtered for SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512
+-- Looking for getentropy
+-- Looking for getentropy - not found
+-- Looking for getentropy
+-- Looking for getentropy - found
+-- Looking for aligned_alloc
+-- Looking for aligned_alloc - found
+-- Looking for posix_memalign
+-- Looking for posix_memalign - found
+-- Looking for memalign
+-- Looking for memalign - not found
+-- Looking for explicit_bzero
+-- Looking for explicit_bzero - not found
+-- Looking for explicit_memset
+-- Looking for explicit_memset - not found
+-- Looking for memset_s
+-- Looking for memset_s - found
+-- Configuring done (1.9s)
+-- Generating done (0.0s)
+-- Build files have been written to: <run>/bitcoin-pq-softfork/oqs-build-portable
+ninja: Entering directory `<run>/bitcoin-pq-softfork/oqs-build-portable'
+[1/268] Building C object src/common/CMakeFiles/common.dir/aes/aes.c.o
+[2/268] Building C object src/common/CMakeFiles/common.dir/aes/aes_impl.c.o
+[3/268] Building C object src/CMakeFiles/oqs.dir/kem/kem.c.o
+[4/268] Building C object src/CMakeFiles/oqs.dir/sig_stfl/sig_stfl.c.o
+[5/268] Building C object src/CMakeFiles/oqs.dir/sig/sig.c.o
+[6/268] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_impl.c.o
+[7/268] Building C object src/common/CMakeFiles/common.dir/sha2/sha2.c.o
+[8/268] Building C object src/common/CMakeFiles/common.dir/aes/aes128_armv8.c.o
+[9/268] Building C object src/common/CMakeFiles/common.dir/aes/aes256_armv8.c.o
+[10/268] Building C object src/common/CMakeFiles/common.dir/aes/aes_c.c.o
+[11/268] Building C object src/common/CMakeFiles/common.dir/sha3/xkcp_sha3.c.o
+[12/268] Building C object src/common/CMakeFiles/common.dir/sha3/xkcp_sha3x4.c.o
+[13/268] Building C object src/common/CMakeFiles/common.dir/sha3/sha3x4.c.o
+[14/268] Building C object src/common/CMakeFiles/common.dir/sha3/sha3.c.o
+[15/268] Building C object src/common/CMakeFiles/common.dir/common.c.o
+[16/268] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_armv8.c.o
+[17/268] Building C object src/common/CMakeFiles/common.dir/pqclean_shims/fips202.c.o
+[18/268] Building C object src/common/CMakeFiles/common.dir/pqclean_shims/fips202x4.c.o
+[19/268] Building C object src/common/CMakeFiles/internal.dir/aes/aes_impl.c.o
+[20/268] Building C object src/common/CMakeFiles/common.dir/rand/rand.c.o
+[21/268] Building C object src/common/CMakeFiles/internal.dir/aes/aes.c.o
+[22/268] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_impl.c.o
+[23/268] Building C object src/common/CMakeFiles/internal.dir/aes/aes256_armv8.c.o
+[24/268] Building C object src/common/CMakeFiles/internal.dir/aes/aes128_armv8.c.o
+[25/268] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2.c.o
+[26/268] Building C object src/common/CMakeFiles/internal.dir/aes/aes_c.c.o
+[27/268] Building C object src/common/CMakeFiles/internal.dir/sha3/xkcp_sha3.c.o
+[28/268] Building C object src/common/CMakeFiles/internal.dir/sha3/sha3.c.o
+[29/268] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_armv8.c.o
+[30/268] Building C object src/common/CMakeFiles/internal.dir/sha3/sha3x4.c.o
+[31/268] Building C object src/common/CMakeFiles/internal.dir/sha3/xkcp_sha3x4.c.o
+[32/268] Building C object src/common/CMakeFiles/internal.dir/common.c.o
+[33/268] Building C object src/common/CMakeFiles/internal.dir/rand/rand_nist.c.o
+[34/268] Building C object src/common/sha3/xkcp_low/CMakeFiles/xkcp_low_keccakp_1600times4_serial.dir/KeccakP-1600times4/serial/KeccakP-1600-times4-on1.c.o
+[35/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/sig_ml_dsa_44.c.o
+[36/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/debug.c.o
+[37/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/ct.c.o
+[38/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/packing.c.o
+[39/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/polyvec_lazy.c.o
+[40/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/polyvec.c.o
+[41/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/debug.c.o
+[42/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/ct.c.o
+[43/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/poly_kl.c.o
+[44/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/sign.c.o
+[45/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/aarch64_zetas.c.o
+[46/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/intt_aarch64_asm.S.o
+[47/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l4_aarch64_asm.S.o
+[48/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l5_aarch64_asm.S.o
+[49/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l7_aarch64_asm.S.o
+[50/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/ntt_aarch64_asm.S.o
+[51/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/pointwise_montgomery_aarch64_asm.S.o
+[52/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/poly.c.o
+[53/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_caddq_aarch64_asm.S.o
+[54/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_chknorm_aarch64_asm.S.o
+[55/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_decompose_32_aarch64_asm.S.o
+[56/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_decompose_88_aarch64_asm.S.o
+[57/268] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_c.c.o
+[58/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_use_hint_32_aarch64_asm.S.o
+[59/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_use_hint_88_aarch64_asm.S.o
+[60/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_17_aarch64_asm.S.o
+[61/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_19_aarch64_asm.S.o
+[62/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_aarch64_asm.S.o
+[63/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_table.c.o
+[64/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta2_aarch64_asm.S.o
+[65/268] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta4_aarch64_asm.S.o
+[66/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta_table.c.o
+[67/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_table.c.o
+[68/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/packing.c.o
+[69/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/polyvec.c.o
+[70/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/polyvec_lazy.c.o
+[71/268] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_c.c.o
+[72/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/sig_falcon_padded_512.c.o
+[73/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/poly_kl.c.o
+[74/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/sign.c.o
+[75/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/common.c.o
+[76/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/codec.c.o
+[77/268] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/poly.c.o
+[78/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/fft.c.o
+[79/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/fpr.c.o
+[80/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/pqclean.c.o
+[81/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/rng.c.o
+[82/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/sign.c.o
+[83/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/common.c.o
+[84/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/codec.c.o
+[85/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fft_tree.c.o
+[86/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/vrfy.c.o
+[87/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/ntt_consts.c.o
+[88/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fpr.c.o
+[89/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fft.c.o
+[90/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/pqclean.c.o
+[91/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/poly_float.c.o
+[92/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/rng.c.o
+[93/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/poly_int.c.o
+[94/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/ntt.c.o
+[95/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/sampler.c.o
+[96/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/util.c.o
+[97/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/vrfy.c.o
+[98/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/sign.c.o
+[99/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha2_256.c.o
+[100/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha3_api.c.o
+[101/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha2_512.c.o
+[102/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_prehash.c.o
+[103/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha3_f1600.c.o
+[104/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_dsa.c.o
+[105/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_sha2.c.o
+[106/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_128f.c.o
+[107/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_128s.c.o
+[108/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_shake.c.o
+[109/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_192f.c.o
+[110/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_256f.c.o
+[111/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_192s.c.o
+[112/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_256s.c.o
+[113/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_128f.c.o
+[114/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_128s.c.o
+[115/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_192f.c.o
+[116/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_192s.c.o
+[117/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_256f.c.o
+[118/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_256s.c.o
+[119/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_128f.c.o
+[120/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_128s.c.o
+[121/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_192f.c.o
+[122/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_192s.c.o
+[123/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_256f.c.o
+[124/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_256s.c.o
+[125/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_128f.c.o
+[126/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_128s.c.o
+[127/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_192f.c.o
+[128/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_192s.c.o
+[129/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_256f.c.o
+[130/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_256s.c.o
+[131/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_128f.c.o
+[132/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_128s.c.o
+[133/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_192f.c.o
+[134/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_256s.c.o
+[135/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_192s.c.o
+[136/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_256f.c.o
+[137/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_128f.c.o
+[138/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_128s.c.o
+[139/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_256f.c.o
+[140/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_192s.c.o
+[141/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_192f.c.o
+[142/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_256s.c.o
+[143/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_128f.c.o
+[144/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_128s.c.o
+[145/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_192f.c.o
+[146/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_192s.c.o
+[147/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_256f.c.o
+[148/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_256s.c.o
+[149/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_128s.c.o
+[150/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_192f.c.o
+[151/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_128f.c.o
+[152/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_192s.c.o
+[153/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_256f.c.o
+[154/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_128f.c.o
+[155/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_256s.c.o
+[156/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_128s.c.o
+[157/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_192f.c.o
+[158/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_192s.c.o
+[159/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/keygen.c.o
+[160/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_256f.c.o
+[161/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_256s.c.o
+[162/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_128f.c.o
+[163/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_128s.c.o
+[164/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_192f.c.o
+[165/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_192s.c.o
+[166/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_128f.c.o
+[167/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_256f.c.o
+[168/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_128s.c.o
+[169/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_256s.c.o
+[170/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_192f.c.o
+[171/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_192s.c.o
+[172/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_256f.c.o
+[173/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_128f.c.o
+[174/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_128s.c.o
+[175/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_256s.c.o
+[176/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_192f.c.o
+[177/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_192s.c.o
+[178/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_256f.c.o
+[179/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_128f.c.o
+[180/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_128s.c.o
+[181/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_256s.c.o
+[182/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_192s.c.o
+[183/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_192f.c.o
+[184/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_128f.c.o
+[185/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_256f.c.o
+[186/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_256s.c.o
+[187/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_128s.c.o
+[188/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_192s.c.o
+[189/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_192f.c.o
+[190/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_256f.c.o
+[191/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_128f.c.o
+[192/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_256s.c.o
+[193/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_128s.c.o
+[194/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_192f.c.o
+[195/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_192s.c.o
+[196/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_256f.c.o
+[197/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_256s.c.o
+[198/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_128f.c.o
+[199/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_128s.c.o
+[200/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_192f.c.o
+[201/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_192s.c.o
+[202/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_256s.c.o
+[203/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_256f.c.o
+[204/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_128s.c.o
+[205/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_128f.c.o
+[206/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_192s.c.o
+[207/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_192f.c.o
+[208/268] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/keygen.c.o
+[209/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_256s.c.o
+[210/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_128s.c.o
+[211/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_128f.c.o
+[212/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_256f.c.o
+[213/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_192f.c.o
+[214/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_192s.c.o
+[215/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_256f.c.o
+[216/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_128s.c.o
+[217/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_128f.c.o
+[218/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_256s.c.o
+[219/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_192f.c.o
+[220/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_192s.c.o
+[221/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_256f.c.o
+[222/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_256s.c.o
+[223/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_192f.c.o
+[224/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_192s.c.o
+[225/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_128f.c.o
+[226/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_128s.c.o
+[227/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_256f.c.o
+[228/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_256s.c.o
+[229/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_128f.c.o
+[230/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_128s.c.o
+[231/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_192f.c.o
+[232/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_256f.c.o
+[233/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_192s.c.o
+[234/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_256s.c.o
+[235/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_128f.c.o
+[236/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_128s.c.o
+[237/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_256s.c.o
+[238/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_192s.c.o
+[239/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_192f.c.o
+[240/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_256f.c.o
+[241/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_128f.c.o
+[242/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_128s.c.o
+[243/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_192f.c.o
+[244/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_128f.c.o
+[245/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_192s.c.o
+[246/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_256f.c.o
+[247/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_256s.c.o
+[248/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_128s.c.o
+[249/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_192f.c.o
+[250/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_192s.c.o
+[251/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_256f.c.o
+[252/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_256s.c.o
+[253/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_128f.c.o
+[254/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_192s.c.o
+[255/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_128s.c.o
+[256/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_192f.c.o
+[257/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_256f.c.o
+[258/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_256s.c.o
+[259/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_128s.c.o
+[260/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_128f.c.o
+[261/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_256f.c.o
+[262/268] Building C object src/common/sha3/xkcp_low/CMakeFiles/xkcp_low_keccakp_1600_plain64.dir/KeccakP-1600/plain-64bits/KeccakP-1600-opt64.c.o
+[263/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_192f.c.o
+[264/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_192s.c.o
+[265/268] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_256s.c.o
+[266/268] Linking C static library lib/liboqs-internal.a
+[267/268] Linking C static library lib/liboqs.a
+[267/268] Install the project...
+-- Install configuration: "Release"
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/cmake/liboqs/liboqsConfig.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/cmake/liboqs/liboqsConfigVersion.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/pkgconfig/liboqs.pc
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/liboqs.a
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/cmake/liboqs/liboqsTargets.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/lib/cmake/liboqs/liboqsTargets-release.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/oqs.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/aes_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/common.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/rand.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sha2_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sha3_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sha3x4_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/kem.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sig.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sig_stfl.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sig_ml_dsa.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sig_falcon.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/sig_slh_dsa.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-portable/include/oqs/oqsconfig.h
+-- The C compiler identification is AppleClang 21.0.0.21000334
+-- The ASM compiler identification is AppleClang
+-- Found assembler: /usr/bin/cc
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- OQS Testing: Pytest parallel workers set to 'auto'
+-- CMAKE_BUILD_TYPE=Release
+-- Performing Test CC_SUPPORTS_WA_NOEXECSTACK
+-- Performing Test CC_SUPPORTS_WA_NOEXECSTACK - Success
+-- Performing Test LD_SUPPORTS_WL_Z_NOEXECSTACK
+-- Performing Test LD_SUPPORTS_WL_Z_NOEXECSTACK - Failed
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+CMake Warning (policy) at .CMake/alg_support.cmake:15 (if):
+  Policy CMP0218 is not set: The CMAKE_WARN_DEPRECATED and
+  CMAKE_ERROR_DEPRECATED variables are ignored.  Run "cmake --help-policy
+  CMP0218" for policy details.  Use the cmake_policy command to set the
+  policy and suppress this warning.
+Call Stack (most recent call first):
+  .CMake/alg_support.cmake:434 (filter_algs)
+  CMakeLists.txt:200 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+CMake Warning (policy) at .CMake/alg_support.cmake:15 (if):
+  Policy CMP0218 is not set: The CMAKE_WARN_DEPRECATED and
+  CMAKE_ERROR_DEPRECATED variables are ignored.  Run "cmake --help-policy
+  CMP0218" for policy details.  Use the cmake_policy command to set the
+  policy and suppress this warning.
+Call Stack (most recent call first):
+  .CMake/alg_support.cmake:434 (filter_algs)
+  CMakeLists.txt:200 (include)
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+-- Algorithms filtered for SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512
+-- Looking for getentropy
+-- Looking for getentropy - not found
+-- Looking for getentropy
+-- Looking for getentropy - found
+-- Looking for aligned_alloc
+-- Looking for aligned_alloc - found
+-- Looking for posix_memalign
+-- Looking for posix_memalign - found
+-- Looking for memalign
+-- Looking for memalign - not found
+-- Looking for explicit_bzero
+-- Looking for explicit_bzero - not found
+-- Looking for explicit_memset
+-- Looking for explicit_memset - not found
+-- Looking for memset_s
+-- Looking for memset_s - found
+-- Configuring done (1.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: <run>/bitcoin-pq-softfork/oqs-build-shared
+ninja: Entering directory `<run>/bitcoin-pq-softfork/oqs-build-shared'
+[1/269] Building C object src/common/CMakeFiles/common.dir/aes/aes.c.o
+[2/269] Building C object src/common/CMakeFiles/common.dir/aes/aes_impl.c.o
+[3/269] Building C object src/CMakeFiles/oqs.dir/sig_stfl/sig_stfl.c.o
+[4/269] Building C object src/CMakeFiles/oqs.dir/kem/kem.c.o
+[5/269] Building C object src/CMakeFiles/oqs.dir/sig/sig.c.o
+[6/269] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_impl.c.o
+[7/269] Building C object src/common/CMakeFiles/common.dir/aes/aes256_armv8.c.o
+[8/269] Building C object src/common/CMakeFiles/common.dir/aes/aes128_armv8.c.o
+[9/269] Building C object src/common/CMakeFiles/common.dir/sha2/sha2.c.o
+[10/269] Building C object src/common/CMakeFiles/common.dir/aes/aes_c.c.o
+[11/269] Building C object src/common/CMakeFiles/common.dir/sha3/sha3x4.c.o
+[12/269] Building C object src/common/CMakeFiles/common.dir/sha3/xkcp_sha3.c.o
+[13/269] Building C object src/common/CMakeFiles/common.dir/sha3/sha3.c.o
+[14/269] Building C object src/common/CMakeFiles/common.dir/sha3/xkcp_sha3x4.c.o
+[15/269] Building C object src/common/CMakeFiles/common.dir/pqclean_shims/fips202.c.o
+[16/269] Building C object src/common/CMakeFiles/common.dir/pqclean_shims/fips202x4.c.o
+[17/269] Building C object src/common/sha3/xkcp_low/CMakeFiles/xkcp_low_keccakp_1600times4_serial.dir/KeccakP-1600times4/serial/KeccakP-1600-times4-on1.c.o
+[18/269] Building C object src/common/CMakeFiles/common.dir/rand/rand.c.o
+[19/269] Building C object src/common/CMakeFiles/common.dir/common.c.o
+[20/269] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_armv8.c.o
+[21/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/sig_ml_dsa_44.c.o
+[22/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/ct.c.o
+[23/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/debug.c.o
+[24/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/packing.c.o
+[25/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/polyvec.c.o
+[26/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/polyvec_lazy.c.o
+[27/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/ct.c.o
+[28/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/debug.c.o
+[29/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/poly_kl.c.o
+[30/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/sign.c.o
+[31/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/aarch64_zetas.c.o
+[32/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/intt_aarch64_asm.S.o
+[33/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l5_aarch64_asm.S.o
+[34/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l4_aarch64_asm.S.o
+[35/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/mld_polyvecl_pointwise_acc_montgomery_l7_aarch64_asm.S.o
+[36/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/ntt_aarch64_asm.S.o
+[37/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/pointwise_montgomery_aarch64_asm.S.o
+[38/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_chknorm_aarch64_asm.S.o
+[39/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_caddq_aarch64_asm.S.o
+[40/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_decompose_32_aarch64_asm.S.o
+[41/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_decompose_88_aarch64_asm.S.o
+[42/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_ref.dir/mldsa-native_ml-dsa-44_ref/mldsa/src/poly.c.o
+[43/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_use_hint_32_aarch64_asm.S.o
+[44/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_17_aarch64_asm.S.o
+[45/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/poly_use_hint_88_aarch64_asm.S.o
+[46/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_19_aarch64_asm.S.o
+[47/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_aarch64_asm.S.o
+[48/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta2_aarch64_asm.S.o
+[49/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/polyz_unpack_table.c.o
+[50/269] Building ASM object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta4_aarch64_asm.S.o
+[51/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_table.c.o
+[52/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/native/aarch64/src/rej_uniform_eta_table.c.o
+[53/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/packing.c.o
+[54/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/polyvec.c.o
+[55/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/polyvec_lazy.c.o
+[56/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/poly_kl.c.o
+[57/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/sig_falcon_padded_512.c.o
+[58/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/sign.c.o
+[59/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/common.c.o
+[60/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/codec.c.o
+[61/269] Building C object src/sig/ml_dsa/CMakeFiles/ml_dsa_44_aarch64.dir/mldsa-native_ml-dsa-44_aarch64/mldsa/src/poly.c.o
+[62/269] Building C object src/common/CMakeFiles/common.dir/sha2/sha2_c.c.o
+[63/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/fpr.c.o
+[64/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/fft.c.o
+[65/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/pqclean.c.o
+[66/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/rng.c.o
+[67/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/sign.c.o
+[68/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/common.c.o
+[69/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/codec.c.o
+[70/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/vrfy.c.o
+[71/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fft_tree.c.o
+[72/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fpr.c.o
+[73/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/ntt_consts.c.o
+[74/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/fft.c.o
+[75/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/pqclean.c.o
+[76/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/poly_float.c.o
+[77/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/rng.c.o
+[78/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/poly_int.c.o
+[79/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/ntt.c.o
+[80/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/sampler.c.o
+[81/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/sign.c.o
+[82/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/util.c.o
+[83/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/vrfy.c.o
+[84/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha2_256.c.o
+[85/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha3_api.c.o
+[86/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha2_512.c.o
+[87/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/sha3_f1600.c.o
+[88/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_prehash.c.o
+[89/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_dsa.c.o
+[90/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_sha2.c.o
+[91/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/slh_dsa_c/slh_shake.c.o
+[92/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_128s.c.o
+[93/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_128f.c.o
+[94/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_192f.c.o
+[95/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_192s.c.o
+[96/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_256f.c.o
+[97/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_sha2_256s.c.o
+[98/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_128f.c.o
+[99/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_128s.c.o
+[100/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_192f.c.o
+[101/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_192s.c.o
+[102/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_256f.c.o
+[103/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_224/slh_dsa_sha2_224_prehash_shake_256s.c.o
+[104/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_128f.c.o
+[105/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_128s.c.o
+[106/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_192f.c.o
+[107/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_256f.c.o
+[108/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_192s.c.o
+[109/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_sha2_256s.c.o
+[110/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_128f.c.o
+[111/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_128s.c.o
+[112/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_192f.c.o
+[113/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_192s.c.o
+[114/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_256f.c.o
+[115/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_128f.c.o
+[116/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_256/slh_dsa_sha2_256_prehash_shake_256s.c.o
+[117/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_128s.c.o
+[118/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_192f.c.o
+[119/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_192s.c.o
+[120/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_256f.c.o
+[121/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_128f.c.o
+[122/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_sha2_256s.c.o
+[123/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_128s.c.o
+[124/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_192f.c.o
+[125/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_192s.c.o
+[126/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_256s.c.o
+[127/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_384/slh_dsa_sha2_384_prehash_shake_256f.c.o
+[128/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_128f.c.o
+[129/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_192f.c.o
+[130/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_128s.c.o
+[131/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_192s.c.o
+[132/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_256f.c.o
+[133/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_sha2_256s.c.o
+[134/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_128f.c.o
+[135/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_192s.c.o
+[136/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_192f.c.o
+[137/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_128s.c.o
+[138/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_clean.dir/pqclean_falcon-padded-512_clean/keygen.c.o
+[139/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_256f.c.o
+[140/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_128f.c.o
+[141/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_128s.c.o
+[142/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512/slh_dsa_sha2_512_prehash_shake_256s.c.o
+[143/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_192s.c.o
+[144/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_192f.c.o
+[145/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_256f.c.o
+[146/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_192s.c.o
+[147/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_sha2_256s.c.o
+[148/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_128s.c.o
+[149/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_192f.c.o
+[150/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_128f.c.o
+[151/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_256f.c.o
+[152/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_224/slh_dsa_sha2_512_224_prehash_shake_256s.c.o
+[153/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_128f.c.o
+[154/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_128s.c.o
+[155/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_192f.c.o
+[156/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_192s.c.o
+[157/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_256f.c.o
+[158/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_sha2_256s.c.o
+[159/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_128s.c.o
+[160/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_192s.c.o
+[161/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_192f.c.o
+[162/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_128f.c.o
+[163/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_256f.c.o
+[164/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_192f.c.o
+[165/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha2_512_256/slh_dsa_sha2_512_256_prehash_shake_256s.c.o
+[166/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_128f.c.o
+[167/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_128s.c.o
+[168/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_192s.c.o
+[169/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_256f.c.o
+[170/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_128f.c.o
+[171/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_sha2_256s.c.o
+[172/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_128s.c.o
+[173/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_192f.c.o
+[174/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_192s.c.o
+[175/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_256f.c.o
+[176/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_128s.c.o
+[177/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_128f.c.o
+[178/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_192s.c.o
+[179/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_192f.c.o
+[180/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_224/slh_dsa_sha3_224_prehash_shake_256s.c.o
+[181/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_256f.c.o
+[182/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_128f.c.o
+[183/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_sha2_256s.c.o
+[184/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_192f.c.o
+[185/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_128s.c.o
+[186/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_192s.c.o
+[187/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_256f.c.o
+[188/269] Building C object src/sig/falcon/CMakeFiles/falcon_padded_512_aarch64.dir/pqclean_falcon-padded-512_aarch64/keygen.c.o
+[189/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_256/slh_dsa_sha3_256_prehash_shake_256s.c.o
+[190/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_128f.c.o
+[191/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_128s.c.o
+[192/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_192s.c.o
+[193/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_192f.c.o
+[194/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_256f.c.o
+[195/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_sha2_256s.c.o
+[196/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_256f.c.o
+[197/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_128f.c.o
+[198/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_192f.c.o
+[199/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_192s.c.o
+[200/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_128s.c.o
+[201/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_384/slh_dsa_sha3_384_prehash_shake_256s.c.o
+[202/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_128f.c.o
+[203/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_192f.c.o
+[204/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_192s.c.o
+[205/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_256f.c.o
+[206/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_128s.c.o
+[207/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_sha2_256s.c.o
+[208/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_128f.c.o
+[209/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_128s.c.o
+[210/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_192f.c.o
+[211/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_192s.c.o
+[212/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_128f.c.o
+[213/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_256f.c.o
+[214/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_sha3_512/slh_dsa_sha3_512_prehash_shake_256s.c.o
+[215/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_128s.c.o
+[216/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_192f.c.o
+[217/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_128f.c.o
+[218/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_256f.c.o
+[219/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_128s.c.o
+[220/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_192s.c.o
+[221/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_sha2_256s.c.o
+[222/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_192f.c.o
+[223/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_192s.c.o
+[224/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_256s.c.o
+[225/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_128/slh_dsa_shake_128_prehash_shake_256f.c.o
+[226/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_192f.c.o
+[227/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_128f.c.o
+[228/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_128s.c.o
+[229/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_192s.c.o
+[230/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_192f.c.o
+[231/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_256s.c.o
+[232/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_sha2_256f.c.o
+[233/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_128f.c.o
+[234/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_128s.c.o
+[235/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_192s.c.o
+[236/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_256f.c.o
+[237/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_192f.c.o
+[238/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_128f.c.o
+[239/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/prehash_shake_256/slh_dsa_shake_256_prehash_shake_256s.c.o
+[240/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_256f.c.o
+[241/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_128s.c.o
+[242/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_192s.c.o
+[243/269] Building C object src/common/sha3/xkcp_low/CMakeFiles/xkcp_low_keccakp_1600_plain64.dir/KeccakP-1600/plain-64bits/KeccakP-1600-opt64.c.o
+[244/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_sha2_256s.c.o
+[245/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_128s.c.o
+[246/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_128f.c.o
+[247/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_192f.c.o
+[248/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_192s.c.o
+[249/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_256f.c.o
+[250/269] Building C object src/sig/slh_dsa/CMakeFiles/slh_dsa_c.dir/wrappers/pure/slh_dsa_pure_shake_256s.c.o
+[251/269] Building C object src/common/CMakeFiles/internal.dir/aes/aes_impl.c.o
+[252/269] Building C object src/common/CMakeFiles/internal.dir/aes/aes.c.o
+[253/269] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_impl.c.o
+[254/269] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2.c.o
+[255/269] Building C object src/common/CMakeFiles/internal.dir/aes/aes_c.c.o
+[256/269] Building C object src/common/CMakeFiles/internal.dir/aes/aes128_armv8.c.o
+[257/269] Building C object src/common/CMakeFiles/internal.dir/aes/aes256_armv8.c.o
+[258/269] Building C object src/common/CMakeFiles/internal.dir/sha3/xkcp_sha3x4.c.o
+[259/269] Building C object src/common/CMakeFiles/internal.dir/sha3/sha3.c.o
+[260/269] Building C object src/common/CMakeFiles/internal.dir/sha3/xkcp_sha3.c.o
+[261/269] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_armv8.c.o
+[262/269] Building C object src/common/CMakeFiles/internal.dir/sha3/sha3x4.c.o
+[263/269] Building C object src/common/CMakeFiles/internal.dir/common.c.o
+[264/269] Building C object src/common/CMakeFiles/internal.dir/rand/rand_nist.c.o
+[265/269] Linking C shared library lib/liboqs.0.16.0.dylib
+[266/269] Creating library symlink lib/liboqs.9.dylib lib/liboqs.dylib
+[267/269] Building C object src/common/CMakeFiles/internal.dir/sha2/sha2_c.c.o
+[268/269] Linking C static library lib/liboqs-internal.a
+[268/269] Install the project...
+-- Install configuration: "Release"
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/cmake/liboqs/liboqsConfig.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/cmake/liboqs/liboqsConfigVersion.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/pkgconfig/liboqs.pc
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/liboqs.0.16.0.dylib
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/liboqs.9.dylib
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/liboqs.dylib
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/cmake/liboqs/liboqsTargets.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/lib/cmake/liboqs/liboqsTargets-release.cmake
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/oqs.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/aes_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/common.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/rand.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sha2_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sha3_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sha3x4_ops.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/kem.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sig.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sig_stfl.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sig_ml_dsa.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sig_falcon.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/sig_slh_dsa.h
+-- Installing: <run>/bitcoin-pq-softfork/oqs-install-shared/include/oqs/oqsconfig.h
+-- The CXX compiler identification is AppleClang 21.0.0.21000334
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CXX_SUPPORTS__WERROR
+-- Performing Test CXX_SUPPORTS__WERROR - Success
+-- Performing Test CXX_SUPPORTS__G3
+-- Performing Test CXX_SUPPORTS__G3 - Success
+-- Performing Test LINKER_SUPPORTS__G3
+-- Performing Test LINKER_SUPPORTS__G3 - Success
+-- Performing Test CXX_SUPPORTS__FTRAPV
+-- Performing Test CXX_SUPPORTS__FTRAPV - Success
+-- Performing Test LINKER_SUPPORTS__FTRAPV
+-- Performing Test LINKER_SUPPORTS__FTRAPV - Success
+-- Checking for required C++ features
+-- Checking for required C++ features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Performing Test NO_DIAGNOSTICS_BOOST_NO_CXX98_FUNCTION_BASE
+-- Performing Test NO_DIAGNOSTICS_BOOST_NO_CXX98_FUNCTION_BASE - Failed
+-- Found SQLite3: /Applications/Xcode-27.2.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/libsqlite3.tbd (found suitable version "3.54.0", minimum required is "3.7.17")
+-- Performing Test LINKER_SUPPORTS__WL__FATAL_WARNINGS
+-- Performing Test LINKER_SUPPORTS__WL__FATAL_WARNINGS - Success
+-- Performing Test LINKER_SUPPORTS__WL__DEAD_STRIP
+-- Performing Test LINKER_SUPPORTS__WL__DEAD_STRIP - Success
+-- Performing Test LINKER_SUPPORTS__WL__DEAD_STRIP_DYLIBS
+-- Performing Test LINKER_SUPPORTS__WL__DEAD_STRIP_DYLIBS - Success
+-- Performing Test LINKER_SUPPORTS__WL__HEADERPAD_MAX_INSTALL_NAMES
+-- Performing Test LINKER_SUPPORTS__WL__HEADERPAD_MAX_INSTALL_NAMES - Success
+-- Looking for O_CLOEXEC
+-- Looking for O_CLOEXEC - found
+-- Looking for fdatasync
+-- Looking for fdatasync - not found
+-- Looking for fork
+-- Looking for fork - found
+-- Looking for setsid
+-- Looking for setsid - found
+-- Performing Test IFADDR_LINKS_WITHOUT_LIBSOCKET
+-- Performing Test IFADDR_LINKS_WITHOUT_LIBSOCKET - Success
+-- Performing Test STD_ATOMIC_LINKS_WITHOUT_LIBATOMIC
+-- Performing Test STD_ATOMIC_LINKS_WITHOUT_LIBATOMIC - Success
+-- Looking for std::system
+-- Looking for std::system - found
+-- Performing Test STRERROR_R_CHAR_P
+-- Performing Test STRERROR_R_CHAR_P - Failed
+-- Looking for malloc_info
+-- Looking for malloc_info - not found
+-- Performing Test HAVE_MALLOPT_ARENA_MAX
+-- Performing Test HAVE_MALLOPT_ARENA_MAX - Failed
+-- Performing Test HAVE_POSIX_FALLOCATE
+-- Performing Test HAVE_POSIX_FALLOCATE - Failed
+-- Performing Test HAVE_STRONG_GETAUXVAL
+-- Performing Test HAVE_STRONG_GETAUXVAL - Failed
+-- Looking for SetThreadDescription
+-- Looking for SetThreadDescription - not found
+-- Performing Test HAVE_SOCKADDR_UN
+-- Performing Test HAVE_SOCKADDR_UN - Success
+-- Performing Test HAVE_GETRANDOM
+-- Performing Test HAVE_GETRANDOM - Failed
+-- Performing Test HAVE_GETENTROPY_RAND
+-- Performing Test HAVE_GETENTROPY_RAND - Success
+-- Performing Test HAVE_SYSCTL
+-- Performing Test HAVE_SYSCTL - Success
+-- Performing Test HAVE_SYSCTL_ARND
+-- Performing Test HAVE_SYSCTL_ARND - Failed
+-- Performing Test HAVE_SSE41
+-- Performing Test HAVE_SSE41 - Failed
+-- Performing Test HAVE_AVX2
+-- Performing Test HAVE_AVX2 - Failed
+-- Performing Test HAVE_X86_SHANI
+-- Performing Test HAVE_X86_SHANI - Failed
+-- Performing Test HAVE_ARM_SHANI
+-- Performing Test HAVE_ARM_SHANI - Success
+-- Performing Test CXX_SUPPORTS__WALL
+-- Performing Test CXX_SUPPORTS__WALL - Success
+-- Performing Test CXX_SUPPORTS__WEXTRA
+-- Performing Test CXX_SUPPORTS__WEXTRA - Success
+-- Performing Test CXX_SUPPORTS__WGNU
+-- Performing Test CXX_SUPPORTS__WGNU - Success
+-- Performing Test CXX_SUPPORTS__WCOVERED_SWITCH_DEFAULT
+-- Performing Test CXX_SUPPORTS__WCOVERED_SWITCH_DEFAULT - Success
+-- Performing Test CXX_SUPPORTS__WFORMAT__WFORMAT_SECURITY
+-- Performing Test CXX_SUPPORTS__WFORMAT__WFORMAT_SECURITY - Success
+-- Performing Test CXX_SUPPORTS__WVLA
+-- Performing Test CXX_SUPPORTS__WVLA - Success
+-- Performing Test CXX_SUPPORTS__WSHADOW_FIELD
+-- Performing Test CXX_SUPPORTS__WSHADOW_FIELD - Success
+-- Performing Test CXX_SUPPORTS__WTHREAD_SAFETY
+-- Performing Test CXX_SUPPORTS__WTHREAD_SAFETY - Success
+-- Performing Test CXX_SUPPORTS__WTHREAD_SAFETY_POINTER
+-- Performing Test CXX_SUPPORTS__WTHREAD_SAFETY_POINTER - Success
+-- Performing Test CXX_SUPPORTS__WLOOP_ANALYSIS
+-- Performing Test CXX_SUPPORTS__WLOOP_ANALYSIS - Success
+-- Performing Test CXX_SUPPORTS__WREDUNDANT_DECLS
+-- Performing Test CXX_SUPPORTS__WREDUNDANT_DECLS - Success
+-- Performing Test CXX_SUPPORTS__WUNUSED_MEMBER_FUNCTION
+-- Performing Test CXX_SUPPORTS__WUNUSED_MEMBER_FUNCTION - Success
+-- Performing Test CXX_SUPPORTS__WDATE_TIME
+-- Performing Test CXX_SUPPORTS__WDATE_TIME - Success
+-- Performing Test CXX_SUPPORTS__WCONDITIONAL_UNINITIALIZED
+-- Performing Test CXX_SUPPORTS__WCONDITIONAL_UNINITIALIZED - Success
+-- Performing Test CXX_SUPPORTS__WDUPLICATED_BRANCHES
+-- Performing Test CXX_SUPPORTS__WDUPLICATED_BRANCHES - Failed
+-- Performing Test CXX_SUPPORTS__WDUPLICATED_COND
+-- Performing Test CXX_SUPPORTS__WDUPLICATED_COND - Failed
+-- Performing Test CXX_SUPPORTS__WLOGICAL_OP
+-- Performing Test CXX_SUPPORTS__WLOGICAL_OP - Failed
+-- Performing Test CXX_SUPPORTS__WOVERLOADED_VIRTUAL
+-- Performing Test CXX_SUPPORTS__WOVERLOADED_VIRTUAL - Success
+-- Performing Test CXX_SUPPORTS__WSUGGEST_OVERRIDE
+-- Performing Test CXX_SUPPORTS__WSUGGEST_OVERRIDE - Success
+-- Performing Test CXX_SUPPORTS__WIMPLICIT_FALLTHROUGH
+-- Performing Test CXX_SUPPORTS__WIMPLICIT_FALLTHROUGH - Success
+-- Performing Test CXX_SUPPORTS__WUNREACHABLE_CODE
+-- Performing Test CXX_SUPPORTS__WUNREACHABLE_CODE - Success
+-- Performing Test CXX_SUPPORTS__WDOCUMENTATION
+-- Performing Test CXX_SUPPORTS__WDOCUMENTATION - Success
+-- Performing Test CXX_SUPPORTS__WSELF_ASSIGN
+-- Performing Test CXX_SUPPORTS__WSELF_ASSIGN - Success
+-- Performing Test CXX_SUPPORTS__WBIDI_CHARS_ANY
+-- Performing Test CXX_SUPPORTS__WBIDI_CHARS_ANY - Failed
+-- Performing Test CXX_SUPPORTS__WUNDEF
+-- Performing Test CXX_SUPPORTS__WUNDEF - Success
+-- Performing Test CXX_SUPPORTS__WLEADING_WHITESPACE_SPACES
+-- Performing Test CXX_SUPPORTS__WLEADING_WHITESPACE_SPACES - Failed
+-- Performing Test CXX_SUPPORTS__WTRAILING_WHITESPACE_ANY
+-- Performing Test CXX_SUPPORTS__WTRAILING_WHITESPACE_ANY - Failed
+-- Performing Test CXX_SUPPORTS__WUNUSED_PARAMETER
+-- Performing Test CXX_SUPPORTS__WUNUSED_PARAMETER - Success
+-- Performing Test CXX_SUPPORTS__FNO_EXTENDED_IDENTIFIERS
+-- Performing Test CXX_SUPPORTS__FNO_EXTENDED_IDENTIFIERS - Failed
+-- Performing Test CXX_SUPPORTS__FMACRO_PREFIX_MAP_A_B
+-- Performing Test CXX_SUPPORTS__FMACRO_PREFIX_MAP_A_B - Success
+-- Performing Test CXX_SUPPORTS__FSTACK_REUSE_NONE
+-- Performing Test CXX_SUPPORTS__FSTACK_REUSE_NONE - Failed
+-- Performing Test CXX_SUPPORTS__U_FORTIFY_SOURCE__D_FORTIFY_SOURCE_3_2d08
+-- Performing Test CXX_SUPPORTS__U_FORTIFY_SOURCE__D_FORTIFY_SOURCE_3_2d08 - Success
+-- Performing Test LINKER_SUPPORTS__U_FORTIFY_SOURCE__D_FORTIFY_SOURCE_3_2d08
+-- Performing Test LINKER_SUPPORTS__U_FORTIFY_SOURCE__D_FORTIFY_SOURCE_3_2d08 - Success
+-- Performing Test CXX_SUPPORTS__WSTACK_PROTECTOR
+-- Performing Test CXX_SUPPORTS__WSTACK_PROTECTOR - Success
+-- Performing Test CXX_SUPPORTS__FSTACK_PROTECTOR_ALL
+-- Performing Test CXX_SUPPORTS__FSTACK_PROTECTOR_ALL - Success
+-- Performing Test LINKER_SUPPORTS__FSTACK_PROTECTOR_ALL
+-- Performing Test LINKER_SUPPORTS__FSTACK_PROTECTOR_ALL - Success
+-- Performing Test CXX_SUPPORTS__FCF_PROTECTION_FULL
+-- Performing Test CXX_SUPPORTS__FCF_PROTECTION_FULL - Failed
+-- Performing Test CXX_SUPPORTS__FSTACK_CLASH_PROTECTION
+-- Performing Test CXX_SUPPORTS__FSTACK_CLASH_PROTECTION - Failed
+-- Performing Test CXX_SUPPORTS__MBRANCH_PROTECTION_BTI
+-- Performing Test CXX_SUPPORTS__MBRANCH_PROTECTION_BTI - Success
+-- Performing Test LINKER_SUPPORTS__WL___ENABLE_RELOC_SECTION
+-- Performing Test LINKER_SUPPORTS__WL___ENABLE_RELOC_SECTION - Failed
+-- Performing Test LINKER_SUPPORTS__WL___DYNAMICBASE
+-- Performing Test LINKER_SUPPORTS__WL___DYNAMICBASE - Failed
+-- Performing Test LINKER_SUPPORTS__WL___NXCOMPAT
+-- Performing Test LINKER_SUPPORTS__WL___NXCOMPAT - Failed
+-- Performing Test LINKER_SUPPORTS__WL___HIGH_ENTROPY_VA
+-- Performing Test LINKER_SUPPORTS__WL___HIGH_ENTROPY_VA - Failed
+-- Performing Test LINKER_SUPPORTS__WL__Z_RELRO
+-- Performing Test LINKER_SUPPORTS__WL__Z_RELRO - Failed
+-- Performing Test LINKER_SUPPORTS__WL__Z_NOW
+-- Performing Test LINKER_SUPPORTS__WL__Z_NOW - Failed
+-- Performing Test LINKER_SUPPORTS__WL__Z_SEPARATE_CODE
+-- Performing Test LINKER_SUPPORTS__WL__Z_SEPARATE_CODE - Failed
+-- Performing Test LINKER_SUPPORTS__WL__FIXUP_CHAINS
+-- Performing Test LINKER_SUPPORTS__WL__FIXUP_CHAINS - Success
+-- Found Python3: /opt/homebrew/bin/python3 (found suitable version "3.15.2", minimum required is "3.10") found components: Interpreter
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE dot) 
+-- Performing Test HAVE_BUILTIN_PREFETCH
+-- Performing Test HAVE_BUILTIN_PREFETCH - Success
+-- Performing Test HAVE_MM_PREFETCH
+-- Performing Test HAVE_MM_PREFETCH - Failed
+-- Performing Test HAVE_SSE42
+-- Performing Test HAVE_SSE42 - Failed
+-- Performing Test HAVE_ARM64_CRC32C
+-- Performing Test HAVE_ARM64_CRC32C - Success
+-- Looking for F_FULLFSYNC
+-- Looking for F_FULLFSYNC - found
+-- Performing Test HAVE_CLMUL
+-- Performing Test HAVE_CLMUL - Failed
+-- The C compiler identification is AppleClang 21.0.0.21000334
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+
+Configuring secp256k1 subtree...
+-- Performing Test HAVE_X86_64_ASM
+-- Performing Test HAVE_X86_64_ASM - Failed
+-- Could NOT find Valgrind (missing: Valgrind_INCLUDE_DIR Valgrind_WORKS) 
+-- Performing Test C_SUPPORTS__WALL
+-- Performing Test C_SUPPORTS__WALL - Success
+-- Performing Test C_SUPPORTS__PEDANTIC
+-- Performing Test C_SUPPORTS__PEDANTIC - Success
+-- Performing Test C_SUPPORTS__WCAST_ALIGN
+-- Performing Test C_SUPPORTS__WCAST_ALIGN - Success
+-- Performing Test C_SUPPORTS__WCAST_ALIGN_STRICT
+-- Performing Test C_SUPPORTS__WCAST_ALIGN_STRICT - Failed
+-- Performing Test C_SUPPORTS__WCONDITIONAL_UNINITIALIZED
+-- Performing Test C_SUPPORTS__WCONDITIONAL_UNINITIALIZED - Success
+-- Performing Test C_SUPPORTS__WEXTRA
+-- Performing Test C_SUPPORTS__WEXTRA - Success
+-- Performing Test C_SUPPORTS__WLEADING_WHITESPACE_SPACES
+-- Performing Test C_SUPPORTS__WLEADING_WHITESPACE_SPACES - Failed
+-- Performing Test C_SUPPORTS__WNESTED_EXTERNS
+-- Performing Test C_SUPPORTS__WNESTED_EXTERNS - Success
+-- Performing Test C_SUPPORTS__WNO_LONG_LONG
+-- Performing Test C_SUPPORTS__WNO_LONG_LONG - Success
+-- Performing Test C_SUPPORTS__WNO_OVERLENGTH_STRINGS
+-- Performing Test C_SUPPORTS__WNO_OVERLENGTH_STRINGS - Success
+-- Performing Test C_SUPPORTS__WNO_UNUSED_FUNCTION
+-- Performing Test C_SUPPORTS__WNO_UNUSED_FUNCTION - Success
+-- Performing Test C_SUPPORTS__WRESERVED_IDENTIFIER
+-- Performing Test C_SUPPORTS__WRESERVED_IDENTIFIER - Success
+-- Performing Test C_SUPPORTS__WSHADOW
+-- Performing Test C_SUPPORTS__WSHADOW - Success
+-- Performing Test C_SUPPORTS__WSTRICT_PROTOTYPES
+-- Performing Test C_SUPPORTS__WSTRICT_PROTOTYPES - Success
+-- Performing Test C_SUPPORTS__WTRAILING_WHITESPACE_ANY
+-- Performing Test C_SUPPORTS__WTRAILING_WHITESPACE_ANY - Failed
+-- Performing Test C_SUPPORTS__WUNDEF
+-- Performing Test C_SUPPORTS__WUNDEF - Success
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for sys/wait.h
+-- Looking for sys/wait.h - found
+-- Looking for unistd.h
+-- Looking for unistd.h - found
+
+
+secp256k1 configure summary
+===========================
+Build artifacts:
+  library type ........................ Static
+Optional modules:
+  ECDH ................................ OFF
+  ECDSA pubkey recovery ............... ON
+  extrakeys ........................... ON
+  schnorrsig .......................... ON
+  musig ............................... ON
+  ElligatorSwift ...................... ON
+  Silent Payments ..................... ON
+Parameters:
+  ecmult window size .................. 15
+  ecmult gen table size ............... 86 KiB
+Optional features:
+  assembly ............................ OFF
+  external callbacks .................. OFF
+Optional binaries:
+  benchmark ........................... OFF
+  noverify_tests ...................... ON
+  tests ............................... ON
+  exhaustive tests .................... ON
+  ctime_tests ......................... OFF
+  examples ............................ OFF
+
+Cross compiling ....................... FALSE
+API visibility attributes ............. OFF
+Valgrind .............................. OFF
+Preprocessor defined macros ........... ECMULT_WINDOW_SIZE=15 COMB_BLOCKS=43 COMB_TEETH=6
+C compiler ............................ AppleClang 21.0.0.21000334, /usr/bin/cc
+CFLAGS ................................ 
+Compile options ....................... -Wall -pedantic -Wcast-align -Wconditional-uninitialized -Wextra -Wnested-externs -Wno-long-long -Wno-overlength-strings -Wno-unused-function -Wreserved-identifier -Wshadow -Wstrict-prototypes -Wundef
+Build type:
+ - CMAKE_BUILD_TYPE ................... RelWithDebInfo
+ - CFLAGS ............................. -O2 -g 
+ - LDFLAGS for executables ............ 
+ - LDFLAGS for shared libraries ....... 
+
+
+
+Configure summary
+=================
+Executables:
+  bitcoin ............................. ON
+  bitcoind ............................ ON
+  bitcoin-node (multiprocess) ......... OFF
+  bitcoin-qt (GUI) .................... OFF
+  bitcoin-gui (GUI, multiprocess) ..... OFF
+  bitcoin-cli ......................... ON
+  bitcoin-tx .......................... ON
+  bitcoin-util ........................ ON
+  bitcoin-wallet ...................... ON
+  bitcoin-chainstate (experimental) ... OFF
+  libbitcoinkernel (experimental) ..... OFF
+  kernel-test (experimental) .......... OFF
+Optional features:
+  wallet support ...................... ON
+  external signer ..................... ON
+  ZeroMQ .............................. OFF
+  IPC ................................. OFF
+  Embedded ASMap ...................... ON
+  USDT tracing ........................ OFF
+  QR code (GUI) ....................... OFF
+  DBus (GUI) .......................... OFF
+Tests:
+  test_bitcoin ........................ ON
+  test_bitcoin-qt ..................... OFF
+  bench_bitcoin ....................... OFF
+  fuzz binary ......................... OFF
+
+Cross compiling ....................... FALSE
+C++ compiler .......................... AppleClang 21.0.0.21000334, /usr/bin/c++
+CMAKE_BUILD_TYPE ...................... RelWithDebInfo
+Preprocessor defined macros ........... OBJC_OLD_DISPATCH_PROTOTYPES=0
+C++ compiler flags .................... -O2 -g -std=c++20 -fPIC -fmacro-prefix-map=<run>/bitcoin-pq-softfork/bitcoin/src=. -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -Wstack-protector -fstack-protector-all -mbranch-protection=bti -Wall -Wextra -Wgnu -Wcovered-switch-default -Wformat -Wformat-security -Wvla -Wshadow-field -Wthread-safety -Wthread-safety-pointer -Wloop-analysis -Wredundant-decls -Wunused-member-function -Wdate-time -Wconditional-uninitialized -Woverloaded-virtual -Wsuggest-override -Wimplicit-fallthrough -Wunreachable-code -Wdocumentation -Wself-assign -Wundef -Wno-unused-parameter
+Linker flags .......................... -O2 -g -Wl,-dead_strip -Wl,-dead_strip_dylibs -Wl,-headerpad_max_install_names -fstack-protector-all -Wl,-fixup_chains -fPIE -Xlinker -pie
+
+NOTE: The summary above may not exactly match the final applied build flags
+      if any additional CMAKE_* or environment variables have been modified.
+      To see the exact flags applied, build with the --verbose option.
+
+Treat compiler warnings as errors ..... OFF
+Use ccache for compiling .............. OFF
+
+
+-- Configuring done (13.3s)
+-- Generating done (0.1s)
+-- Build files have been written to: <run>/bitcoin-pq-softfork/bitcoin/build-pq
+ninja: Entering directory `build-pq'
+[1/506] Building CXX object src/CMakeFiles/crc32c.dir/crc32c/src/crc32c_portable.cc.o
+[2/506] Building CXX object src/CMakeFiles/crc32c.dir/crc32c/src/crc32c_arm64.cc.o
+[3/506] Generating bitcoin-build-info.h
+[4/506] Building CXX object src/CMakeFiles/crc32c.dir/crc32c/src/crc32c.cc.o
+[5/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/builder.cc.o
+[6/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/db_iter.cc.o
+[7/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/filename.cc.o
+[8/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/log_reader.cc.o
+[9/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/dbformat.cc.o
+[10/506] Generating node/data/ip_asn.dat.h
+[11/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/log_writer.cc.o
+[12/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/memtable.cc.o
+[13/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/table_cache.cc.o
+[14/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/db_impl.cc.o
+[15/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/write_batch.cc.o
+[16/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/block.cc.o
+[17/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/version_edit.cc.o
+[18/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/repair.cc.o
+[19/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/block_builder.cc.o
+[20/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/iterator.cc.o
+[21/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/filter_block.cc.o
+[22/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/merger.cc.o
+[23/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/format.cc.o
+[24/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/table.cc.o
+[25/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/two_level_iterator.cc.o
+[26/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/bloom.cc.o
+[27/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/table/table_builder.cc.o
+[28/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/arena.cc.o
+[29/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/db/version_set.cc.o
+[30/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/coding.cc.o
+[31/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/cache.cc.o
+[32/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/comparator.cc.o
+[33/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/crc32c.cc.o
+[34/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/filter_policy.cc.o
+[35/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/hash.cc.o
+[36/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/env.cc.o
+[37/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_1byte.cpp.o
+[38/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_2bytes.cpp.o
+[39/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/options.cc.o
+[40/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_3bytes.cpp.o
+[41/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/logging.cc.o
+[42/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_5bytes.cpp.o
+[43/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_6bytes.cpp.o
+[44/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/status.cc.o
+[45/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_7bytes.cpp.o
+[46/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_8bytes.cpp.o
+[47/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/minisketch.cpp.o
+[48/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/util/env_posix.cc.o
+[49/506] Building CXX object src/CMakeFiles/leveldb.dir/leveldb/helpers/memenv/memenv.cc.o
+[50/506] Building CXX object src/CMakeFiles/bitcoin_ipc.dir/ipc/stub.cpp.o
+[51/506] Building CXX object src/CMakeFiles/bitcoin_clientversion.dir/clientversion.cpp.o
+[52/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/arith_uint256.cpp.o
+[53/506] Building CXX object src/CMakeFiles/minisketch.dir/minisketch/src/fields/generic_4bytes.cpp.o
+[54/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/consensus/merkle.cpp.o
+[55/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/hash.cpp.o
+[56/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/consensus/tx_check.cpp.o
+[57/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/primitives/block.cpp.o
+[58/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/script/script_error.cpp.o
+[59/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/script/pqsig.cpp.o
+FAILED: [code=1] src/CMakeFiles/bitcoin_consensus.dir/script/pqsig.cpp.o 
+/usr/bin/c++ -DOBJC_OLD_DISPATCH_PROTOTYPES=0 -I<run>/bitcoin-pq-softfork/bitcoin/build-pq/src -I<run>/bitcoin-pq-softfork/bitcoin/src -I<run>/bitcoin-pq-softfork/bitcoin/src/secp256k1/include -isystem <run>/bitcoin-pq-softfork/oqs-install-portable/include -O2 -g -std=c++20 -arch arm64 -fPIC -fmacro-prefix-map=<run>/bitcoin-pq-softfork/bitcoin/src=. -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -Wstack-protector -fstack-protector-all -mbranch-protection=bti -Wall -Wextra -Wgnu -Wcovered-switch-default -Wformat -Wformat-security -Wvla -Wshadow-field -Wthread-safety -Wthread-safety-pointer -Wloop-analysis -Wredundant-decls -Wunused-member-function -Wdate-time -Wconditional-uninitialized -Woverloaded-virtual -Wsuggest-override -Wimplicit-fallthrough -Wunreachable-code -Wdocumentation -Wself-assign -Wundef -Wno-unused-parameter -MD -MT src/CMakeFiles/bitcoin_consensus.dir/script/pqsig.cpp.o -MF src/CMakeFiles/bitcoin_consensus.dir/script/pqsig.cpp.o.d -o src/CMakeFiles/bitcoin_consensus.dir/script/pqsig.cpp.o -c <run>/bitcoin-pq-softfork/bitcoin/src/script/pqsig.cpp 
+<run>/bitcoin-pq-softfork/bitcoin/src/script/pqsig.cpp:29:2: error: "pq-softfork: liboqs must be built portable (-DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic); see scripts/build.sh"
+   29 | #error "pq-softfork: liboqs must be built portable (-DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic); see scripts/build.sh"
+      |  ^
+1 error generated.
+[60/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/pubkey.cpp.o
+[61/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/primitives/transaction.cpp.o
+[62/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/script/script.cpp.o
+[63/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/uint256.cpp.o
+[64/506] Building CXX object src/CMakeFiles/bitcoin_common.dir/base58.cpp.o
+[65/506] Building CXX object src/CMakeFiles/bitcoin_common.dir/addresstype.cpp.o
+[66/506] Building CXX object src/CMakeFiles/bitcoin_consensus.dir/script/interpreter.cpp.o
+ninja: build stopped: subcommand failed.

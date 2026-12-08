@@ -1,0 +1,9 @@
+# Patched pqsig.cpp (series 1) compiled with -fsyntax-only against two liboqs installs.
+# 1) liboqs built with the original build.sh flags on arm64 (aarch64 backends on):
+<run>/bitcoin-pq-softfork/bitcoin/src/script/pqsig.cpp:34:2: error: "pq-softfork: liboqs has aarch64 backends enabled; on arm64 build it with -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF (see LIBOQS_PIN.txt)"
+   34 | #error "pq-softfork: liboqs has aarch64 backends enabled; on arm64 build it with -DOQS_ENABLE_SIG_ml_dsa_44_aarch64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_aarch64=OFF -DOQS_USE_ARM_NEON_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA2_INSTRUCTIONS=OFF -DOQS_USE_ARM_AES_INSTRUCTIONS=OFF -DOQS_USE_ARM_SHA3_INSTRUCTIONS=OFF (see LIBOQS_PIN.txt)"
+      |  ^
+1 error generated.
+exit 1
+# 2) liboqs built by the patched build.sh on arm64:
+exit 0

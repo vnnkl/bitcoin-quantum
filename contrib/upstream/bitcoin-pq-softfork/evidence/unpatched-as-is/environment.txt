@@ -1,0 +1,10 @@
+mode as-is
+jobs 8
+prototype_base 486de726b3e60d3f075b860e0c6fe84af09d02df
+series:
+patches_sha256:
+core_base f0de87f040621468b956f01f526a43a010310501
+liboqs 5a1a854b0dc9f2141bdc771c555ee60c37950183
+compiler Apple clang version 21.0.0 (clang-2100.3.34.1)
+cmake cmake version 4.5.1
+uname Darwin 27.0.0 arm64

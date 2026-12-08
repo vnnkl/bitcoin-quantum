@@ -46,6 +46,7 @@ Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
 | `contrib/` | material for other people to run: the ground-signature timing kit |
 | `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |
 | `docs/` | design, findings, and the two AI reviews in `docs/reviews/` |
+| `contrib/upstream/` | patches prepared for the prototype (not sent), with the logs that verify them |
 
 The prototype's own `tools/pq_verify_bench.cpp` runs unchanged at a pinned
 commit. This repo builds it and parses its output. See `docs/DESIGN.md`.

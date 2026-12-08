@@ -1,0 +1,6 @@
+| scheme | 1-in WU | 2-in WU | marginal input WU |
+|---|---|---|---|
+| P2TR-keypath | 444 | 674 | 230 |
+| ML-DSA-44 | 4155 | 8096 | 3941 |
+| SLH-DSA-SHA2-128s | 8307 | 16400 | 8093 |
+| Falcon-512 | 1986 | 3758 | 1772 |

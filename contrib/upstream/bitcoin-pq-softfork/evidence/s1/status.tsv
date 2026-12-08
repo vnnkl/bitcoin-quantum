@@ -1,0 +1,6 @@
+step	exit	command
+apply_series	0	git -C <run>/bitcoin-pq-softfork am ./contrib/upstream/bitcoin-pq-softfork/0001-R19-build-and-test-on-arm64-and-macOS.patch
+build	0	bash <run>/bitcoin-pq-softfork/scripts/build.sh
+unit	0	<run>/bitcoin-pq-softfork/bitcoin/build-pq/bin/test_bitcoin --run_test=p2mr_pq_tests,versionbits_tests,script_tests,transaction_tests,sighash_tests,script_standard_tests,txvalidationcache_tests --log_level=test_suite
+functional	0	python3 <run>/bitcoin-pq-softfork/bitcoin/build-pq/test/functional/test_runner.py --jobs=4 feature_p2mr_pq.py feature_taproot.py feature_block.py feature_segwit.py rpc_blockchain.py mining_basic.py mempool_accept.py feature_versionbits_warning.py
+bip360_vectors	0	python3 <run>/bitcoin-pq-softfork/tools/check_bip360_vectors.py

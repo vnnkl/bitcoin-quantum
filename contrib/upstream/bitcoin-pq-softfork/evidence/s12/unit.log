@@ -1,0 +1,289 @@
+Running 60 test cases...
+[1;34;49mEntering test module "Bitcoin Core Test Suite"
+[0;39;49m[1;33;49mtest/addrman_tests.cpp:53: Test suite "addrman_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/allocator_tests.cpp:18: Test suite "allocator_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/amount_tests.cpp:12: Test suite "amount_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/argsman_tests.cpp:25: Test suite "argsman_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/arith_uint256_tests.cpp:19: Test suite "arith_uint256_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/banman_tests.cpp:16: Test suite "banman_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/base32_tests.cpp:14: Test suite "base32_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/base58_tests.cpp:22: Test suite "base58_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/base64_tests.cpp:14: Test suite "base64_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/baseindex_tests.cpp:62: Test suite "baseindex_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bech32_tests.cpp:13: Test suite "bech32_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bip32_tests.cpp:161: Test suite "bip32_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bip324_tests.cpp:164: Test suite "bip324_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockchain_tests.cpp:54: Test suite "blockchain_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockencodings_tests.cpp:20: Test suite "blockencodings_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockfilter_index_tests.cpp:37: Test suite "blockfilter_index_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockfilter_tests.cpp:19: Test suite "blockfilter_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockmanager_tests.cpp:28: Test suite "blockmanager_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/blockpolicyestimator_tests.cpp:17: Test suite "blockpolicyestimator_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bloom_tests.cpp:34: Test suite "bloom_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bswap_tests.cpp:9: Test suite "bswap_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/btcsignals_tests.cpp:35: Test suite "btcsignals_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/caches_tests.cpp:23: Test suite "caches_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/chain_tests.cpp:13: Test suite "chain_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/chainstate_write_tests.cpp:18: Test suite "chainstate_write_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/checkqueue_tests.cpp:180: Test suite "checkqueue_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/cluster_linearize_tests.cpp:15: Test suite "cluster_linearize_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/coins_tests.cpp:279: Test suite "coins_tests_base" is skipped because disabled
+[0;39;49m[1;33;49mtest/coins_tests.cpp:290: Test suite "coins_tests_dbbase" is skipped because disabled
+[0;39;49m[1;33;49mtest/coins_tests.cpp:300: Test suite "coins_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/coinscachepair_tests.cpp:11: Test suite "coinscachepair_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/coinstatsindex_tests.cpp:25: Test suite "coinstatsindex_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/coinsviewoverlay_tests.cpp:101: Test suite "coinsviewoverlay_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/coinsviewoverlay_tests.cpp:277: Test suite "coinsviewoverlay_tests_noworkers" is skipped because disabled
+[0;39;49m[1;33;49mtest/common_url_tests.cpp:12: Test suite "common_url_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/compress_tests.cpp:26: Test suite "compress_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/crypto_tests.cpp:377: Test suite "crypto_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/cuckoocache_tests.cpp:33: Test suite "cuckoocache_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/dbwrapper_tests.cpp:21: Test suite "dbwrapper_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/denialofservice_tests.cpp:36: Test suite "denialofservice_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/descriptor_tests.cpp:606: Test suite "descriptor_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/disconnected_transactions.cpp:10: Test suite "disconnected_transactions" is skipped because disabled
+[0;39;49m[1;33;49mtest/fees_util_tests.cpp:9: Test suite "fees_util_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/feefrac_tests.cpp:10: Test suite "feefrac_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/feerounder_tests.cpp:12: Test suite "feerounder_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/flatfile_tests.cpp:13: Test suite "flatfile_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/fs_tests.cpp:15: Test suite "fs_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/getarg_tests.cpp:22: Test suite "getarg_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/hash_tests.cpp:16: Test suite "hash_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/headers_sync_chainwork_tests.cpp:143: Test suite "headers_sync_chainwork_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/httpserver_tests.cpp:28: Test suite "httpserver_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/i2p_tests.cpp:46: Test suite "i2p_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/interfaces_tests.cpp:17: Test suite "interfaces_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/key_io_tests.cpp:21: Test suite "key_io_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/key_tests.cpp:39: Test suite "key_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/logging_tests.cpp:33: Test suite "logging_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/mempool_tests.cpp:17: Test suite "mempool_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/mempool_fee_estimator_tests.cpp:24: Test suite "mempool_fee_estimator_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/merkle_tests.cpp:12: Test suite "merkle_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/merkleblock_tests.cpp:15: Test suite "merkleblock_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/miner_tests.cpp:95: Test suite "miner_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/miniminer_tests.cpp:16: Test suite "miniminer_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/miniscript_tests.cpp:499: Test suite "miniscript_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:157: Entering test suite "p2mr_pq_tests"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:159: Entering test case "scheme_sizes_match_liboqs"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:159: Leaving test case "scheme_sizes_match_liboqs"; testing time: 2119us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:173: Entering test case "native_sign_verify_each_scheme"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:173: Leaving test case "native_sign_verify_each_scheme"; testing time: 543460us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:228: Entering test case "json_vectors"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:228: Leaving test case "json_vectors"; testing time: 5940us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:263: Entering test case "encoding_strictness_negative_vectors"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:263: Leaving test case "encoding_strictness_negative_vectors"; testing time: 586379us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:339: Entering test case "large_element_copy_and_hash_ban"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:339: Leaving test case "large_element_copy_and_hash_ban"; testing time: 1491400us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:391: Entering test case "element_size_limit_scoping"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:391: Leaving test case "element_size_limit_scoping"; testing time: 16916us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:421: Entering test case "sighash_domain_separation"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:421: Leaving test case "sighash_domain_separation"; testing time: 1932819us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:460: Entering test case "pq_signature_cache"
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:460: Leaving test case "pq_signature_cache"; testing time: 1115us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:505: Entering test case "p2mr_pq_worstcase_bench"
+[0;39;49m[1;36;49mskipped (set PQ_BENCH=1)[0;39;49m
+[1;36;49mTest case p2mr_pq_tests/p2mr_pq_worstcase_bench did not check any assertions[0;39;49m
+[1;34;49mtest/p2mr_pq_tests.cpp:505: Leaving test case "p2mr_pq_worstcase_bench"; testing time: 741us
+[0;39;49m[1;34;49mtest/p2mr_pq_tests.cpp:157: Leaving test suite "p2mr_pq_tests"; testing time: 4581096us
+[0;39;49m[1;33;49mtest/minisketch_tests.cpp:18: Test suite "minisketch_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/multisig_tests.cpp:21: Test suite "multisig_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/bip328_tests.cpp:25: Test suite "bip328_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/net_peer_connection_tests.cpp:37: Test suite "net_peer_connection_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/net_peer_eviction_tests.cpp:18: Test suite "net_peer_eviction_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/net_tests.cpp:42: Test suite "net_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/netbase_tests.cpp:26: Test suite "netbase_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/node_init_tests.cpp:32: Test suite "node_init_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/node_warnings_tests.cpp:13: Test suite "node_warnings_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/orphanage_tests.cpp:24: Test suite "orphanage_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/pcp_tests.cpp:254: Test suite "pcp_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/peerman_tests.cpp:25: Test suite "peerman_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/pmt_tests.cpp:32: Test suite "pmt_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/pool_tests.cpp:18: Test suite "pool_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/pow_tests.cpp:15: Test suite "pow_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/prevector_tests.cpp:16: Test suite "prevector_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/private_broadcast_tests.cpp:25: Test suite "private_broadcast_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/psbt_tests.cpp:21: Test suite "psbt_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/random_tests.cpp:16: Test suite "random_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/rbf_tests.cpp:17: Test suite "rbf_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/rest_tests.cpp:13: Test suite "rest_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/result_tests.cpp:19: Test suite "result_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/reverselock_tests.cpp:12: Test suite "reverselock_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/rpc_tests.cpp:88: Test suite "rpc_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/sanity_tests.cpp:10: Test suite "sanity_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/scheduler_tests.cpp:16: Test suite "scheduler_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/script_assets_tests.cpp:30: Test suite "script_assets_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/script_p2sh_tests.cpp:58: Test suite "script_p2sh_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/script_parse_tests.cpp:12: Test suite "script_parse_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/script_segwit_tests.cpp:10: Test suite "script_segwit_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:22: Entering test suite "script_standard_tests"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:24: Entering test case "dest_default_is_no_dest"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:24: Leaving test case "dest_default_is_no_dest"; testing time: 887us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:30: Entering test case "script_standard_Solver_success"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:30: Leaving test case "script_standard_Solver_success"; testing time: 732us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:152: Entering test case "script_standard_Solver_failure"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:152: Leaving test case "script_standard_Solver_failure"; testing time: 620us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:226: Entering test case "script_standard_ExtractDestination"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:226: Leaving test case "script_standard_ExtractDestination"; testing time: 587us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:307: Entering test case "script_standard_GetScriptFor_"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:307: Leaving test case "script_standard_GetScriptFor_"; testing time: 643us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:387: Entering test case "script_standard_taproot_builder"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:387: Leaving test case "script_standard_taproot_builder"; testing time: 723us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:458: Entering test case "bip341_spk_test_vectors"
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:458: Leaving test case "bip341_spk_test_vectors"; testing time: 1040us
+[0;39;49m[1;34;49mtest/script_standard_tests.cpp:22: Leaving test suite "script_standard_tests"; testing time: 5313us
+[0;39;49m[1;34;49mtest/script_tests.cpp:435: Entering test suite "script_tests"
+[0;39;49m[1;34;49mtest/script_tests.cpp:437: Entering test case "script_build"
+[0;39;49m[1;34;49mtest/script_tests.cpp:437: Leaving test case "script_build"; testing time: 255538us
+[0;39;49m[1;34;49mtest/script_tests.cpp:914: Entering test case "script_json_test"
+[0;39;49m[1;34;49mtest/script_tests.cpp:914: Leaving test case "script_json_test"; testing time: 410059us
+[0;39;49m[1;34;49mtest/script_tests.cpp:986: Entering test case "script_PushData"
+[0;39;49m[1;34;49mtest/script_tests.cpp:986: Leaving test case "script_PushData"; testing time: 1106us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1028: Entering test case "script_cltv_truncated"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1028: Leaving test case "script_cltv_truncated"; testing time: 747us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1070: Entering test case "script_CHECKMULTISIG12"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1070: Leaving test case "script_CHECKMULTISIG12"; testing time: 1038us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1099: Entering test case "script_CHECKMULTISIG23"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1099: Leaving test case "script_CHECKMULTISIG23"; testing time: 1452us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1188: Entering test case "script_size_and_capacity_test"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1188: Leaving test case "script_size_and_capacity_test"; testing time: 595us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1278: Entering test case "script_combineSigs"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1278: Leaving test case "script_combineSigs"; testing time: 1785us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1399: Entering test case "sign_invalid_miniscript"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1399: Leaving test case "sign_invalid_miniscript"; testing time: 729us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1420: Entering test case "sign_paytoanchor"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1420: Leaving test case "sign_paytoanchor"; testing time: 607us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1432: Entering test case "script_standard_push"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1432: Leaving test case "script_standard_push"; testing time: 18266us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1453: Entering test case "script_IsPushOnly_on_invalid_scripts"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1453: Leaving test case "script_IsPushOnly_on_invalid_scripts"; testing time: 652us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1464: Entering test case "script_CheckMinimalPush_boundary"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1464: Leaving test case "script_CheckMinimalPush_boundary"; testing time: 659us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1472: Entering test case "script_GetScriptAsm"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1472: Leaving test case "script_GetScriptAsm"; testing time: 811us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1509: Entering test case "script_byte_array_u8_vector_equivalence"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1509: Leaving test case "script_byte_array_u8_vector_equivalence"; testing time: 642us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1516: Entering test case "script_FindAndDelete"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1516: Leaving test case "script_FindAndDelete"; testing time: 568us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1625: Entering test case "script_HasValidOps"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1625: Leaving test case "script_HasValidOps"; testing time: 549us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1639: Entering test case "bip341_keypath_test_vectors"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1639: Leaving test case "bip341_keypath_test_vectors"; testing time: 1089us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1712: Entering test case "compute_tapbranch"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1712: Leaving test case "compute_tapbranch"; testing time: 527us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1720: Entering test case "compute_tapleaf"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1720: Leaving test case "compute_tapleaf"; testing time: 539us
+[0;39;49m[1;34;49mtest/script_tests.cpp:1730: Entering test case "formatscriptflags"
+[0;39;49m[1;34;49mtest/script_tests.cpp:1730: Leaving test case "formatscriptflags"; testing time: 596us
+[0;39;49m[1;34;49mtest/script_tests.cpp:435: Leaving test suite "script_tests"; testing time: 698838us
+[0;39;49m[1;33;49mtest/scriptnum_tests.cpp:13: Test suite "scriptnum_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/serfloat_tests.cpp:17: Test suite "serfloat_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/serialize_tests.cpp:18: Test suite "serialize_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/settings_tests.cpp:52: Test suite "settings_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:120: Entering test suite "sighash_tests"
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:122: Entering test case "sighash_test"
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:122: Leaving test case "sighash_test"; testing time: 73773us
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:165: Entering test case "sighash_from_data"
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:165: Leaving test case "sighash_from_data"; testing time: 2747us
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:211: Entering test case "sighash_caching"
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:211: Leaving test case "sighash_caching"; testing time: 755us
+[0;39;49m[1;34;49mtest/sighash_tests.cpp:120: Leaving test suite "sighash_tests"; testing time: 77325us
+[0;39;49m[1;33;49mtest/sigopcount_tests.cpp:29: Test suite "sigopcount_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/skiplist_tests.cpp:17: Test suite "skiplist_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/sock_tests.cpp:19: Test suite "sock_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/span_tests.cpp:43: Test suite "span_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/streams_tests.cpp:20: Test suite "streams_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/sync_tests.cpp:74: Test suite "sync_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/system_ram_tests.cpp:10: Test suite "system_ram_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/system_tests.cpp:57: Test suite "system_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/testnet4_miner_tests.cpp:34: Test suite "testnet4_miner_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/threadpool_tests.cpp:49: Test suite "threadpool_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/timeoffsets_tests.cpp:24: Test suite "timeoffsets_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/torcontrol_tests.cpp:17: Test suite "torcontrol_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:161: Entering test suite "transaction_tests"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:163: Entering test case "tx_valid"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:163: Leaving test case "tx_valid"; testing time: 68358us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:252: Entering test case "tx_invalid"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:252: Leaving test case "tx_invalid"; testing time: 17071us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:343: Entering test case "tx_no_inputs"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:343: Leaving test case "tx_no_inputs"; testing time: 632us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:352: Entering test case "tx_oversized"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:352: Leaving test case "tx_oversized"; testing time: 2025us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:378: Entering test case "basic_transaction_tests"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:378: Leaving test case "basic_transaction_tests"; testing time: 552us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:394: Entering test case "test_Get"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:394: Leaving test case "test_Get"; testing time: 658us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:492: Entering test case "test_big_witness_transaction"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:492: Leaving test case "test_big_witness_transaction"; testing time: 745159us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:572: Entering test case "test_witness"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:572: Leaving test case "test_witness"; testing time: 3070us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:750: Entering test case "test_IsStandard"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:750: Leaving test case "test_IsStandard"; testing time: 1234us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1023: Entering test case "max_standard_legacy_sigops"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1023: Leaving test case "max_standard_legacy_sigops"; testing time: 1164us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1132: Entering test case "getlegacysigopcount_inaccurate_test"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1132: Leaving test case "getlegacysigopcount_inaccurate_test"; testing time: 637us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1148: Entering test case "checktxinputs_invalid_transactions_test"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1148: Leaving test case "checktxinputs_invalid_transactions_test"; testing time: 657us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1187: Entering test case "isfinaltx_sequences_test"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1187: Leaving test case "isfinaltx_sequences_test"; testing time: 603us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1210: Entering test case "calculatesequencelocks_tx_version_test"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1210: Leaving test case "calculatesequencelocks_tx_version_test"; testing time: 574us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1234: Entering test case "getvalueout_out_of_range_throws"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1234: Leaving test case "getvalueout_out_of_range_throws"; testing time: 620us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1244: Entering test case "spends_witness_prog"
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:1244: Leaving test case "spends_witness_prog"; testing time: 674us
+[0;39;49m[1;34;49mtest/transaction_tests.cpp:161: Leaving test suite "transaction_tests"; testing time: 843900us
+[0;39;49m[1;33;49mtest/translation_tests.cpp:10: Test suite "translation_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txdownload_tests.cpp:20: Test suite "txdownload_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txgraph_tests.cpp:14: Test suite "txgraph_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txindex_tests.cpp:39: Test suite "txindex_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txospenderindex_tests.cpp:12: Test suite "txospenderindex_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txpackage_tests.cpp:51: Test suite "txpackage_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txreconciliation_tests.cpp:12: Test suite "txreconciliation_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txrequest_tests.cpp:750: Test suite "txrequest_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/txvalidation_tests.cpp:22: Test suite "txvalidation_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:29: Entering test suite "txvalidationcache_tests"
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:31: Entering test case "tx_mempool_block_doublespend"
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:31: Leaving test case "tx_mempool_block_doublespend"; testing time: 30131us
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:165: Entering test case "checkinputs_test"
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:165: Leaving test case "checkinputs_test"; testing time: 313531us
+[0;39;49m[1;34;49mtest/txvalidationcache_tests.cpp:29: Leaving test suite "txvalidationcache_tests"; testing time: 343694us
+[0;39;49m[1;33;49mtest/uint256_tests.cpp:19: Test suite "uint256_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_check_tests.cpp:10: Test suite "util_check_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_expected_tests.cpp:17: Test suite "util_expected_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_string_tests.cpp:15: Test suite "util_string_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_tests.cpp:73: Test suite "util_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_threadnames_tests.cpp:18: Test suite "util_threadnames_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/util_trace_tests.cpp:18: Test suite "util_trace_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validation_block_tests.cpp:49: Test suite "validation_block_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validation_chainstate_tests.cpp:34: Test suite "validation_chainstate_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validation_chainstatemanager_tests.cpp:37: Test suite "validation_chainstatemanager_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validation_flush_tests.cpp:14: Test suite "validation_flush_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validation_tests.cpp:22: Test suite "validation_tests" is skipped because disabled
+[0;39;49m[1;33;49mtest/validationinterface_tests.cpp:16: Test suite "validationinterface_tests" is skipped because disabled
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:187: Entering test suite "versionbits_tests"
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:189: Entering test case "versionbits_test"
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:189: Leaving test case "versionbits_test"; testing time: 122032us
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:443: Entering test case "versionbits_computeblockversion"
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:443: Leaving test case "versionbits_computeblockversion"; testing time: 19658us
+[0;39;49m[1;34;49mtest/versionbits_tests.cpp:187: Leaving test suite "versionbits_tests"; testing time: 141729us
+[0;39;49m[1;33;49mwallet/test/db_tests.cpp:61: Test suite "db_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/coinselector_tests.cpp:25: Test suite "coinselector_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/coinselection_tests.cpp:13: Test suite "coinselection_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/feebumper_tests.cpp:18: Test suite "feebumper_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/group_outputs_tests.cpp:15: Test suite "group_outputs_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/init_tests.cpp:14: Test suite "init_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/ismine_tests.cpp:21: Test suite "ismine_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/psbt_wallet_tests.cpp:17: Test suite "psbt_wallet_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/scriptpubkeyman_tests.cpp:17: Test suite "scriptpubkeyman_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/spend_tests.cpp:17: Test suite "spend_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/wallet_crypto_tests.cpp:17: Test suite "wallet_crypto_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/wallet_rpc_tests.cpp:23: Test suite "wallet_rpc_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/wallet_tests.cpp:46: Test suite "wallet_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/wallet_transaction_tests.cpp:16: Test suite "wallet_transaction_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/walletdb_tests.cpp:15: Test suite "walletdb_tests" is skipped because disabled
+[0;39;49m[1;33;49mwallet/test/walletload_tests.cpp:15: Test suite "walletload_tests" is skipped because disabled
+[0;39;49m[1;34;49mLeaving test module "Bitcoin Core Test Suite"; testing time: 6692814us
+[0;39;49m
+[1;32;49m*** No errors detected
+[0;39;49m

@@ -1,0 +1,2 @@
+# diff original vs patch 1 scripts/build.sh, recorded argv, as Linux x86_64
+(identical)

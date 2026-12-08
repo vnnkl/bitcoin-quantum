@@ -1,0 +1,7 @@
+sudo apt-get install -y cmake ninja-build g++ libboost-dev libevent-dev libsqlite3-dev pkg-config
+cmake -S <root>/liboqs -B <root>/oqs-build-portable -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512 -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DOQS_DIST_BUILD=OFF -DOQS_OPT_TARGET=generic -DOQS_ENABLE_SIG_ml_dsa_44_x86_64=OFF -DOQS_ENABLE_SIG_falcon_padded_512_avx2=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX=<root>/oqs-install-portable
+ninja -C <root>/oqs-build-portable install
+cmake -S <root>/liboqs -B <root>/oqs-build-shared -GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DOQS_MINIMAL_BUILD=SIG_ml_dsa_44;SIG_slh_dsa_pure_sha2_128s;SIG_falcon_padded_512 -DOQS_BUILD_ONLY_LIB=ON -DOQS_USE_OPENSSL=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX=<root>/oqs-install-shared
+ninja -C <root>/oqs-build-shared install
+cmake -B build-pq -GNinja -DLIBOQS_ROOT=<root>/oqs-install-portable -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_GUI=OFF -DENABLE_WALLET=ON -DWITH_ZMQ=OFF -DENABLE_IPC=OFF -DBUILD_BENCH=OFF
+ninja -C build-pq bitcoind bitcoin-cli test_bitcoin

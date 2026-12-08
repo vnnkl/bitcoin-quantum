@@ -1,0 +1,18 @@
+SKIP p2mr_construction.json:p2mr_misuse_v2_witness_version_with_pubkey_error (error vector: P2MR does not support internal pubkeys)
+SKIP p2mr_construction.json:p2mr_null_or_missing_script_tree_error (error vector: P2MR requires a script tree with at least one leaf)
+PASS p2mr_construction.json:p2mr_single_leaf_script_tree
+PASS p2mr_construction.json:p2mr_different_version_leaves
+PASS p2mr_construction.json:p2mr_simple_lightning_contract
+PASS p2mr_construction.json:p2mr_two_leaf_same_version
+PASS p2mr_construction.json:p2mr_three_leaf_complex
+PASS p2mr_construction.json:p2mr_three_leaf_alternative
+PASS p2mr_construction.json:p2mr_duplicate_leaves
+SKIP p2mr_pqc_construction.json:p2mr_missing_leaf_script_tree_error (error vector: P2MR requires a script tree with at least one leaf)
+PASS p2mr_pqc_construction.json:p2mr_single_leaf_script_tree
+PASS p2mr_pqc_construction.json:p2mr_different_version_leaves
+PASS p2mr_pqc_construction.json:p2mr_simple_lightning_contract
+PASS p2mr_pqc_construction.json:p2mr_two_leaf_same_version
+PASS p2mr_pqc_construction.json:p2mr_three_leaf_complex
+PASS p2mr_pqc_construction.json:p2mr_three_leaf_alternative
+
+13 passed, 0 failed, 3 skipped

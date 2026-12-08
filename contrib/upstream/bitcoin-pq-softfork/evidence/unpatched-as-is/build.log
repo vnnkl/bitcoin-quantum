@@ -1,0 +1,7 @@
+Applying 0001-pq-softfork-P2MR-BIP-360-PQ-signature-opcodes-via-li.patch
+Applying 0002-pq-softfork-unit-tests-vectors-functional-test-polic.patch
+Applying 0003-pq-softfork-deployment-bits-3-4-VERSIONBITS_NUM_BITS.patch
+Applying 0004-pq-softfork-review-fixes-large-element-rule-no-dup-h.patch
+Applying 0005-pq-softfork-R11-keep-Falcon-name-it-Falcon-512-round.patch
+[sudo shim] apt-get install -y cmake ninja-build g++ libboost-dev libevent-dev libsqlite3-dev pkg-config
+<run>/shims/sudo: line 3: exec: apt-get: not found

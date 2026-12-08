@@ -1,0 +1,13 @@
+# git am of the final patch files onto fresh clones at 486de72, every subset and one reversed order
+1: applies
+2: applies
+3: applies
+1 2: applies
+1 3: applies
+2 3: applies
+1 2 3: applies
+3 2 1: applies
+# his Core series on a fresh v32.1 (f0de87f) clone: 0001-0005 then the new files
+0001-0005 + 0006: applies
+0001-0005 + 0007: applies
+0001-0005 + 0006 0007: applies

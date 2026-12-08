@@ -1,0 +1,3 @@
+step	exit	command
+apply_series	0	git -C <run>/bitcoin-pq-softfork am
+build	1	bash <run>/bitcoin-pq-softfork/scripts/build.sh

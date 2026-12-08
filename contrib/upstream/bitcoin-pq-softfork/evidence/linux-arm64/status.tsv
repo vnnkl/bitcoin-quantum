@@ -1,0 +1,6 @@
+step	exit	command
+container_prep	0	bash -c apt-get update && apt-get install -y --no-install-recommends sudo git ca-certificates python3
+build	0	bash /work/scripts/build.sh
+unit	0	/work/bitcoin/build-pq/bin/test_bitcoin --run_test=p2mr_pq_tests,versionbits_tests,script_tests,transaction_tests,sighash_tests,script_standard_tests,txvalidationcache_tests --log_level=test_suite
+functional	0	python3 /work/bitcoin/build-pq/test/functional/test_runner.py --jobs=4 feature_p2mr_pq.py feature_taproot.py feature_block.py feature_segwit.py rpc_blockchain.py mining_basic.py mempool_accept.py feature_versionbits_warning.py
+bip360_vectors	0	python3 /work/tools/check_bip360_vectors.py

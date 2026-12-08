@@ -1,0 +1,11 @@
+2026-12-08T01:13:35.162623Z TestFramework (INFO): PRNG seed is: 5315926535281606422
+2026-12-08T01:13:35.222395Z TestFramework (INFO): Initializing test directory /var/folders/wq/bz2k1krx1ksc2_x79bt6x6vw0000gn/T/bitcoin_func_test_z28rdeuu
+2026-12-08T01:13:36.436673Z TestFramework (INFO): | scheme | 1-in WU | 2-in WU | marginal input WU |
+2026-12-08T01:13:36.436709Z TestFramework (INFO): |---|---|---|---|
+2026-12-08T01:13:36.436725Z TestFramework (INFO): | P2TR-keypath | 444 | 674 | 230 |
+2026-12-08T01:13:36.436739Z TestFramework (INFO): | ML-DSA-44 | 4155 | 8096 | 3941 |
+2026-12-08T01:13:36.436752Z TestFramework (INFO): | SLH-DSA-SHA2-128s | 8307 | 16400 | 8093 |
+2026-12-08T01:13:36.436765Z TestFramework (INFO): | Falcon-512 | 1986 | 3758 | 1772 |
+2026-12-08T01:13:36.560245Z TestFramework (INFO): Stopping nodes
+2026-12-08T01:13:36.742490Z TestFramework (INFO): Cleaning up /var/folders/wq/bz2k1krx1ksc2_x79bt6x6vw0000gn/T/bitcoin_func_test_z28rdeuu on exit
+2026-12-08T01:13:36.742670Z TestFramework (INFO): Tests successful

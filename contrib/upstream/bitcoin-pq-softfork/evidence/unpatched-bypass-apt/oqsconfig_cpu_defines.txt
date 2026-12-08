@@ -1,0 +1,5 @@
+#define OQS_USE_ARM_AES_INSTRUCTIONS 1
+#define OQS_USE_ARM_SHA2_INSTRUCTIONS 1
+#define OQS_USE_ARM_NEON_INSTRUCTIONS 1
+#define OQS_ENABLE_SIG_ml_dsa_44_aarch64 1
+#define OQS_ENABLE_SIG_falcon_padded_512_aarch64 1
