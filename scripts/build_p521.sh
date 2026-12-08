@@ -217,7 +217,9 @@ main() {
   CMAKE_VERSION="$(cmake --version 2>&1 | sed -n 1p)"
   [ -n "$COMPILER" ] || die "cannot read cc --version"
   manifest set "$MANIFEST" compiler "$COMPILER"
-  build_secp "$(find_bitcoin)"
+  local bitcoin
+  bitcoin="$(find_bitcoin)" # a failure inside $(...) passed as an argument would not stop set -e
+  build_secp "$bitcoin"
   local impl
   for impl in $P521_IMPLS; do build_impl "$impl"; done
   log "done; manifest at $MANIFEST"

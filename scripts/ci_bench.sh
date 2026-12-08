@@ -73,7 +73,8 @@ main() {
     cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
   fi
   if wants iso; then
-    wants pq || P521_IMPLS="" scripts/build_p521.sh # libsecp256k1 only
+    # libsecp256k1 only; build_deps.sh fetches the pinned Core tree it comes from.
+    wants pq || { scripts/build_deps.sh && P521_IMPLS="" scripts/build_p521.sh; }
     scripts/build_iso.sh
     cp "$ISO_DIR/manifest.json" "$OUT/iso_manifest.json"
   fi
