@@ -155,7 +155,7 @@ def main(argv):
                 for op, v in parsed["ops"].items() if op != "schnorr_bip340") + f" (load {before:.2f})", flush=True)
     with open(out, "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r) + "\n" for r in records)
-    md = os.path.join(os.path.dirname(os.path.abspath(out)), "p521.md")
+    md = p521_report.md_path(out)
     with open(md, "w", encoding="utf-8") as f:
         f.write(p521_report.render(records, args.sha_units, args.sha_units_source))
     print(f"wrote {out} and {md}")

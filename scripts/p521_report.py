@@ -170,6 +170,11 @@ def render(records, sha_units=None, sha_source=""):
     return "\n".join(lines) + "\n"
 
 
+def md_path(jsonl):
+    """The summary sits next to its data: p521.jsonl -> p521.md, p521_rerun.jsonl -> p521_rerun.md."""
+    return os.path.splitext(os.path.abspath(jsonl))[0] + ".md"
+
+
 def load_jsonl(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -190,7 +195,7 @@ def main(argv):
     except ReportError as e:
         print(f"invalid dataset: {e}", file=sys.stderr)
         return 3
-    out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.jsonl)), "p521.md")
+    out = args.out or md_path(args.jsonl)
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"wrote {out}")

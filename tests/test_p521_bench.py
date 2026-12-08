@@ -96,6 +96,10 @@ class Report(unittest.TestCase):
         self.assertIn(f"{810 / 258:.2f}x", md)
         self.assertIn("measured, 0.4399", md)
 
+    def test_summary_is_named_after_its_data(self):
+        self.assertEqual(os.path.basename(rep.md_path("r/p521_rerun.jsonl")), "p521_rerun.md")
+        self.assertEqual(os.path.basename(rep.md_path("r/p521.jsonl")), "p521.md")
+
     def test_invalid_datasets(self):
         recs = records()
         cases = [[], recs + recs[:1], [dict(recs[0], fair_cost=1.0)] + recs[1:],
