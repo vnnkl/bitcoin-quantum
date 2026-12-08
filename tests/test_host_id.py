@@ -8,6 +8,9 @@ from bench_verify import linux_cpu_name, make_host_id, os_release_pretty_name  #
 X86 = "processor\t: 0\nmodel name\t: AMD EPYC 7B13 @ 2.45GHz\n"
 PI_CPUINFO = "processor\t: 0\nBogoMIPS\t: 108.00\nCPU part\t: 0xd08\n\nprocessor\t: 1\nCPU part\t: 0xd08\n"
 LSCPU = "Architecture:  aarch64\nModel name:    Cortex-A76\nThread(s) per core: 1\n"
+# Debian arm64 guest under OrbStack on Apple silicon: the hypervisor hides the part number.
+APPLE_VM_CPUINFO = "processor\t: 0\nCPU implementer\t: 0x61\nCPU part\t: 0x000\n"
+APPLE_VM_LSCPU = "Architecture:  aarch64\nVendor ID:     Apple\nModel name:    -\n"
 
 
 class LinuxCpuName(unittest.TestCase):
@@ -34,6 +37,12 @@ class LinuxCpuName(unittest.TestCase):
                            "0xd49": "Neoverse-N2", "0xd4f": "Neoverse-V2"}.items():
             self.assertEqual(linux_cpu_name(f"CPU part\t: {part}\n"), name)
 
+    def test_lscpu_dash_is_not_a_name(self):
+        self.assertEqual(linux_cpu_name(PI_CPUINFO, "", "Model name:    -\n"), "Cortex-A72")
+
+    def test_unknown_part_falls_back_to_implementer(self):
+        self.assertEqual(linux_cpu_name(APPLE_VM_CPUINFO, "", APPLE_VM_LSCPU), "Apple")
+
     def test_nothing_known_is_empty(self):
         self.assertEqual(linux_cpu_name("CPU part\t: 0xfff\n"), "")
 
@@ -45,6 +54,10 @@ class HostId(unittest.TestCase):
 
     def test_part_fallback_host_id(self):
         self.assertEqual(make_host_id("aarch64", linux_cpu_name(PI_CPUINFO), "Linux"), "aarch64-cortex-a72-linux")
+
+    def test_apple_vm_guest_is_not_unknown(self):
+        cpu = linux_cpu_name(APPLE_VM_CPUINFO, "", APPLE_VM_LSCPU)
+        self.assertEqual(make_host_id("aarch64", cpu, "Linux"), "aarch64-apple-linux")
 
     def test_empty_cpu_gets_placeholder(self):
         self.assertEqual(make_host_id("aarch64", "", "Linux"), "aarch64-unknown-cpu-linux")

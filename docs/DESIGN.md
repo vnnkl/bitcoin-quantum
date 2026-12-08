@@ -44,7 +44,9 @@ One JSONL record per (run, variant, scheme) in `results/<host_id>/verify.jsonl`:
 ```
 
 `host_id` on Linux takes the CPU name from `/proc/cpuinfo` `model name`, else `/proc/device-tree/model`, else
-`lscpu` `Model name`, else the `CPU part` ids of common Arm cores (Cortex-A53/A55/A72/A76, Neoverse-N1/V1/N2/V2).
+`lscpu` `Model name` (`-` counts as missing), else the `CPU part` ids of common Arm cores
+(Cortex-A53/A55/A72/A76, Neoverse-N1/V1/N2/V2), else the `CPU implementer` (Arm, Apple). `--host-id` overrides it
+for VM guests that hide the CPU model.
 `os_version` is `platform.mac_ver()` on macOS and `/etc/os-release` `PRETTY_NAME` on Linux.
 
 `order` is the variant's position within its run (0 first, 1 second). Odd runs go strict then native, even runs

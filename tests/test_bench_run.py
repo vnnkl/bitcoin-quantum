@@ -95,6 +95,22 @@ class RunThroughManifest(FakeBuild):
         with self.assertRaisesRegex(SystemExit, "manifest says"):
             self.run_main("--runs", "1")
 
+    def test_host_id_override_names_records_and_default_dir(self):
+        host = "aarch64-apple-m5-max-orbstack-linux"
+        env = {"BUILD_DIR": self.build}
+        with mock.patch.dict(os.environ, env), mock.patch.object(bench_verify, "ROOT", self.root), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(bench_verify.main(["bench_verify.py", "--runs", "1", "--host-id", host]), 0)
+        with open(os.path.join(self.root, "results", host, "verify.jsonl")) as f:
+            self.assertEqual({json.loads(line)["host_id"] for line in f}, {host})
+
+    def test_host_id_override_must_be_a_slug(self):
+        for bad in ("../escape", "Has-Upper", "a b", "", "-lead", "trail-"):
+            with self.subTest(bad=bad), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as cm:
+                bench_verify.parse_args(["bench_verify.py", "--host-id", bad])
+            self.assertEqual(cm.exception.code, 2)
+
     def test_ok_zero_gives_exit_1(self):
         self.install("strict", GOOD.replace("fair_weight 82 (ok=1)", "fair_weight 82 (ok=0)"))
         self.assertEqual(self.run_main("--runs", "1"), 1)

@@ -91,11 +91,15 @@ ARM_CPU_PARTS = {
 }
 
 
+# Used only when no part above matches, e.g. in a VM guest that reports part 0x000.
+ARM_IMPLEMENTERS = {"0x41": "Arm", "0x61": "Apple"}
+
+
 def _field(text, key):
-    """Value of the first `key : value` line (case-insensitive key), or None."""
+    """Value of the first `key : value` line (case-insensitive key), or None. lscpu's "-" means unknown."""
     for line in text.splitlines():
         name, sep, value = line.partition(":")
-        if sep and name.strip().lower() == key.lower() and value.strip():
+        if sep and name.strip().lower() == key.lower() and value.strip() not in ("", "-"):
             return value.strip()
     return None
 
@@ -111,12 +115,13 @@ def _arm_part_names(cpuinfo):
 
 
 def linux_cpu_name(cpuinfo="", device_tree_model="", lscpu=""):
-    """First usable of: cpuinfo 'model name', device-tree model, lscpu 'Model name', mapped 'CPU part'."""
+    """First usable of: cpuinfo 'model name', device-tree model, lscpu 'Model name', mapped 'CPU part',
+    mapped 'CPU implementer'."""
     return (_field(cpuinfo, "model name")
             or device_tree_model.replace("\0", "").strip()
             or _field(lscpu, "Model name")
             or _arm_part_names(cpuinfo)
-            or "")
+            or ARM_IMPLEMENTERS.get((_field(cpuinfo, "CPU implementer") or "").lower(), ""))
 
 
 def _read(path):
@@ -244,12 +249,21 @@ def _int_in(low, high, what):
     return parse
 
 
+def _host_id_arg(text):
+    """Argparse type: a lowercase slug, so it is safe as a results/ directory name."""
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", text):
+        raise argparse.ArgumentTypeError(f"--host-id must be lowercase letters, digits and inner dashes, got {text!r}")
+    return text
+
+
 def parse_args(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--runs", type=_int_in(1, sys.maxsize, "--runs"), default=5)
     ap.add_argument("--scale", type=_int_in(1, MAX_SCALE, "--scale"), default=2,
                     help=f"bench iteration scale (argument 1), 1..{MAX_SCALE}")
     ap.add_argument("--out", type=_out_path, help="output JSONL (default results/<host_id>/verify.jsonl)")
+    ap.add_argument("--host-id", type=_host_id_arg,
+                    help="override the detected host_id, e.g. in a VM guest that cannot see the CPU model")
     return ap.parse_args(argv[1:])
 
 
@@ -263,7 +277,7 @@ def main(argv):
         raise SystemExit(str(e))
     plat = platform_info(data, build_dir)
 
-    host = host_id()
+    host = args.host_id or host_id()
     out = args.out or os.path.join(ROOT, "results", host, "verify.jsonl")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     records = []

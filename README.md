@@ -80,7 +80,9 @@ python3 scripts/summarize.py results/<host_id>/verify.jsonl
 ```
 
 `<host_id>` is printed by `bench_verify.py` (`wrote results/<host_id>/verify.jsonl`); on a Pi it is built from the
-device-tree model, else `lscpu`, else the Arm core id. Let the board cool down and run on a quiet system first;
+device-tree model, else `lscpu`, else the Arm core id, else the CPU vendor. A VM guest often cannot see the CPU
+model (on Apple silicon it reads only `Apple`); name it with `--host-id`, e.g. `aarch64-apple-m5-max-orbstack-linux`.
+Let the board cool down and run on a quiet system first;
 report the load average and any throttling with the result. The first build takes a few minutes.
 
 `VENDOR_DIR` (default `./vendor`) and `BUILD_DIR` (default `./build`) override
@@ -91,7 +93,7 @@ the same inputs and its hash still matches, so rerunning with nothing changed is
 `bench_verify.py` checks the bench binary hashes against the manifest before running and stamps every record's
 `platform` block from it. `python3 -m unittest` runs the controls.
 
-`bench_verify.py` takes `--runs N` (N >= 1), `--scale S` (1..107374) and `--out PATH`. Variants alternate per run
+`bench_verify.py` takes `--runs N` (N >= 1), `--scale S` (1..107374), `--out PATH` and `--host-id ID`. Variants alternate per run
 (odd runs strict then native, even runs native then strict); each record's `order` (0 or 1) is its position in the run.
 
 ## Variants
