@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# Idempotent: clone pinned P-521 implementations, build them, build libsecp256k1 the way Bitcoin Core
+# does, link one tools/p521 bench binary per implementation, and write $P521_DIR/manifest.json.
+#
+#   openssl          OpenSSL, default ./Configure (generic Montgomery code for P-521)
+#   openssl-nistp    OpenSSL with enable-ec_nistp_64_gcc_128 (64-bit P-521 field code)
+#   awslc            AWS-LC (s2n-bignum P-521 assembly on arm64 and x86_64)
+#   boringssl        BoringSSL
+#
+# Env: P521_DIR (default ./build/p521; sources in $P521_DIR/src), VENDOR_DIR (holds bitcoin/ at Core
+# v32.1; default ./vendor, else the main checkout's vendor/ when this is a git worktree, read-only),
+# JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl").
+# An artifact is reused only if the manifest records the same inputs and its hash still matches.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+P521_DIR="${P521_DIR:-$ROOT/build/p521}"
+SRC_DIR="$P521_DIR/src"
+MANIFEST="$P521_DIR/manifest.json"
+MANIFEST_PY="$ROOT/scripts/manifest.py"
+BENCH_SRC="$ROOT/tools/p521/p521_bench.c"
+JOBS="${JOBS:-8}"
+P521_IMPLS="${P521_IMPLS:-openssl openssl-nistp awslc boringssl}"
+
+OPENSSL_URL=https://github.com/openssl/openssl.git
+OPENSSL_COMMIT=c8bd5a57108599ac650bbae77fcabe3109dab2e8   # tag openssl-3.6.5
+AWSLC_URL=https://github.com/aws/aws-lc.git
+AWSLC_COMMIT=44766fa7daa88e5afc7fc6de3311c48eeeb02f39     # tag v1.73.0
+BORINGSSL_URL=https://github.com/google/boringssl.git
+BORINGSSL_COMMIT=9c0e2c3d9b4a4ba34906f49a611514e32a2a422b # main, 2026-12-08
+BITCOIN_COMMIT=f0de87f040621468b956f01f526a43a010310501   # v32.1, libsecp256k1 subtree
+
+log() { printf '[build_p521] %s\n' "$*"; }
+die() { printf '[build_p521] ERROR: %s\n' "$*" >&2; exit 1; }
+manifest() { python3 "$MANIFEST_PY" "$@"; }
+
+require_clean() { # dir
+  local dirty
+  dirty="$(git -C "$1" status --porcelain)" || die "cannot read git status of $1"
+  [ -z "$dirty" ] || die "$1 has local changes, refusing to build from it:
+$dirty"
+}
+
+# Clone into a staging dir and rename into place only after the commit is verified.
+fetch_pinned() { # name url commit
+  local dir="$SRC_DIR/$1" stage="$SRC_DIR/.staging-$1"
+  if [ -e "$dir" ]; then
+    local head
+    head="$(git -C "$dir" rev-parse HEAD)" || die "$dir exists but is not a usable git checkout; remove it and rerun"
+    [ "$head" = "$3" ] || die "$dir is at $head, expected $3"
+    log "$1 present at $3"
+  else
+    log "cloning $1 at $3"
+    mkdir -p "$SRC_DIR"
+    rm -rf "$stage"
+    mkdir "$stage"
+    git -C "$stage" init -q
+    git -C "$stage" remote add origin "$2"
+    git -C "$stage" fetch -q --depth 1 origin "$3" || die "fetch of $1 $3 failed"
+    git -C "$stage" checkout -q FETCH_HEAD
+    [ "$(git -C "$stage" rev-parse HEAD)" = "$3" ] || die "$1 checkout mismatch"
+    mv "$stage" "$dir"
+  fi
+  require_clean "$dir"
+  manifest source "$MANIFEST" "$1" "$2" "$3"
+}
+
+# The pinned Core tree: VENDOR_DIR if set, else ./vendor, else the main checkout's vendor/ (worktrees).
+# Only read: libsecp256k1 is configured out of tree.
+find_bitcoin() {
+  local cand main
+  if [ -n "${VENDOR_DIR:-}" ]; then
+    cand="$VENDOR_DIR/bitcoin"
+  elif [ -d "$ROOT/vendor/bitcoin" ]; then
+    cand="$ROOT/vendor/bitcoin"
+  else
+    main="$(git -C "$ROOT" worktree list --porcelain | sed -n '1s/^worktree //p')"
+    cand="$main/vendor/bitcoin"
+  fi
+  [ -d "$cand/src/secp256k1" ] || die "no Core tree at $cand; run scripts/build_deps.sh or set VENDOR_DIR"
+  [ "$(git -C "$cand" rev-parse HEAD)" = "$BITCOIN_COMMIT" ] || die "$cand is not at $BITCOIN_COMMIT"
+  require_clean "$cand"
+  printf '%s' "$cand"
+}
+
+COMPILER=""
+CMAKE_VERSION=""
+
+# Same option set as scripts/build_deps.sh build_secp (mirrors Core's cmake/secp256k1.cmake).
+SECP_FLAGS=(-GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+  -DCMAKE_C_VISIBILITY_PRESET=hidden -DSECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES=OFF
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_LIBDIR=lib
+  -DSECP256K1_ENABLE_MODULE_ECDH=OFF -DSECP256K1_ENABLE_MODULE_RECOVERY=ON
+  -DSECP256K1_ENABLE_MODULE_MUSIG=ON -DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON
+  -DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON
+  -DSECP256K1_BUILD_TESTS=OFF -DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF -DSECP256K1_BUILD_CTIME_TESTS=OFF
+  -DSECP256K1_BUILD_BENCHMARK=OFF -DSECP256K1_BUILD_EXAMPLES=OFF)
+
+build_secp() { # bitcoin_dir
+  local src="$1/src/secp256k1" bld="$P521_DIR/secp-build" inst="$P521_DIR/secp"
+  local art="secp/lib/libsecp256k1.a" f
+  local inputs=("commit=$BITCOIN_COMMIT" "compiler=$COMPILER" "cmake=$CMAKE_VERSION")
+  for f in "${SECP_FLAGS[@]}"; do inputs+=("flag=$f"); done
+  if ! manifest fresh "$MANIFEST" secp "$art" "${inputs[@]}"; then
+    log "building secp256k1"
+    rm -rf "$bld" "$inst"
+    cmake -S "$src" -B "$bld" "${SECP_FLAGS[@]}" -DCMAKE_INSTALL_PREFIX="$inst" >"$P521_DIR/secp-cmake.log" 2>&1 \
+      || die "secp256k1 configure failed, see $P521_DIR/secp-cmake.log"
+    cmake --build "$bld" -j "$JOBS" >"$P521_DIR/secp-build.log" 2>&1 \
+      || die "secp256k1 build failed, see $P521_DIR/secp-build.log"
+    cmake --install "$bld" >>"$P521_DIR/secp-build.log" 2>&1 || die "secp256k1 install failed"
+  fi
+  manifest source "$MANIFEST" bitcoin https://github.com/bitcoin/bitcoin.git "$BITCOIN_COMMIT"
+  manifest secp-flags "$MANIFEST" "$bld/CMakeCache.txt"
+  manifest record "$MANIFEST" secp "$art" "${inputs[@]}"
+}
+
+# Default config apart from linking statically and skipping tests, docs and the CLI; none of those
+# touch the EC code. The nistp variant adds only enable-ec_nistp_64_gcc_128.
+OPENSSL_COMMON=(no-shared no-tests no-docs no-apps)
+
+build_openssl() { # variant extra-config...
+  local variant="$1"; shift
+  local bld="$P521_DIR/$variant-build" art="$variant/lib/libcrypto.a" f
+  local config=("${OPENSSL_COMMON[@]}" "$@")
+  local inputs=("commit=$OPENSSL_COMMIT" "compiler=$COMPILER")
+  for f in "${config[@]}"; do inputs+=("config=$f"); done
+  if ! manifest fresh "$MANIFEST" "lib-$variant" "$art" "${inputs[@]}"; then
+    log "building $variant"
+    rm -rf "$bld" "$P521_DIR/$variant"
+    mkdir -p "$bld" "$P521_DIR/$variant/lib"
+    (cd "$bld" && perl "$SRC_DIR/openssl/Configure" "${config[@]}" --prefix="$P521_DIR/$variant") \
+      >"$P521_DIR/$variant-configure.log" 2>&1 || die "$variant configure failed, see $P521_DIR/$variant-configure.log"
+    make -C "$bld" -j "$JOBS" build_libs >"$P521_DIR/$variant-build.log" 2>&1 \
+      || die "$variant build failed, see $P521_DIR/$variant-build.log"
+    cp "$bld/libcrypto.a" "$P521_DIR/$variant/lib/libcrypto.a"
+    rm -rf "$P521_DIR/$variant/include"
+    mkdir -p "$P521_DIR/$variant/include"
+    # Generated headers (configuration.h, opensslv.h) live in the build tree, the rest in the source.
+    cp -R "$SRC_DIR/openssl/include/openssl" "$P521_DIR/$variant/include/"
+    cp "$bld"/include/openssl/*.h "$P521_DIR/$variant/include/openssl/"
+  fi
+  manifest record "$MANIFEST" "lib-$variant" "$art" "${inputs[@]}"
+}
+
+build_cmake_crypto() { # variant src flags...
+  local variant="$1" src="$2"; shift 2
+  local bld="$P521_DIR/$variant-build" art="$variant/lib/libcrypto.a" f
+  local flags=(-GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF "$@")
+  local commit
+  commit="$(git -C "$src" rev-parse HEAD)"
+  local inputs=("commit=$commit" "compiler=$COMPILER" "cmake=$CMAKE_VERSION")
+  for f in "${flags[@]}"; do inputs+=("flag=$f"); done
+  if ! manifest fresh "$MANIFEST" "lib-$variant" "$art" "${inputs[@]}"; then
+    log "building $variant"
+    rm -rf "$bld" "$P521_DIR/$variant"
+    cmake -S "$src" -B "$bld" "${flags[@]}" >"$P521_DIR/$variant-cmake.log" 2>&1 \
+      || die "$variant configure failed, see $P521_DIR/$variant-cmake.log"
+    cmake --build "$bld" -j "$JOBS" --target crypto >"$P521_DIR/$variant-build.log" 2>&1 \
+      || die "$variant build failed, see $P521_DIR/$variant-build.log"
+    mkdir -p "$P521_DIR/$variant/lib"
+    local lib
+    lib="$(find "$bld" -name libcrypto.a | head -1)"
+    [ -n "$lib" ] || die "$variant: no libcrypto.a under $bld"
+    cp "$lib" "$P521_DIR/$variant/lib/libcrypto.a"
+    cp -R "$src/include" "$P521_DIR/$variant/include"
+  fi
+  manifest record "$MANIFEST" "lib-$variant" "$art" "${inputs[@]}"
+}
+
+BENCH_CFLAGS="-O2 -std=c11"
+
+build_bench() { # variant
+  local variant="$1" inst="$P521_DIR/$1" art="bin/p521_bench_$1"
+  local out="$P521_DIR/$art"
+  local inputs=("bench_c=$(manifest sha256 "$BENCH_SRC")" "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "libcrypto_a=$(manifest sha256 "$inst/lib/libcrypto.a")"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"; then
+    log "building bench ($variant)"
+    mkdir -p "$P521_DIR/bin"
+    rm -f "$out" "$out.o"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -DP521_IMPL="\"$variant\"" -I "$inst/include" -I "$P521_DIR/secp/include" \
+      -c "$BENCH_SRC" -o "$out.o" || die "bench ($variant) compile failed"
+    # BoringSSL's libcrypto is C++, so link with the C++ driver for every variant.
+    c++ "$out.o" "$inst/lib/libcrypto.a" "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" \
+      || die "bench ($variant) link failed"
+    rm -f "$out.o"
+  fi
+  manifest record "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"
+}
+
+build_impl() { # variant
+  case "$1" in
+    openssl)
+      fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
+      build_openssl openssl ;;
+    openssl-nistp)
+      fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
+      build_openssl openssl-nistp enable-ec_nistp_64_gcc_128 ;;
+    awslc)
+      fetch_pinned aws-lc "$AWSLC_URL" "$AWSLC_COMMIT"
+      build_cmake_crypto awslc "$SRC_DIR/aws-lc" -DBUILD_TESTING=OFF -DBUILD_TOOL=OFF -DDISABLE_GO=ON ;;
+    boringssl)
+      fetch_pinned boringssl "$BORINGSSL_URL" "$BORINGSSL_COMMIT"
+      build_cmake_crypto boringssl "$SRC_DIR/boringssl" -DBUILD_TESTING=OFF ;;
+    *) die "unknown implementation $1" ;;
+  esac
+  build_bench "$1"
+}
+
+main() {
+  mkdir -p "$P521_DIR"
+  command -v perl >/dev/null || die "perl is required (OpenSSL's Configure)"
+  COMPILER="$(cc --version 2>&1 | sed -n 1p)"
+  CMAKE_VERSION="$(cmake --version 2>&1 | sed -n 1p)"
+  [ -n "$COMPILER" ] || die "cannot read cc --version"
+  manifest set "$MANIFEST" compiler "$COMPILER"
+  build_secp "$(find_bitcoin)"
+  local impl
+  for impl in $P521_IMPLS; do build_impl "$impl"; done
+  log "done; manifest at $MANIFEST"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main; fi
