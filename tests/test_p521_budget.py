@@ -58,6 +58,10 @@ class Budgets(unittest.TestCase):
         s = b.hybrid_spend(b.SHRINCS_STATELESS, 1, SHRINCS_UNITS)
         self.assertEqual((s.witness_bytes, s.budget, s.other_cost, s.max_p521_cost), (6072, 6122, 1100, 5022))
 
+    def test_hybrid_stateful_at_255_compressions(self):
+        s = b.hybrid_spend(b.SHRINCS_STATEFUL_548, 1, SHRINCS_UNITS)
+        self.assertEqual((s.budget, s.other_cost, s.max_p521_cost), (893, 101, 792))
+
     def test_fits_is_inclusive(self):
         s = b.single_spend(0)
         self.assertTrue(s.fits(258))

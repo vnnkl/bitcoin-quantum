@@ -97,7 +97,7 @@ def best(rows, label):
 
 def spends(units):
     out = [budget.single_spend(d) for d in (0, 1)]
-    for shrincs in (budget.SHRINCS_STATEFUL_MIN, budget.SHRINCS_STATELESS):
+    for shrincs in (budget.SHRINCS_STATEFUL_548, budget.SHRINCS_STATEFUL_MIN, budget.SHRINCS_STATELESS):
         out += [budget.hybrid_spend(shrincs, d, units) for d in (0, 1)]
     return out
 

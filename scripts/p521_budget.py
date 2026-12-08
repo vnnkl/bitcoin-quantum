@@ -34,8 +34,13 @@ class Shrincs:
     max_compressions: int      # worst-case SHA256 compressions to verify
 
 
-SHRINCS_STATEFUL_MIN = Shrincs("stateful", 548, 509)
-SHRINCS_STATELESS = Shrincs("stateless", 5777, 2792)
+# The task's pairing: the smallest stateful signature with the largest stateful verify count. Pessimistic:
+# SHRINCS.md gives 509 compressions for a maximum-depth (larger) signature.
+SHRINCS_STATEFUL_MIN = Shrincs("stateful (548 B, 509 compr.)", 548, 509)
+# SHRINCS.md: max 0.465 compressions per byte and min 255 compressions; 255 / 548 = 0.465, so the
+# 548-byte signature is the 255-compression one (inferred).
+SHRINCS_STATEFUL_548 = Shrincs("stateful (548 B, 255 compr.)", 548, 255)
+SHRINCS_STATELESS = Shrincs("stateless (5777 B, 2792 compr.)", 5777, 2792)
 
 
 def compact_size_len(n):
@@ -129,7 +134,7 @@ def hybrid_spend(shrincs, depth, units_per_compression, sizes=Sizes()):
     items = (sizes.p521_sig + sizes.hashtype, shrincs.sig + sizes.hashtype, hybrid_leaf_script_len(sizes),
              control_block_len(depth, sizes))
     cost = cost_from_compressions(shrincs.max_compressions, units_per_compression)
-    return Spend(f"hybrid {shrincs.name} SHRINCS + P-521, depth {depth}", depth, items, cost)
+    return Spend(f"hybrid SHRINCS {shrincs.name} + P-521, depth {depth}", depth, items, cost)
 
 
 def worst_case_multiplier(fair_cost, charged_cost):
