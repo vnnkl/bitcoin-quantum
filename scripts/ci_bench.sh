@@ -86,6 +86,8 @@ main() {
     sed -i.bak -e "s#$ROOT/#./#g" -e "s#$HOME/#~/#g" "$OUT"/slh_ground_kit/run*/{env,summary}.txt
     rm -f "$OUT"/slh_ground_kit/run*/*.bak
   fi
+  # Tell later workflow steps which directory this run wrote; results/ may hold other runners' too.
+  if [ -n "${GITHUB_ENV:-}" ]; then echo "RESULTS=$OUT" >>"$GITHUB_ENV"; fi
   log "done: $OUT"
 }
 
