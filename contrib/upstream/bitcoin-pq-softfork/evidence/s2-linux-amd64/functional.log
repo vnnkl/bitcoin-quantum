@@ -1,0 +1,32 @@
+Temporary test directory at /tmp/test_runner_₿_🏃_20261208_092846
+1/10 - feature_segwit.py --v2transport passed, Duration: 9 s
+2/10 - feature_p2mr_pq.py passed, Duration: 11 s
+3/10 - feature_segwit.py --v1transport passed, Duration: 11 s
+4/10 - rpc_blockchain.py --v1transport passed, Duration: 15 s
+5/10 - rpc_blockchain.py --v2transport passed, Duration: 16 s
+6/10 - mempool_accept.py passed, Duration: 7 s
+7/10 - feature_versionbits_warning.py passed, Duration: 3 s
+8/10 - mining_basic.py passed, Duration: 39 s
+9/10 - feature_block.py passed, Duration: 112 s
+10/10 - feature_taproot.py passed, Duration: 307 s
+Remaining jobs: [feature_block.py, feature_taproot.py, feature_versionbits_warning.py, mining_basic.py]
+Remaining jobs: [feature_block.py, feature_taproot.py, mining_basic.py]
+Remaining jobs: [feature_block.py, feature_taproot.py]
+Remaining jobs: [feature_taproot.py]
+
+TEST                            | STATUS    | DURATION
+
+feature_block.py                | ✓ Passed  | 112 s
+feature_p2mr_pq.py              | ✓ Passed  | 11 s
+feature_segwit.py --v1transport | ✓ Passed  | 11 s
+feature_segwit.py --v2transport | ✓ Passed  | 9 s
+feature_taproot.py              | ✓ Passed  | 307 s
+feature_versionbits_warning.py  | ✓ Passed  | 3 s
+mempool_accept.py               | ✓ Passed  | 7 s
+mining_basic.py                 | ✓ Passed  | 39 s
+rpc_blockchain.py --v1transport | ✓ Passed  | 15 s
+rpc_blockchain.py --v2transport | ✓ Passed  | 16 s
+
+ALL                             | ✓ Passed  | 530 s (accumulated) 
+Runtime: 307 s
+

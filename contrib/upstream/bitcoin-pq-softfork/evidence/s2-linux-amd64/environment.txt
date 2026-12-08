@@ -1,0 +1,10 @@
+image debian:trixie (linux/amd64)
+jobs 8
+prototype_base 486de726b3e60d3f075b860e0c6fe84af09d02df
+series:
+  584b49b Add tools/tx_weights.py: 1-input and 2-input spend weights
+patches_sha256:
+  c40ef1af1dd7d7a1dcb8d4a3823e7730f83b688bcbe1aaf1430770fe222f0063 0002-Add-tools-tx_weights.py-1-input-and-2-input-spend-we.patch
+Linux 7.2.12-orbstack-00394-gbecdd6130068 x86_64
+Debian GNU/Linux 13 (trixie)
+g++ (Debian 14.2.0-19) 14.2.0

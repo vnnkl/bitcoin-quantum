@@ -8,7 +8,7 @@ They come from `git format-patch` and apply with `git am`.
 | patch | what it does | diffstat |
 |---|---|---|
 | [`0001`](0001-R19-build-and-test-on-arm64-and-macOS.patch) R19 | arm64 and macOS build: aarch64 liboqs flags, Homebrew instead of apt on macOS, `liboqs.dylib` lookup, a guard message that names the arm64 flags | 5 files, +117 −15 |
-| [`0002`](0002-Add-tools-tx_weights.py-1-input-and-2-input-spend-we.patch) | `tools/tx_weights.py`: 1-in and 2-in weights per scheme, with serialized transactions, prevouts and commits, plus its recorded output | 4 files, +363 −1 |
+| [`0002`](0002-Add-tools-tx_weights.py-1-input-and-2-input-spend-we.patch) | `tools/tx_weights.py`: 1-in and 2-in weights per scheme, with serialized transactions, prevouts and commits, plus its recorded output | 4 files, +362 −1 |
 | [`0003`](0003-R3-raise-the-SLH-DSA-SHA2-128s-validation-weight-fro.patch) R3 | SLH-DSA-SHA2-128s validation weight 1100 → 1700 | 3 files, +61 −7 |
 
 ## What each patch changes
@@ -38,7 +38,9 @@ imports Core's test framework the same way they do. It lives in `tools/` and not
 `feature_p2mr_pq.py` for two reasons: it needs no change to the Core series, so the author can take
 it without 0001, and his recorded outputs already live in `test-vectors/`. Each spend must pass
 `testmempoolaccept` and be mined. The tool writes `test-vectors/tx_weights.json` and
-`tx_weights_output.txt`, and the patch includes both, from a run on macOS arm64:
+`tx_weights_output.txt`, and the patch includes both. They were recorded from 486de72 plus 0002
+alone, on the author's platform (Debian 13 x86_64, GCC 14, emulated under Rosetta, see
+[`evidence/s2-linux-amd64`](evidence/s2-linux-amd64/)), so the recorded patch list is his 0001–0005:
 
 | spend | 1-in WU | 2-in WU | each extra input |
 |---|---|---|---|
@@ -47,8 +49,8 @@ it without 0001, and his recorded outputs already live in `test-vectors/`. Each 
 | SLH-DSA-SHA2-128s | 8307 | 16400 | 8093 |
 | Falcon-512 | 1986 | 3758 | 1772 |
 
-The recorded `prototype_commit` is a local commit (`486de72` plus 0001 and 0002), so the recorded
-patch list includes 0006. The verification runs below reran the tool, and every weight came out the
+The recorded `prototype_commit` is the 0002 commit as applied in that run, before the outputs were
+added to it. The macOS runs below reran the tool with 0001 applied too, and every weight came out the
 same. Txids differ between runs because PQ signatures are randomised.
 
 **0003 (R3).** `patches/0007` sets `WEIGHT_SLHDSA_SHA2_128S = 1700` in `pqsig.h`, and the patch
@@ -79,7 +81,7 @@ repository is public.
 
 From his repository root at `486de72`: `git am 0001-*.patch 0002-*.patch 0003-*.patch`. Each
 patch also applies alone, and in any order. All eight combinations were checked with `git am`
-([`evidence/independence.txt`](evidence/independence.txt)). His Core series also applies as
+([`evidence/independence.txt`](evidence/independence.txt), made by `check_independence.sh`). His Core series also applies as
 0001–0005 plus 0006, plus 0007, or plus both. So he can take 0001 and 0002 without 0003.
 
 Left for the author: his README layout line, `build.sh` comment and `PROGRESS.md` still say
@@ -130,13 +132,20 @@ original and the patched script as Linux x86_64, Linux aarch64 and macOS arm64:
 - Linux aarch64: only the consensus liboqs cmake line differs, gaining the six flags;
 - macOS arm64: `sudo apt-get install …` becomes `brew list --versions …`, plus the six flags.
 
-**Linux arm64, GCC 14.** `verify_linux_arm64.sh` runs the same steps in a `debian:trixie`
+**Linux arm64, GCC 14.** `verify_linux.sh` runs the same steps in a `debian:trixie`
 linux/arm64 container under OrbStack: the author's OS and compiler (GCC 14.2), on arm64. The
 container was capped at 8 CPUs. For 0001 alone ([`evidence/linux-arm64/`](evidence/linux-arm64/)),
 his `build.sh` installed the deps itself through `sudo apt-get`, then built, and everything passed:
 unit, 10/10 functional and 13 BIP-360 vectors. Its `oqsconfig_cpu_defines.txt` is empty too. The
 only container prep was `apt-get update` and installing `sudo git ca-certificates python3`, which a
 fresh image lacks. The unpatched build was not repeated on Linux.
+
+**Linux x86_64, GCC 14: 0002 alone.** `PLATFORM=linux/amd64 verify_linux.sh` runs the same steps on
+the author's architecture, emulated by Rosetta under OrbStack. Emulation slows the run but changes
+no recorded value, since nothing here records a timing. With 0002 alone
+([`evidence/s2-linux-amd64/`](evidence/s2-linux-amd64/)) his unmodified `build.sh` built, and
+everything passed: unit, 10/10 functional, 13 BIP-360 vectors and `tools/tx_weights.py`. That run
+produced the `tx_weights.json` and `tx_weights_output.txt` recorded in 0002.
 
 Logs have paths rewritten: `<run>` is the scratch clone, `./` is this repository and `~` is the home
 directory.
