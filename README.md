@@ -97,6 +97,12 @@ model (on Apple silicon it reads only `Apple`); name it with `--host-id`, e.g. `
 Let the board cool down and run on a quiet system first;
 report the load average and any throttling with the result. The first build takes a few minutes.
 
+**x86_64 on GitHub Actions.** `.github/workflows/x86-bench.yml` is started by hand (`gh workflow run
+x86-bench.yml`). On a hosted `ubuntu-24.04` runner it runs the unit tests, then `scripts/ci_bench.sh`: the
+builds, then two sets of the PQ verify bench, the SLH-DSA ground-signature kit and the P-521 bench. Results go
+to the run summary and to a `results` artifact, with the runner's CPU and image in `runner.txt`. Hosted runners
+are shared VMs, so treat their numbers as one more platform, not a quiet one.
+
 `VENDOR_DIR` (default `./vendor`) and `BUILD_DIR` (default `./build`) override
 locations. `build_deps.sh` refuses to build from a source checkout with local changes and writes
 `$BUILD_DIR/manifest.json`: source commits, full cmake flags per variant, the compiler version line and the
