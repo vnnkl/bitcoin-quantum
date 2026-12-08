@@ -45,7 +45,9 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   default `Configure` build or BoringSSL). A single-key P-521 leaf gets a budget of 258-290 against a fair cost of 535-802, so
   it does not fit. Charging the cost that fits would allow about 1.8-2.8x Taproot's worst-case validation
   time (inferred). Hybrid SHRINCS + P-521 leaves fit
-  ([`FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md)).
+  ([`FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md)). On the same scale, isogeny
+  signatures (SQIsign, ECLIPSE) at their reported 4-10 ms verify would cost 4000-10000 against budgets
+  of 315-381 (inferred from reported timings, not measured).
 
 Not yet measured: slower ARM cores (Raspberry Pi), bare-metal x86, Intel.
 

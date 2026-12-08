@@ -89,5 +89,35 @@ class Costs(unittest.TestCase):
             b.worst_case_multiplier(100, 0)
 
 
+class SingleKeyOtherSchemes(unittest.TestCase):
+    def test_generic_single_key_matches_p521(self):
+        for d in (0, 1):
+            s = b.single_key_spend("P-521", 132, 67, d)
+            self.assertEqual((s.witness_bytes, s.budget), (b.single_spend(d).witness_bytes, b.single_spend(d).budget))
+
+    def test_sqisign_standard_depth_1(self):
+        # items: 200+1 sig, push(84 > 75 -> 2) + flag||83 + OP_CHECKSIG = 87, control block 33
+        s = b.single_key_spend("SQIsign", 200, 83, 1)
+        self.assertEqual(s.witness_bytes, 1 + (1 + 201) + (1 + 87) + (1 + 33))
+        self.assertEqual(s.budget, 375)
+
+    def test_reported_cost_scales_by_schnorr_time(self):
+        self.assertEqual(b.cost_from_reported_ms(4.0, 0.05), 4000)
+        self.assertEqual(b.cost_from_reported_ms(0.05, 0.05), 50)
+
+    def test_isogeny_rows(self):
+        rows = {r["name"]: r for r in b.isogeny_rows(depth=1)}
+        sq = rows["SQIsign (standard)"]
+        self.assertEqual((sq["budget"], sq["cost"], sq["padding"]), (375, 4000, 3625))
+        self.assertAlmostEqual(sq["multiplier"], 4000 / 375)
+        self.assertTrue(all(not r["fits"] for r in rows.values()))
+        self.assertEqual(set(rows), {"SQIsign (standard)", "SQIsign (dimension 4)", "ECLIPSE"})
+
+    def test_markdown_table_has_one_row_per_scheme_and_depth(self):
+        md = b.isogeny_table()
+        self.assertEqual(sum(1 for line in md.splitlines() if line.startswith("| SQIsign (standard) |")), 2)
+        self.assertIn("ECLIPSE", md)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -124,9 +124,15 @@ class Spend:
         return p521_cost <= self.max_p521_cost
 
 
+def single_key_spend(name, sig_len, pubkey_len, depth, sizes=Sizes()):
+    """`<flag||pubkey> OP_CHECKSIG` leaf of any CHECKSIGMUX scheme: signature + hash_type, script, control block."""
+    script = key_push(sizes.scheme_flag + pubkey_len) + OP_CHECKSIG_LEN
+    items = (sig_len + sizes.hashtype, script, control_block_len(depth, sizes))
+    return Spend(f"{name} leaf, depth {depth}", depth, items, 0)
+
+
 def single_spend(depth, sizes=Sizes()):
-    items = (sizes.p521_sig + sizes.hashtype, single_leaf_script_len(sizes), control_block_len(depth, sizes))
-    return Spend(f"P-521 ECC leaf, depth {depth}", depth, items, 0)
+    return single_key_spend("P-521 ECC", sizes.p521_sig, sizes.p521_pubkey, depth, sizes)
 
 
 def hybrid_spend(shrincs, depth, units_per_compression, sizes=Sizes()):
@@ -151,3 +157,53 @@ def padding_to_fit(spend, p521_cost):
     """Extra witness bytes a spend needs before a P-521 check of this cost fits (0 if it fits).
     Each witness byte adds one budget unit (ignoring CompactSize growth)."""
     return max(0, p521_cost - spend.max_p521_cost)
+
+
+def cost_from_reported_ms(verify_ms, schnorr_ms):
+    """Fair cost from someone else's timings: 50 x verify / Schnorr verify on their machine, rounded up."""
+    if verify_ms <= 0 or schnorr_ms <= 0:
+        raise ValueError("timings must be positive")
+    return math.ceil(TAPROOT_CHECK_COST * verify_ms / schnorr_ms - 1e-9)
+
+
+@dataclass(frozen=True)
+class Reported:
+    name: str
+    pubkey: int        # bytes, without the scheme flag
+    sig: int           # bytes, without hash_type
+    verify_ms: float   # one core, as reported
+
+
+# Reported by Dustin Ray, bitcoindev 2026-12-08, "Another look at isogeny cryptography" (not measured
+# here; his hardware is not stated). He gives Schnorr verification as "about 0.05 ms".
+ISOGENY_SCHNORR_MS = 0.05
+ISOGENY_REPORTED = (
+    Reported("SQIsign (standard)", 83, 200, 4.0),
+    Reported("SQIsign (dimension 4)", 84, 139, 10.0),
+    Reported("ECLIPSE", 83, 206, 8.0),
+)
+
+
+def isogeny_rows(depth, schemes=ISOGENY_REPORTED, schnorr_ms=ISOGENY_SCHNORR_MS, sizes=Sizes()):
+    rows = []
+    for s in schemes:
+        spend = single_key_spend(s.name, s.sig, s.pubkey, depth, sizes)
+        cost = cost_from_reported_ms(s.verify_ms, schnorr_ms)
+        rows.append({"name": s.name, "depth": depth, "witness": spend.witness_bytes, "budget": spend.budget,
+                     "cost": cost, "fits": spend.fits(cost), "padding": padding_to_fit(spend, cost),
+                     "multiplier": worst_case_multiplier(cost, spend.budget)})
+    return rows
+
+
+def isogeny_table(depths=(0, 1)):
+    lines = ["| scheme | depth | witness B | budget | fair cost (reported) | short by | f / budget |",
+             "|---|---|---|---|---|---|---|"]
+    for d in depths:
+        for r in isogeny_rows(d):
+            lines.append(f"| {r['name']} | {d} | {r['witness']} | {r['budget']} | {r['cost']} "
+                         f"| {r['padding']} B | {r['multiplier']:.1f}x |")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    print(isogeny_table(), end="")
