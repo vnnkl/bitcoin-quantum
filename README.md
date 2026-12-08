@@ -43,7 +43,7 @@ Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
 | `tools/slh/` | SLH-DSA compression counter, grinder, timer, and a Core bench patch |
 | `tools/fuzz/` | extra fuzz target patch, standalone liboqs fuzzer, UBSan suppression |
 | `tests/` | unit tests for the scripts (`python3 -m unittest discover -s tests`) and a Core functional test for transaction weights |
-| `contrib/` | material for other people to run: the ground-signature timing kit |
+| `contrib/` | material for other people: the ground-signature timing kit, and tested patches for the prototype in `contrib/upstream/` |
 | `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |
 | `docs/` | design, findings, and the two AI reviews in `docs/reviews/` |
 | `contrib/upstream/` | patches prepared for the prototype (not sent), with the logs that verify them |
