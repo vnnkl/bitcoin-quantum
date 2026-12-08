@@ -203,8 +203,14 @@ not consider a signer choosing that message through R, or validation weights.
 - Inferred: an invalid signature can be ground toward the maximum cheaply, but
   it fails the spend, so it gets one check per failing transaction or block.
 
-So 1100 fails the prototype's own metric for an attacker who chooses the
-signature, while the block-level worst case still holds on this machine, by a
+Inferred, not measured: the ground signature costs 1.19x a random one. That
+ratio follows from the compression counts, so it should carry over to any
+machine where verify time is linear in compressions. Applied to the author's x86 range for
+random signatures (755-890), it gives about 900-1060, under 1100. The weight
+may therefore be too low on arm64 and only just enough on his Xeon.
+
+So on this machine 1100 fails the prototype's own metric for a signer who
+chooses the signature, while the block-level worst case still holds, by a
 margin of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum
 (fair weight 1693.6) with no assumption about grinding. It costs honest spends
 nothing, because a signature adds its own 7,856 witness bytes to the budget and
