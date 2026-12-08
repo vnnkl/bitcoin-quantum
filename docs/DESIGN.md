@@ -106,3 +106,6 @@ This document covers the standalone verify bench. Later units built on it:
 - 1-in/2-in transaction weights: `tests/functional/pq_tx_weights.py`.
 - SLH-DSA signature grinding, standalone and in Core:
   `results/<host_id>/slh_grinding.md` describes the method and tools.
+- P-521 vs BIP-340 verify cost and the CHECKSIGMUX sigops budget: `scripts/build_p521.sh` (own
+  manifest in `build/p521/`), `tools/p521/p521_bench.c`, `scripts/bench_p521.py`, `scripts/p521_report.py`,
+  `scripts/p521_budget.py`. Written up in `docs/FINDINGS-2026-12-08-p521.md`.

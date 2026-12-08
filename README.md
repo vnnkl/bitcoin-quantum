@@ -37,6 +37,12 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   the pinned 0.16.0), and two prototype flags that
   break an assumption in one of Core's fuzz harnesses
   ([`fuzz.md`](results/arm64-apple-m5-max-darwin/fuzz.md)).
+- P-521 for the working group's CHECKSIGMUX design (2026-12-08, macOS and Linux on the same chip): a P-521
+  verify plus key parse costs 12-16 BIP-340 checks with the fastest library measured (40-70 with default
+  OpenSSL or BoringSSL). A single-key P-521 leaf gets a budget of 258-290 against a fair cost of 586-802, so
+  it does not fit. Charging the cost that fits would allow about 2.0-2.8x Taproot's worst-case validation
+  time (inferred). Hybrid SHRINCS + P-521 leaves fit
+  ([`FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md)).
 
 Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
 
@@ -47,6 +53,7 @@ Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
 | `scripts/` | build, bench, summary, Core test, SLH-DSA grinding, fuzzing and report tools |
 | `tools/slh/` | SLH-DSA compression counter, grinder, timer, and a Core bench patch |
 | `tools/fuzz/` | extra fuzz target patch, standalone liboqs fuzzer, UBSan suppression |
+| `tools/p521/` | P-521 verify bench (OpenSSL, AWS-LC, BoringSSL) timed against libsecp256k1 Schnorr |
 | `tests/` | unit tests for the scripts (`python3 -m unittest discover -s tests`) and a Core functional test for transaction weights |
 | `contrib/` | material for other people: the ground-signature timing kit, and tested patches for the prototype in `contrib/upstream/` |
 | `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |

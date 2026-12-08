@@ -1,0 +1,182 @@
+{
+  "artifacts": {
+    "bench-awslc": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=c1d1f6cb1d8c815bca012fc8f8d189dc46061377f464455462eda16e9039daaa",
+        "secp_a=41bf09ccef29b5d3119c4ab41ef2aa19aad0fb4d0c2e43278a037c8348260914"
+      ],
+      "path": "bin/p521_bench_awslc",
+      "sha256": "18790ea323a78388c3e7055c565ad4a5085986a46f870a1fd741cdf16157a88d"
+    },
+    "bench-boringssl": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=ece25687c1db364930ec8c5cbe1893244a997291a8e96a7d1cc6ff4ca5731049",
+        "secp_a=41bf09ccef29b5d3119c4ab41ef2aa19aad0fb4d0c2e43278a037c8348260914"
+      ],
+      "path": "bin/p521_bench_boringssl",
+      "sha256": "5ed9b5d56e85124de04a6164c7dd76e2bbd1289bad913203d91d067ae0896754"
+    },
+    "bench-openssl": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=2f85c8ba0a50ee1d4ab7e4dc7a4050e441bbe264ce4e70445f0d492235330788",
+        "secp_a=41bf09ccef29b5d3119c4ab41ef2aa19aad0fb4d0c2e43278a037c8348260914"
+      ],
+      "path": "bin/p521_bench_openssl",
+      "sha256": "712d89905122f89865b890ee746e71e57041c92fad9635875cf7876d27b6ccb1"
+    },
+    "bench-openssl-nistp": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=4e71f74549ce64c0877ab393b2c6b19e5125834696ac02f9da3def6be66c5c9d",
+        "secp_a=41bf09ccef29b5d3119c4ab41ef2aa19aad0fb4d0c2e43278a037c8348260914"
+      ],
+      "path": "bin/p521_bench_openssl-nistp",
+      "sha256": "7bd1acb21a7b2f82bbda4c2b9800ab23424d7a4f9fa8044e0bfded0b7cdac804"
+    },
+    "lib-awslc": {
+      "inputs": [
+        "commit=44766fa7daa88e5afc7fc6de3311c48eeeb02f39",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DBUILD_TESTING=OFF",
+        "flag=-DBUILD_TOOL=OFF",
+        "flag=-DDISABLE_GO=ON"
+      ],
+      "path": "awslc/lib/libcrypto.a",
+      "sha256": "c1d1f6cb1d8c815bca012fc8f8d189dc46061377f464455462eda16e9039daaa"
+    },
+    "lib-boringssl": {
+      "inputs": [
+        "commit=9c0e2c3d9b4a4ba34906f49a611514e32a2a422b",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DBUILD_TESTING=OFF"
+      ],
+      "path": "boringssl/lib/libcrypto.a",
+      "sha256": "ece25687c1db364930ec8c5cbe1893244a997291a8e96a7d1cc6ff4ca5731049"
+    },
+    "lib-openssl": {
+      "inputs": [
+        "commit=c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "config=no-shared",
+        "config=no-tests",
+        "config=no-docs",
+        "config=no-apps"
+      ],
+      "path": "openssl/lib/libcrypto.a",
+      "sha256": "2f85c8ba0a50ee1d4ab7e4dc7a4050e441bbe264ce4e70445f0d492235330788"
+    },
+    "lib-openssl-nistp": {
+      "inputs": [
+        "commit=c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "config=no-shared",
+        "config=no-tests",
+        "config=no-docs",
+        "config=no-apps",
+        "config=enable-ec_nistp_64_gcc_128"
+      ],
+      "path": "openssl-nistp/lib/libcrypto.a",
+      "sha256": "4e71f74549ce64c0877ab393b2c6b19e5125834696ac02f9da3def6be66c5c9d"
+    },
+    "secp": {
+      "inputs": [
+        "commit=f0de87f040621468b956f01f526a43a010310501",
+        "compiler=Apple clang version 21.0.0 (clang-2100.3.34.1)",
+        "cmake=cmake version 4.5.1",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DCMAKE_C_VISIBILITY_PRESET=hidden",
+        "flag=-DSECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES=OFF",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DSECP256K1_ENABLE_MODULE_ECDH=OFF",
+        "flag=-DSECP256K1_ENABLE_MODULE_RECOVERY=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_MUSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON",
+        "flag=-DSECP256K1_BUILD_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_CTIME_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_BENCHMARK=OFF",
+        "flag=-DSECP256K1_BUILD_EXAMPLES=OFF"
+      ],
+      "path": "secp/lib/libsecp256k1.a",
+      "sha256": "41bf09ccef29b5d3119c4ab41ef2aa19aad0fb4d0c2e43278a037c8348260914"
+    }
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.1)",
+  "liboqs_version": null,
+  "schema": 1,
+  "secp_flags": {
+    "BUILD_SHARED_LIBS": "OFF",
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_VISIBILITY_PRESET": "hidden",
+    "CMAKE_INSTALL_LIBDIR": "lib",
+    "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+    "SECP256K1_APPEND_CFLAGS": "",
+    "SECP256K1_APPEND_LDFLAGS": "",
+    "SECP256K1_ASM": "AUTO",
+    "SECP256K1_BUILD_BENCHMARK": "OFF",
+    "SECP256K1_BUILD_CTIME_TESTS": "OFF",
+    "SECP256K1_BUILD_EXAMPLES": "OFF",
+    "SECP256K1_BUILD_EXHAUSTIVE_TESTS": "OFF",
+    "SECP256K1_BUILD_TESTS": "OFF",
+    "SECP256K1_ECMULT_GEN_KB": "86",
+    "SECP256K1_ECMULT_WINDOW_SIZE": "15",
+    "SECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES": "OFF",
+    "SECP256K1_ENABLE_MODULE_ECDH": "OFF",
+    "SECP256K1_ENABLE_MODULE_ELLSWIFT": "ON",
+    "SECP256K1_ENABLE_MODULE_EXTRAKEYS": "ON",
+    "SECP256K1_ENABLE_MODULE_MUSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_RECOVERY": "ON",
+    "SECP256K1_ENABLE_MODULE_SCHNORRSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_SILENTPAYMENTS": "ON",
+    "SECP256K1_EXPERIMENTAL": "OFF",
+    "SECP256K1_INSTALL": "ON",
+    "SECP256K1_TEST_OVERRIDE_WIDE_MULTIPLY": "OFF",
+    "SECP256K1_USE_EXTERNAL_DEFAULT_CALLBACKS": "OFF",
+    "SECP256K1_VALGRIND": "AUTO"
+  },
+  "sources": {
+    "aws-lc": {
+      "clean": true,
+      "commit": "44766fa7daa88e5afc7fc6de3311c48eeeb02f39",
+      "url": "https://github.com/aws/aws-lc.git"
+    },
+    "bitcoin": {
+      "clean": true,
+      "commit": "f0de87f040621468b956f01f526a43a010310501",
+      "url": "https://github.com/bitcoin/bitcoin.git"
+    },
+    "boringssl": {
+      "clean": true,
+      "commit": "9c0e2c3d9b4a4ba34906f49a611514e32a2a422b",
+      "url": "https://github.com/google/boringssl.git"
+    },
+    "openssl": {
+      "clean": true,
+      "commit": "c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+      "url": "https://github.com/openssl/openssl.git"
+    }
+  }
+}
