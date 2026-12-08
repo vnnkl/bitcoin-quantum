@@ -250,9 +250,11 @@ def _int_in(low, high, what):
 
 
 def _host_id_arg(text):
-    """Argparse type: a lowercase slug, so it is safe as a results/ directory name."""
-    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", text):
-        raise argparse.ArgumentTypeError(f"--host-id must be lowercase letters, digits and inner dashes, got {text!r}")
+    """Argparse type: a lowercase slug, so it is safe as a results/ directory name. Underscores are
+    allowed because detected ids start with the machine name, such as x86_64."""
+    if not re.fullmatch(r"[a-z0-9_]+(?:-[a-z0-9_]+)*", text):
+        raise argparse.ArgumentTypeError(
+            f"--host-id must be lowercase letters, digits, underscores and inner dashes, got {text!r}")
     return text
 
 

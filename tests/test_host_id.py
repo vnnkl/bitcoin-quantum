@@ -3,7 +3,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
-from bench_verify import linux_cpu_name, make_host_id, os_release_pretty_name  # noqa: E402
+from bench_verify import _host_id_arg, linux_cpu_name, make_host_id, os_release_pretty_name  # noqa: E402
 
 X86 = "processor\t: 0\nmodel name\t: AMD EPYC 7B13 @ 2.45GHz\n"
 PI_CPUINFO = "processor\t: 0\nBogoMIPS\t: 108.00\nCPU part\t: 0xd08\n\nprocessor\t: 1\nCPU part\t: 0xd08\n"
@@ -61,6 +61,16 @@ class HostId(unittest.TestCase):
 
     def test_empty_cpu_gets_placeholder(self):
         self.assertEqual(make_host_id("aarch64", "", "Linux"), "aarch64-unknown-cpu-linux")
+
+    def test_detected_x86_64_id_is_a_valid_override(self):
+        # --host-id must accept what the harness itself detects, plus a suffix such as -github-actions.
+        detected = make_host_id("x86_64", linux_cpu_name(X86), "Linux")
+        self.assertEqual(_host_id_arg(detected + "-github-actions"), detected + "-github-actions")
+
+    def test_override_rejects_path_characters(self):
+        for bad in ("../x", "a/b", "A-b", "-a", "a-", "a b", ""):
+            with self.assertRaises(Exception, msg=bad):
+                _host_id_arg(bad)
 
 
 class OsRelease(unittest.TestCase):
