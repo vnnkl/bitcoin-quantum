@@ -24,10 +24,13 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   over 1100, and the ground signature measures 1235
   ([`NOTE.md`](results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The OS,
   compiler and VM together move the weights by up to 16%.
+- x86_64 (AMD EPYC 7763, GitHub-hosted runner, GCC 13): ML-DSA 123,
+  SLH-DSA 708 (worst run 766), Falcon 58, all under their weights
+  ([`NOTE.md`](results/x86_64-amd-epyc-7763-64-core-processor-linux-github-actions/NOTE.md)).
 - A signer can grind SLH-DSA signatures that cost more to verify. One ground for
-  8 core-minutes measures 1155 here, over 1100. On the author's x86 Xeon it
-  would be about 900-1060 (inferred, not yet measured;
-  [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/) measures it in one command). A worst-case mixed block still
+  8 core-minutes measures 1155 here, over 1100. On an x86 AMD EPYC
+  7763 it measures 854 (GitHub runner, measured with
+  [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/)); the author's Xeon is not measured. A worst-case mixed block still
   validates 0.5-1.4% faster than Taproot's worst case
   ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)).
 - 1-in and 2-in transaction weights for each scheme, with serialized
@@ -37,14 +40,14 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   the pinned 0.16.0), and two prototype flags that
   break an assumption in one of Core's fuzz harnesses
   ([`fuzz.md`](results/arm64-apple-m5-max-darwin/fuzz.md)).
-- P-521 for the working group's CHECKSIGMUX design (2026-12-08, macOS and Linux on the same chip): a P-521
-  verify plus key parse costs 12-16 BIP-340 checks with the fastest library measured (40-70 with OpenSSL's
-  default `Configure` build or BoringSSL). A single-key P-521 leaf gets a budget of 258-290 against a fair cost of 586-802, so
-  it does not fit. Charging the cost that fits would allow about 2.0-2.8x Taproot's worst-case validation
+- P-521 for the working group's CHECKSIGMUX design (2026-12-08, macOS and Linux on the M5, and x86 on an AMD
+  EPYC 7763): a P-521 verify plus key parse costs 11-16 BIP-340 checks with the fastest library measured (40-70 with OpenSSL's
+  default `Configure` build or BoringSSL). A single-key P-521 leaf gets a budget of 258-290 against a fair cost of 535-802, so
+  it does not fit. Charging the cost that fits would allow about 1.8-2.8x Taproot's worst-case validation
   time (inferred). Hybrid SHRINCS + P-521 leaves fit
   ([`FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md)).
 
-Not yet measured: slower ARM cores (Raspberry Pi), x86 reruns.
+Not yet measured: slower ARM cores (Raspberry Pi), bare-metal x86, Intel.
 
 ## Layout
 
