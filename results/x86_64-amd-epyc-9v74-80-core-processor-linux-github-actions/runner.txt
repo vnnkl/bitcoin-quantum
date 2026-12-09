@@ -1,4 +1,4 @@
-run          https://github.com/vnnkl/bitcoin-quantum/actions/runs/48187443085 (attempt 1)
+run          https://github.com/vnnkl/bitcoin-quantum/actions/runs/48187443085 (attempt 1; deleted in the 2026-12-09 history rewrite)
 commit       944d03cc696721fd178ec8fb795ac444399ab13b (commit hash after the 2026-12-09 history rewrite, which changed only an older commit; same tree as the run's checkout)
 runner       GitHub Actions 1000004721, image ubuntu24 20261129.29.1
 runs         7 per bench and set, benches: iso

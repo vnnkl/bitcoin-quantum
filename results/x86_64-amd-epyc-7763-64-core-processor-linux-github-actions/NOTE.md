@@ -6,9 +6,9 @@ x86_64, the platform most nodes run?
 ## Setup
 
 Commit hashes here were updated after a history rewrite on 2026-12-09 that removed a local path
-from an older commit. The trees are unchanged; the Actions run pages show the earlier hashes.
+from an older commit. The trees are unchanged. The Actions runs were deleted in the same rewrite, so the files here are the record.
 
-- Run: [48056527603](https://github.com/vnnkl/bitcoin-quantum/actions/runs/48056527603), workflow
+- Run: Actions run 48056527603 (deleted in the 2026-12-09 history rewrite), workflow
   `.github/workflows/x86-bench.yml` at `e522555`, which runs `scripts/ci_bench.sh`.
 - Runner: GitHub-hosted `ubuntu-24.04` (image 20261129.29.1), a shared Azure VM with 2 vCPUs of an
   AMD EPYC 7763 (Zen 3). Not bare metal and not Intel. `runner.txt` has the full `lscpu`.
