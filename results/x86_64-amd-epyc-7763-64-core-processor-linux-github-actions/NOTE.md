@@ -34,6 +34,21 @@ Every verdict is OK. Ground signatures (`slh_ground_kit/`): ground_L2 (2634 comp
 P-521 (`p521.md`, `p521_rerun.md`): with AWS-LC, the fastest library here, a check plus key parse
 costs 535 (Schnorr core) to 568 (ECDSA) units. The two sets agree within 0.5%.
 
+## Rerun on the public repository, 2026-12-09
+
+[run 48200956333](https://github.com/vnnkl/bitcoin-quantum/actions/runs/48200956333) ran the full workflow (`benches: pq iso`) at `1617ccf`, after the repository went public. It landed
+on an AMD EPYC 7763 again, now with 4 vCPUs. Its files are in [`run-48200956333/`](run-48200956333/).
+
+Measured, two sets of 7 runs each:
+
+- PQ verify, strict: ML-DSA-44 122.8 / 122.8, SLH-DSA 730.9 / 726.1 (max 755.1), Falcon-512 57.9 / 58.0.
+  Every verdict is OK. SLH-DSA is about 3% above the first run; the others agree within 0.2%.
+- Ground signature ground_L2: 851.7 / 853.0, against 854.7 / 853.8.
+- P-521 with AWS-LC: 535.5 / 535.7 (Schnorr core + parse) and 568.9 / 572.1 (ECDSA + parse). The
+  first run gave 535.5 and 567.6.
+- SQIsign, not measured in the first run: 5483 (C) and 5650 (sqisign-rs) standard, 14564 and 36710
+  for dimension 4 with and without the speedups (`iso.md`).
+
 ## Reading it
 
 - Measured: BIP-340 verify takes about 41 µs here (with key parse), against 14 µs on the M5. Every
