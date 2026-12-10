@@ -1,7 +1,6 @@
 /*
  * Variable-time P-521 (secp521r1) Schnorr-core verifier — portable 64-bit C core.
- * v3: Bernstein-Yang 62-step modular inversion mod 2^521-1 and Meloni co-Z
- * affine odd-multiples tables (single batched inversion for P and -R).
+ * v4: 63-bit interval-arithmetic Lehmer acceleration for Antipa half-GCD.
  */
 #include "p521_fast.h"
 
@@ -973,7 +972,7 @@ void p521_fast_init(void) {
 }
 
 const char *p521_fast_version(void) {
-    return "p521-fast v3 (9x58 portable C, Antipa + divsteps62 + co-Z tables)";
+    return "p521-fast v4 (9x58 portable C, Antipa Lehmer + divsteps62 + co-Z)";
 }
 
 /* Parse canonical scalar in [0, n - 1] into 9 little-endian 64-bit limbs. */
@@ -1087,13 +1086,61 @@ static void limbs_add_shl(uint64_t *a, const uint64_t *b, int n, int shift) {
     }
 }
 
+/* Extract bits [shift .. shift + 62] of little-endian 9-limb integer a. */
+static inline uint64_t limbs_top63(const uint64_t a[9], int shift) {
+    int wi = shift >> 6;
+    int bi = shift & 63;
+    uint64_t v = a[wi] >> bi;
+    if (bi != 0 && wi + 1 < 9)
+        v |= a[wi + 1] << (64 - bi);
+    return v;
+}
+
+/* out = c0 * a - c1 * b (length n, exact non-negative result guaranteed by Lehmer step). */
+static void limbs_lin_sub(uint64_t *out, const uint64_t *a, const uint64_t *b,
+                          uint64_t c0, uint64_t c1, int n) {
+    p521_u128 ca = u128_from64(0), cb = u128_from64(0);
+    uint64_t borrow = 0;
+    for (int i = 0; i < n; ++i) {
+        p521_u128 pa = u128_mul64(a[i], c0);
+        u128_add(&pa, ca);
+        uint64_t va = u128_lo(pa);
+        ca = u128_from64(u128_hi(pa));
+
+        p521_u128 pb = u128_mul64(b[i], c1);
+        u128_add(&pb, cb);
+        uint64_t vb = u128_lo(pb);
+        cb = u128_from64(u128_hi(pb));
+
+        uint64_t t = va - vb;
+        uint64_t b1 = va < vb;
+        uint64_t r = t - borrow;
+        uint64_t b2 = t < borrow;
+        out[i] = r;
+        borrow = b1 + b2;
+    }
+}
+
+/* out = c0 * a + c1 * b (length n, caller guarantees no overflow). */
+static void limbs_lin_add(uint64_t *out, const uint64_t *a, const uint64_t *b,
+                          uint64_t c0, uint64_t c1, int n) {
+    p521_u128 carry = u128_from64(0);
+    for (int i = 0; i < n; ++i) {
+        p521_u128 s = carry;
+        u128_add_mul(&s, a[i], c0);
+        u128_add_mul(&s, b[i], c1);
+        out[i] = u128_lo(s);
+        carry = u128_from64(u128_hi(s));
+    }
+}
+
 /*
- * Partial Euclidean algorithm (Antipa et al. 2005): given 1 <= e < n, produce
- * 1 <= v1 < 2^260, 1 <= v2 < 2^261, and v2_neg in {0, 1} such that
- * v1 * e == (v2_neg ? -v2 : v2) (mod n).
+ * Lehmer-accelerated partial Euclidean algorithm (Antipa et al. 2005): given
+ * 1 <= e < n, produce 1 <= v1 < 2^260, 1 <= v2 < 2^261, and v2_neg in {0, 1}
+ * such that v1 * e == (v2_neg ? -v2 : v2) (mod n).
  */
 static void scalar_half_gcd(uint64_t v1[5], uint64_t v2[5], int *v2_neg, const uint64_t e[9]) {
-    uint64_t ra[9], rb[9], ta[5], tb[5];
+    uint64_t ra[9], rb[9], ta[5], tb[5], nr0[9], nr1[9], nt0[5], nt1[5];
     memcpy(ra, P521_N, sizeof(ra));
     memcpy(rb, e, sizeof(rb));
     memset(ta, 0, sizeof(ta));
@@ -1105,17 +1152,66 @@ static void scalar_half_gcd(uint64_t v1[5], uint64_t v2[5], int *v2_neg, const u
     int b1 = limbs_bitlen(r1, 9);
 
     while (b1 > 261) {
-        int shift = b0 - b1;
-        if (!limbs_gte_shl(r0, r1, 9, shift))
-            --shift;
-        limbs_sub_shl(r0, r1, 9, shift);
-        limbs_add_shl(t0, t1, 5, shift);
-        b0 = limbs_bitlen(r0, 9);
-        if (b0 < b1 || (b0 == b1 && limbs_cmp(r0, r1, 9) < 0)) {
-            uint64_t *tr = r0; r0 = r1; r1 = tr;
-            uint64_t *tt = t0; t0 = t1; t1 = tt;
-            int tb_len = b0; b0 = b1; b1 = tb_len;
-            sign_r1 ^= 1;
+        int shift = b0 - 63;
+        int nlimbs = (b0 + 63) >> 6;
+        uint64_t u_lo = limbs_top63(r0, shift);
+        uint64_t v_lo = limbs_top63(r1, shift);
+        uint64_t u_hi = u_lo + 1;
+        uint64_t v_hi = v_lo + 1;
+        uint64_t thresh = (shift < 261) ? (1ULL << (261 - shift)) : 0ULL;
+        uint64_t A = 1, B = 0, C = 0, D = 1;
+        int parity = 0, steps = 0;
+
+        while (v_lo > thresh) {
+            uint64_t q = u_lo / v_hi;
+            if (q == 0 || q != u_hi / v_lo)
+                break;
+            if (q > ((1ULL << 62) - A) / (C ? C : 1) ||
+                q > ((1ULL << 62) - B) / (D ? D : 1))
+                break;
+            uint64_t nu_lo = u_lo - q * v_hi;
+            uint64_t nu_hi = u_hi - q * v_lo;
+            u_lo = v_lo; u_hi = v_hi;
+            v_lo = nu_lo; v_hi = nu_hi;
+            uint64_t nA = A + q * C;
+            uint64_t nB = B + q * D;
+            A = C; B = D; C = nA; D = nB;
+            parity ^= 1;
+            ++steps;
+        }
+
+        if (steps > 0) {
+            if (parity == 0) {
+                limbs_lin_sub(nr0, r0, r1, A, B, nlimbs);
+                limbs_lin_sub(nr1, r1, r0, D, C, nlimbs);
+            } else {
+                limbs_lin_sub(nr0, r1, r0, B, A, nlimbs);
+                limbs_lin_sub(nr1, r0, r1, C, D, nlimbs);
+            }
+            for (int i = nlimbs; i < 9; ++i)
+                nr0[i] = nr1[i] = 0;
+            limbs_lin_add(nt0, t0, t1, A, B, 5);
+            limbs_lin_add(nt1, t0, t1, C, D, 5);
+            memcpy(r0, nr0, (size_t)nlimbs * sizeof(uint64_t));
+            memcpy(r1, nr1, (size_t)nlimbs * sizeof(uint64_t));
+            memcpy(t0, nt0, 5 * sizeof(uint64_t));
+            memcpy(t1, nt1, 5 * sizeof(uint64_t));
+            sign_r1 ^= parity;
+            b0 = limbs_bitlen(r0, nlimbs);
+            b1 = limbs_bitlen(r1, nlimbs);
+        } else {
+            int sh = b0 - b1;
+            if (!limbs_gte_shl(r0, r1, nlimbs, sh))
+                --sh;
+            limbs_sub_shl(r0, r1, nlimbs, sh);
+            limbs_add_shl(t0, t1, 5, sh);
+            b0 = limbs_bitlen(r0, nlimbs);
+            if (b0 < b1 || (b0 == b1 && limbs_cmp(r0, r1, nlimbs) < 0)) {
+                uint64_t *tr = r0; r0 = r1; r1 = tr;
+                uint64_t *tt = t0; t0 = t1; t1 = tt;
+                int tb_len = b0; b0 = b1; b1 = tb_len;
+                sign_r1 ^= 1;
+            }
         }
     }
     memcpy(v1, t1, 5 * sizeof(uint64_t));
