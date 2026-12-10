@@ -1,7 +1,7 @@
 /*
  * Variable-time P-521 (secp521r1) Schnorr-core verifier — portable 64-bit C core.
- * Baseline v1: 9x58-bit field arithmetic, Fermat inversion, 519-squaring sqrt,
- * Jacobian a = -3 formulas, 521-bit Strauss-Shamir wNAF (w_P = 5, w_G = 10).
+ * v2: Antipa et al. (2005) half-size scalar decomposition (v1*e = +-v2 mod n,
+ * 261-bit 4-term Strauss-Shamir MSM with G and 2^261*G, no final inversion).
  */
 #include "p521_fast.h"
 
@@ -29,6 +29,9 @@ static inline uint64_t u128_lo(p521_u128 v) {
 static inline p521_u128 u128_shr(p521_u128 v, unsigned s) {
     return v >> s;
 }
+static inline uint64_t u128_hi(p521_u128 v) {
+    return (uint64_t)(v >> 64);
+}
 static inline p521_u128 u128_from64(uint64_t v) {
     return (p521_u128)v;
 }
@@ -38,6 +41,9 @@ typedef struct {
     uint64_t hi;
 } p521_u128;
 
+static inline uint64_t u128_hi(p521_u128 v) {
+    return (uint64_t)(v >> 64);
+}
 static inline p521_u128 u128_from64(uint64_t v) {
     p521_u128 r = {v, 0};
     return r;
@@ -69,6 +75,9 @@ static inline p521_u128 u128_shr(p521_u128 v, unsigned s) {
     r.hi = v.hi >> s;
     return r;
 }
+static inline uint64_t u128_hi(p521_u128 v) {
+    return v.hi;
+}
 #endif
 
 /* Curve parameter b and base point G of secp521r1 in radix-2^58. */
@@ -91,11 +100,28 @@ static const p521_ge P521_G = {
     }}
 };
 
-/* Group order n in little-endian 64-bit limbs. */
+static const p521_ge P521_G2 = {
+    {{
+        0x2453d609102b570ULL, 0x10397050b0f88f0ULL, 0x31f1c30037d9708ULL,
+        0x04876fd6ad9ca52ULL, 0x3c9c8ee6ea2500fULL, 0x02082aec0fb3ad9ULL,
+        0x26b820a19c31933ULL, 0x210bdeab567a1f6ULL, 0x06de97823f8c38dULL
+    }},
+    {{
+        0x25bb75ea7b6bb9eULL, 0x00d6355a727b773ULL, 0x2c369cd0c065909ULL,
+        0x073e0720ae2a2d7ULL, 0x03ffceb86b2b5acULL, 0x3d3e7dfa3facd93ULL,
+        0x212ff4355ed9ecdULL, 0x01c35bcbbf90973ULL, 0x035b23168780155ULL
+    }}
+};
+
+/* Group order n in little-endian 64-bit limbs, and 2^521 - n (259 bits). */
 static const uint64_t P521_N[9] = {
     0xbb6fb71e91386409ULL, 0x3bb5c9b8899c47aeULL, 0x7fcc0148f709a5d0ULL,
     0x51868783bf2f966bULL, 0xfffffffffffffffaULL, 0xffffffffffffffffULL,
     0xffffffffffffffffULL, 0xffffffffffffffffULL, 0x00000000000001ffULL
+};
+static const uint64_t P521_NC[5] = {
+    0x449048e16ec79bf7ULL, 0xc44a36477663b851ULL, 0x8033feb708f65a2fULL,
+    0xae79787c40d06994ULL, 0x0000000000000005ULL
 };
 
 static inline uint64_t load_be64(const unsigned char p[8]) {
@@ -671,13 +697,14 @@ static inline void gej_neg(p521_gej *r, const p521_gej *a) {
     r->inf = a->inf;
 }
 
-/* Precomputed odd multiples of G: [1*G, 3*G, ..., (2*G_TABLE_SIZE - 1)*G]. */
+/* Precomputed odd multiples of G and G2 = 2^261 * G. */
 #define W_G 10
 #define G_TABLE_SIZE (1 << (W_G - 2))
 #define W_P 5
 #define P_TABLE_SIZE (1 << (W_P - 2))
 
 static p521_ge g_table[G_TABLE_SIZE];
+static p521_ge g2_table[G_TABLE_SIZE];
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 
 static void build_affine_odd_table(p521_ge *out, size_t count, const p521_ge *base) {
@@ -717,6 +744,7 @@ static void build_affine_odd_table(p521_ge *out, size_t count, const p521_ge *ba
 
 static void init_tables(void) {
     build_affine_odd_table(g_table, G_TABLE_SIZE, &P521_G);
+    build_affine_odd_table(g2_table, G_TABLE_SIZE, &P521_G2);
 }
 
 void p521_fast_init(void) {
@@ -724,7 +752,7 @@ void p521_fast_init(void) {
 }
 
 const char *p521_fast_version(void) {
-    return "p521-fast v1 (9x58 portable C, 521-bit Strauss wNAF)";
+    return "p521-fast v2 (9x58 portable C, Antipa 261-bit 4-MSM)";
 }
 
 /* Parse canonical scalar in [0, n - 1] into 9 little-endian 64-bit limbs. */
@@ -749,16 +777,191 @@ static int scalar_from_bytes(uint64_t s[9], const unsigned char in[P521_FIELD_BY
     return 0; /* s == n */
 }
 
-/* Compute width-w wNAF of non-negative 521-bit scalar s. Returns length (0 if s == 0). */
-static int scalar_wnaf(int16_t out[522], const uint64_t s[9], int w) {
-    uint64_t t[10];
-    memcpy(t, s, 9 * sizeof(uint64_t));
-    t[9] = 0;
+static inline int u64_bitlen(uint64_t x) {
+    if (x == 0)
+        return 0;
+#if defined(__GNUC__) || defined(__clang__)
+    return 64 - __builtin_clzll(x);
+#else
+    int n = 0;
+    while (x) { x >>= 1; ++n; }
+    return n;
+static inline uint64_t u128_hi(p521_u128 v) {
+    return v.hi;
+}
+#endif
+}
+
+static int limbs_bitlen(const uint64_t *a, int n) {
+    for (int i = n - 1; i >= 0; --i) {
+        if (a[i] != 0)
+            return i * 64 + u64_bitlen(a[i]);
+    }
+    return 0;
+}
+
+static int limbs_cmp(const uint64_t *a, const uint64_t *b, int n) {
+    for (int i = n - 1; i >= 0; --i) {
+        if (a[i] != b[i])
+            return a[i] > b[i] ? 1 : -1;
+    }
+    return 0;
+}
+
+/* Return 1 if a >= (b << shift), both length n (b << shift fits in n limbs). */
+static int limbs_gte_shl(const uint64_t *a, const uint64_t *b, int n, int shift) {
+    int ws = shift >> 6;
+    int bs = shift & 63;
+    for (int i = n - 1; i >= 0; --i) {
+        uint64_t bv = 0;
+        int j = i - ws;
+        if (j >= 0) {
+            bv = b[j] << bs;
+            if (bs != 0 && j - 1 >= 0)
+                bv |= b[j - 1] >> (64 - bs);
+        }
+        if (a[i] != bv)
+            return a[i] > bv;
+    }
+    return 1;
+}
+
+/* a -= (b << shift), assuming a >= (b << shift). */
+static void limbs_sub_shl(uint64_t *a, const uint64_t *b, int n, int shift) {
+    int ws = shift >> 6;
+    int bs = shift & 63;
+    uint64_t borrow = 0;
+    for (int i = ws; i < n; ++i) {
+        int j = i - ws;
+        uint64_t bv = b[j] << bs;
+        if (bs != 0 && j - 1 >= 0)
+            bv |= b[j - 1] >> (64 - bs);
+        uint64_t ai = a[i];
+        uint64_t t = ai - bv;
+        uint64_t b1 = ai < bv;
+        uint64_t r = t - borrow;
+        uint64_t b2 = t < borrow;
+        a[i] = r;
+        borrow = b1 + b2;
+    }
+}
+
+/* a += (b << shift), caller guarantees result fits in n limbs. */
+static void limbs_add_shl(uint64_t *a, const uint64_t *b, int n, int shift) {
+    int ws = shift >> 6;
+    int bs = shift & 63;
+    uint64_t carry = 0;
+    for (int i = ws; i < n; ++i) {
+        int j = i - ws;
+        uint64_t bv = b[j] << bs;
+        if (bs != 0 && j - 1 >= 0)
+            bv |= b[j - 1] >> (64 - bs);
+        uint64_t ai = a[i];
+        uint64_t t = ai + bv;
+        uint64_t c1 = t < ai;
+        uint64_t r = t + carry;
+        uint64_t c2 = r < t;
+        a[i] = r;
+        carry = c1 + c2;
+    }
+}
+
+/*
+ * Partial Euclidean algorithm (Antipa et al. 2005): given 1 <= e < n, produce
+ * 1 <= v1 < 2^260, 1 <= v2 < 2^261, and v2_neg in {0, 1} such that
+ * v1 * e == (v2_neg ? -v2 : v2) (mod n).
+ */
+static void scalar_half_gcd(uint64_t v1[5], uint64_t v2[5], int *v2_neg, const uint64_t e[9]) {
+    uint64_t ra[9], rb[9], ta[5], tb[5];
+    memcpy(ra, P521_N, sizeof(ra));
+    memcpy(rb, e, sizeof(rb));
+    memset(ta, 0, sizeof(ta));
+    memset(tb, 0, sizeof(tb));
+    tb[0] = 1;
+    uint64_t *r0 = ra, *r1 = rb, *t0 = ta, *t1 = tb;
+    int sign_r1 = 0;
+    int b0 = 521;
+    int b1 = limbs_bitlen(r1, 9);
+
+    while (b1 > 261) {
+        int shift = b0 - b1;
+        if (!limbs_gte_shl(r0, r1, 9, shift))
+            --shift;
+        limbs_sub_shl(r0, r1, 9, shift);
+        limbs_add_shl(t0, t1, 5, shift);
+        b0 = limbs_bitlen(r0, 9);
+        if (b0 < b1 || (b0 == b1 && limbs_cmp(r0, r1, 9) < 0)) {
+            uint64_t *tr = r0; r0 = r1; r1 = tr;
+            uint64_t *tt = t0; t0 = t1; t1 = tt;
+            int tb_len = b0; b0 = b1; b1 = tb_len;
+            sign_r1 ^= 1;
+        }
+    }
+    memcpy(v1, t1, 5 * sizeof(uint64_t));
+    memcpy(v2, r1, 5 * sizeof(uint64_t));
+    *v2_neg = sign_r1;
+}
+
+/* Compute out = (v1 * s) mod n, where v1 < 2^260 and s < n < 2^521. */
+static void scalar_mul_half_mod_n(uint64_t out[9], const uint64_t v1[5], const uint64_t s[9]) {
+    uint64_t prod[14];
+    memset(prod, 0, sizeof(prod));
+    for (int i = 0; i < 5; ++i) {
+        p521_u128 carry = u128_from64(0);
+        for (int j = 0; j < 9; ++j) {
+            p521_u128 cur = u128_mul64(v1[i], s[j]);
+            u128_add(&cur, u128_from64(prod[i + j]));
+            u128_add(&cur, carry);
+            prod[i + j] = u128_lo(cur);
+            carry = u128_from64(u128_hi(cur));
+        }
+        prod[i + 9] = u128_lo(carry);
+    }
+    uint64_t hi[5];
+    hi[0] = (prod[8] >> 9) | (prod[9] << 55);
+    hi[1] = (prod[9] >> 9) | (prod[10] << 55);
+    hi[2] = (prod[10] >> 9) | (prod[11] << 55);
+    hi[3] = (prod[11] >> 9) | (prod[12] << 55);
+    hi[4] = prod[12] >> 9;
+
+    uint64_t hc[10];
+    memset(hc, 0, sizeof(hc));
+    for (int i = 0; i < 5; ++i) {
+        p521_u128 carry = u128_from64(0);
+        for (int j = 0; j < 5; ++j) {
+            p521_u128 cur = u128_mul64(hi[i], P521_NC[j]);
+            u128_add(&cur, u128_from64(hc[i + j]));
+            u128_add(&cur, carry);
+            hc[i + j] = u128_lo(cur);
+            carry = u128_from64(u128_hi(cur));
+        }
+        hc[i + 5] = u128_lo(carry);
+    }
+
+    uint64_t carry = 0;
+    for (int i = 0; i < 9; ++i) {
+        uint64_t lo_i = (i == 8) ? (prod[8] & 0x1ffULL) : prod[i];
+        uint64_t t = lo_i + hc[i];
+        uint64_t c1 = t < lo_i;
+        uint64_t r = t + carry;
+        uint64_t c2 = r < t;
+        out[i] = r;
+        carry = c1 + c2;
+    }
+    while (limbs_cmp(out, P521_N, 9) >= 0)
+        limbs_sub_shl(out, P521_N, 9, 0);
+}
+
+/* Compute width-w wNAF of non-negative 261-bit scalar s (5 limbs). Returns length <= 262. */
+static int scalar_wnaf261(int16_t out[263], const uint64_t s[5], int w) {
+    uint64_t t[6];
+    memcpy(t, s, 5 * sizeof(uint64_t));
+    t[5] = 0;
     const int32_t width = 1 << w;
     const int32_t half = width >> 1;
     const uint64_t mask = (uint64_t)(width - 1);
     int len = 0;
-    int top = 8;
+    int top = 4;
     while (top >= 0 && t[top] == 0)
         --top;
     if (top < 0)
@@ -779,7 +982,6 @@ static int scalar_wnaf(int16_t out[522], const uint64_t s[9], int w) {
         int32_t d = (int32_t)(win & mask);
         if (d >= half) {
             d -= width;
-            /* Add (-d) * 2^bit to t. */
             uint64_t add = (uint64_t)(-d);
             uint64_t lo = add << off;
             uint64_t prev = t[word];
@@ -797,7 +999,6 @@ static int scalar_wnaf(int16_t out[522], const uint64_t s[9], int w) {
                 ++k;
             }
         } else {
-            /* Subtract d * 2^bit from t (guaranteed <= remaining value). */
             uint64_t sub = (uint64_t)d;
             uint64_t lo = sub << off;
             uint64_t prev = t[word];
@@ -871,49 +1072,96 @@ int p521_parse_compressed(p521_ge *out, const unsigned char in[P521_COMPRESSED_B
     return 1;
 }
 
+static void build_jac_odd_table(p521_gej out[P_TABLE_SIZE], const p521_ge *base) {
+    p521_gej dbl;
+    out[0].x = base->x;
+    out[0].y = base->y;
+    fe_set_one(&out[0].z);
+    out[0].inf = 0;
+    gej_double_var(&dbl, &out[0]);
+    for (int i = 1; i < P_TABLE_SIZE; ++i)
+        gej_add_var(&out[i], &out[i - 1], &dbl);
+}
+
 int p521_schnorr_core_verify(const p521_ge *pub,
                              const unsigned char rx_bytes[P521_FIELD_BYTES],
                              const unsigned char s_bytes[P521_FIELD_BYTES],
                              const unsigned char e_bytes[P521_FIELD_BYTES]) {
     p521_fast_init();
-    p521_fe rx;
+    p521_fe rx, x2, x3, x3m, rhs, ry;
     uint64_t s[9], e[9];
     if (!p521_fe_from_bytes(&rx, rx_bytes) ||
         !scalar_from_bytes(s, s_bytes) ||
-        !scalar_from_bytes(e, e_bytes))
+        !scalar_from_bytes(e, e_bytes) ||
+        !ge_is_on_curve(pub))
         return 0;
 
-    if (!ge_is_on_curve(pub))
+    /* Lift rx to -R, where R is the unique curve point with x == rx and even y. */
+    fe_sqr_inner(&x2, &rx);
+    fe_mul_inner(&x3, &x2, &rx);
+    fe_scale(&x3m, &rx, 3);
+    fe_sub_bias(&rhs, &x3, &x3m, 4);
+    fe_add_raw(&rhs, &rhs, &P521_B);
+    fe_reduce_fast(&rhs);
+    if (!fe_sqrt_inner(&ry, &rhs))
         return 0;
-    p521_ge neg_p;
-    ge_neg(&neg_p, pub);
-
-    int16_t wnaf_s[522], wnaf_e[522];
-    int len_s = scalar_wnaf(wnaf_s, s, W_G);
-    int len_e = scalar_wnaf(wnaf_e, e, W_P);
-    int top = len_s > len_e ? len_s : len_e;
-    if (top == 0)
-        return 0; /* point at infinity */
-
-    p521_gej p_tab[P_TABLE_SIZE];
-    if (len_e > 0) {
-        p521_gej dbl;
-        p_tab[0].x = neg_p.x;
-        p_tab[0].y = neg_p.y;
-        fe_set_one(&p_tab[0].z);
-        p_tab[0].inf = 0;
-        gej_double_var(&dbl, &p_tab[0]);
-        for (int i = 1; i < P_TABLE_SIZE; ++i)
-            gej_add_var(&p_tab[i], &p_tab[i - 1], &dbl);
+    if ((ry.v[0] & 1ULL) == 0) {
+        fe_neg_bias(&ry, &ry, 1);
+        fe_normalize_inner(&ry);
     }
+    p521_ge neg_r = {rx, ry};
+
+    /* Decompose v1 * e == +-v2 (mod n) with 1 <= v1 < 2^260, v2 < 2^261. */
+    uint64_t v1[5] = {1, 0, 0, 0, 0};
+    uint64_t v2[5] = {0, 0, 0, 0, 0};
+    uint64_t sp[9];
+    int v2_neg = 0;
+    if ((e[0] | e[1] | e[2] | e[3] | e[4] | e[5] | e[6] | e[7] | e[8]) == 0) {
+        memcpy(sp, s, sizeof(sp));
+    } else {
+        scalar_half_gcd(v1, v2, &v2_neg, e);
+        scalar_mul_half_mod_n(sp, v1, s);
+    }
+
+    p521_ge p_signed;
+    if (v2_neg)
+        p_signed = *pub;
+    else
+        ge_neg(&p_signed, pub);
+
+    /* Split sp = s0 + 2^261 * s1 and verify s0*G + s1*G2 + v2*p_signed + v1*(-R) == O. */
+    uint64_t s0[5], s1[5];
+    s0[0] = sp[0]; s0[1] = sp[1]; s0[2] = sp[2]; s0[3] = sp[3];
+    s0[4] = sp[4] & 0x1fULL;
+    s1[0] = (sp[4] >> 5) | (sp[5] << 59);
+    s1[1] = (sp[5] >> 5) | (sp[6] << 59);
+    s1[2] = (sp[6] >> 5) | (sp[7] << 59);
+    s1[3] = (sp[7] >> 5) | (sp[8] << 59);
+    s1[4] = sp[8] >> 5;
+
+    int16_t w_s0[263], w_s1[263], w_v2[263], w_v1[263];
+    int l_s0 = scalar_wnaf261(w_s0, s0, W_G);
+    int l_s1 = scalar_wnaf261(w_s1, s1, W_G);
+    int l_v2 = scalar_wnaf261(w_v2, v2, W_P);
+    int l_v1 = scalar_wnaf261(w_v1, v1, W_P);
+    int top = l_s0;
+    if (l_s1 > top) top = l_s1;
+    if (l_v2 > top) top = l_v2;
+    if (l_v1 > top) top = l_v1;
+
+    p521_gej p_tab[P_TABLE_SIZE], r_tab[P_TABLE_SIZE];
+    if (l_v2 > 0)
+        build_jac_odd_table(p_tab, &p_signed);
+    if (l_v1 > 1)
+        build_jac_odd_table(r_tab, &neg_r);
 
     p521_gej acc;
     acc.inf = 1;
     for (int i = top - 1; i >= 0; --i) {
         if (!acc.inf)
             gej_double_var(&acc, &acc);
-        if (i < len_s && wnaf_s[i] != 0) {
-            int16_t d = wnaf_s[i];
+        if (i < l_s0 && w_s0[i] != 0) {
+            int16_t d = w_s0[i];
             if (d > 0) {
                 gej_add_ge_var(&acc, &acc, &g_table[d >> 1]);
             } else {
@@ -922,8 +1170,18 @@ int p521_schnorr_core_verify(const p521_ge *pub,
                 gej_add_ge_var(&acc, &acc, &ng);
             }
         }
-        if (i < len_e && wnaf_e[i] != 0) {
-            int16_t d = wnaf_e[i];
+        if (i < l_s1 && w_s1[i] != 0) {
+            int16_t d = w_s1[i];
+            if (d > 0) {
+                gej_add_ge_var(&acc, &acc, &g2_table[d >> 1]);
+            } else {
+                p521_ge ng;
+                ge_neg(&ng, &g2_table[(-d) >> 1]);
+                gej_add_ge_var(&acc, &acc, &ng);
+            }
+        }
+        if (i < l_v2 && w_v2[i] != 0) {
+            int16_t d = w_v2[i];
             if (d > 0) {
                 gej_add_var(&acc, &acc, &p_tab[d >> 1]);
             } else {
@@ -932,19 +1190,22 @@ int p521_schnorr_core_verify(const p521_ge *pub,
                 gej_add_var(&acc, &acc, &np);
             }
         }
+        if (i < l_v1 && w_v1[i] != 0) {
+            if (l_v1 == 1) {
+                gej_add_ge_var(&acc, &acc, &neg_r);
+            } else {
+                int16_t d = w_v1[i];
+                if (d > 0) {
+                    gej_add_var(&acc, &acc, &r_tab[d >> 1]);
+                } else {
+                    p521_gej nr;
+                    gej_neg(&nr, &r_tab[(-d) >> 1]);
+                    gej_add_var(&acc, &acc, &nr);
+                }
+            }
+        }
     }
-    if (acc.inf || p521_fe_is_zero(&acc.z))
-        return 0;
-
-    p521_fe z2, z3, rx_z2, z3_inv, y_aff;
-    fe_sqr_inner(&z2, &acc.z);
-    fe_mul_inner(&rx_z2, &rx, &z2);
-    if (!p521_fe_equal(&acc.x, &rx_z2))
-        return 0;
-    fe_mul_inner(&z3, &z2, &acc.z);
-    fe_inv_inner(&z3_inv, &z3);
-    fe_mul_inner(&y_aff, &acc.y, &z3_inv);
-    return !p521_fe_is_odd(&y_aff);
+    return acc.inf || p521_fe_is_zero(&acc.z);
 }
 
 int p521_schnorr_verify_compressed(const unsigned char pub[P521_COMPRESSED_BYTES],
