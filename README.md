@@ -1,59 +1,92 @@
 # bitcoin-quantum
 
-Independent measurements of the post-quantum signature costs in
-[DarkincStudio/bitcoin-pq-softfork](https://github.com/DarkincStudio/bitcoin-pq-softfork),
-a prototype of BIP-360 (P2MR) with ML-DSA-44, SLH-DSA-SHA2-128s and Falcon-512
-signature opcodes on Bitcoin Core v32.1.
+Independent measurements of what signature verification costs in two proposals for a Bitcoin
+cryptography upgrade:
 
-The main question: are the prototype's validation weights (ML-DSA-44 150,
-SLH-DSA-SHA2-128s 1100, Falcon-512 100) at least the fair weight on other
-hardware? Fair weight = 50 x verify_us(PQ) / verify_us(BIP340 Schnorr), the
-tapscript budget per signature check.
+1. [DarkincStudio/bitcoin-pq-softfork](https://github.com/DarkincStudio/bitcoin-pq-softfork), a
+   prototype of BIP-360 (P2MR) with ML-DSA-44, SLH-DSA-SHA2-128s and Falcon-512 signature opcodes on
+   Bitcoin Core v32.1. Question: are its validation weights (150, 1100, 100) at least the fair weight
+   on other hardware?
+2. The P-521 and SHRINCS design on
+   [Delving](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338) and its
+   CHECKSIGMUX budget of 50 + witness bytes per input. Question: what does a P-521 check cost, and do
+   the alternatives raised in that thread (P-384, a 384-bit GLV curve, SQIsign) cost less?
+
+Fair weight or fair cost = 50 x verify time / BIP-340 Schnorr verify time, measured in one process
+against libsecp256k1. 50 is what tapscript charges for one Schnorr check.
 
 ## Results so far
 
-Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
-[`docs/FINDINGS-2026-12-07-arm64.md`](docs/FINDINGS-2026-12-07-arm64.md).
+### The P2MR prototype
 
-- The documented liboqs build fails on arm64. Four extra cmake flags fix it.
-- The prototype's Core tests, functional tests and BIP-360 vectors pass on arm64.
-- With random signatures, no scheme exceeds its weight. SLH-DSA has the least
-  headroom: median 989, worst run 1044 against 1100.
-- The same chip under Linux and GCC 14 (OrbStack VM) gives different weights:
-  ML-DSA 113, SLH-DSA 1028, Falcon 68. One of 14 SLH-DSA runs measured 1106,
-  over 1100, and the ground signature measures 1235
-  ([`NOTE.md`](results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The OS,
-  compiler and VM together move the weights by up to 16%.
-- x86_64 (AMD EPYC 7763, GitHub-hosted runner, GCC 13): ML-DSA 123,
-  SLH-DSA 708 (worst run 766), Falcon 58, all under their weights
-  ([`NOTE.md`](results/x86_64-amd-epyc-7763-64-core-processor-linux-github-actions/NOTE.md)).
-- A signer can grind SLH-DSA signatures that cost more to verify. One ground for
-  8 core-minutes measures 1155 here, over 1100, by the prototype's metric. That
-  metric times one Schnorr signature in a loop, which runs 11% faster here than
-  different signatures do (7% on an Intel Xeon); SLH-DSA gains nothing from
-  repetition. Against different Schnorr signatures the ground signature is about
-  1045 here, 1104 under Linux on the same chip and 1026 on the Xeon
-  (`tools/secp/schnorr_pool_bench.c`, `tools/slh/slh_pool.c`). On an x86 AMD EPYC
-  7763 it measures 854 (GitHub runner, measured with
-  [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/)); the author's Xeon is not measured. A worst-case mixed block still
-  validates 0.5-1.4% faster than Taproot's worst case
-  ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)).
-- 1-in and 2-in transaction weights for each scheme, with serialized
-  transactions.
-- 18 core-hours of sanitizer fuzzing found no memory-safety bug. It found one
-  undefined-behaviour bug in liboqs's ML-DSA path (already fixed upstream after
-  the pinned 0.16.0), and two prototype flags that
-  break an assumption in one of Core's fuzz harnesses
+Full note with every caveat: [`docs/FINDINGS-2026-12-07-arm64.md`](docs/FINDINGS-2026-12-07-arm64.md).
+
+- The documented liboqs build fails on arm64. Four extra cmake flags fix it, and a patch is in
+  [`contrib/upstream/`](contrib/upstream/bitcoin-pq-softfork/).
+- The prototype's Core tests, functional tests and BIP-360 vectors pass on macOS arm64.
+- Fair weights with the prototype's own bench, unchanged, random signatures, median of 7 runs. For
+  SLH-DSA the worst single run is in brackets:
+
+  | platform | ML-DSA-44 (150) | SLH-DSA-SHA2-128s (1100) | Falcon-512 (100) |
+  |---|---|---|---|
+  | Apple M5 Max, macOS, clang 21 | 105 | 989 (1044) | 81 |
+  | Apple M5 Max, Linux, GCC 14 | 113 | 1028 (1107) | 68 |
+  | Intel Xeon 6975P-C, GCC 13 | 121 | 901-916 (968) | 60 |
+  | Intel Xeon Platinum 8370C, GCC 13 | 119 | 749-751 (807) | 56 |
+  | AMD EPYC 7763, GCC 13 | 123 | 710-751 (760) | 58 |
+  | AMD EPYC 9V45, GCC 13 | 119 | 641-657 (690) | 57 |
+
+  The x86 rows are GitHub-hosted runners, two sets of 7 runs each. Data is under
+  [`results/`](results/), one directory per CPU. SLH-DSA is the only scheme near its weight, and one
+  run on the M5 under Linux was over it.
+- A signer can search for SLH-DSA signatures that cost more to verify. One found in 8 core-minutes
+  costs 2,634 SHA-256 compressions against about 2,194 for a random one. By the prototype's metric it
+  measures 1162 on the M5 under macOS, 1239 under Linux, 1093 on the Xeon 6975P-C and 862 on the
+  EPYC 7763. [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/) times the same signatures on
+  any machine with one command.
+- That metric times one Schnorr signature in a loop, and libsecp256k1 takes 5-12% longer on 1,024
+  different signatures than on one repeated (`tools/secp/schnorr_pool_bench.c`). SLH-DSA gains
+  nothing from repetition (`tools/slh/slh_pool.c`). Against different Schnorr signatures the same
+  signature comes to about 1045, 1104, 1026 and 820. A worst-case mixed block validates 0.5-1.4%
+  faster than Taproot's worst case on the M5
+  ([`slh_grinding.md`](results/arm64-apple-m5-max-darwin/slh_grinding.md)). So 1100 holds, with
+  almost no margin on one of four setups.
+- 1-in and 2-in transaction weights for each scheme, with serialized transactions.
+- About 126 million fuzz inputs over 18 core-hours under ASan and UBSan found no memory-safety bug.
+  They found one undefined-behaviour report in liboqs 0.16.0's ML-DSA path (fixed upstream in
+  0.17.0-rc1), and two prototype flags that break an assumption in one of Core's fuzz harnesses
   ([`fuzz.md`](results/arm64-apple-m5-max-darwin/fuzz.md)).
-- P-521 for the working group's CHECKSIGMUX design (2026-12-08, macOS and Linux on the M5, and x86 on an AMD
-  EPYC 7763): a P-521 verify plus key parse costs 11-16 BIP-340 checks with the fastest library measured (40-70 with OpenSSL's
-  default `Configure` build or BoringSSL). A single-key P-521 leaf gets a budget of 258-290 against a fair cost of 535-802, so
-  it does not fit. Charging the cost that fits would allow about 1.8-2.8x Taproot's worst-case validation
-  time (inferred). Hybrid SHRINCS + P-521 leaves fit
-  ([`FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md)). Measured the same way, SQIsign
-  costs 5400-7800 units against a budget of 375, and its dimension-4 variant 14500-50500 against 315.
 
-Not yet measured: slower ARM cores (Raspberry Pi), bare-metal x86, Intel for the PQ and P-521 benches.
+### P-521, P-384, secp384k1 and SQIsign under the CHECKSIGMUX budget
+
+Full note: [`docs/FINDINGS-2026-12-08-p521.md`](docs/FINDINGS-2026-12-08-p521.md). Fair cost of
+verify plus key parse, and the budget a single-key leaf gets at tree depth 0 and 1:
+
+| scheme, implementation | M5 Max | x86 (Xeon 6975P-C, EPYC 7763, EPYC 9V45) | budget | fits? |
+|---|---|---|---|---|
+| P-521, best library (OpenSSL nistp, AWS-LC) | 587 | 530, 536, 489 | 258 / 290 | no |
+| P-521, dedicated verifier (`tools/p521/fast/`) | 204 | 235, 230, 241 | 258 / 290 | yes |
+| P-384, best library (AWS-LC) | 386 | 328, 309, 290 | 204 / 236 | no |
+| P-384, dedicated verifier (`tools/p384/fast/`) | 150 | 199, 232, not run | 204 / 236 | yes on the M5 and Xeon; depth 1 only on the EPYC 7763 |
+| secp384k1, [callebtc/secp384k1](https://github.com/callebtc/secp384k1) | 135 | 142, 144, 145 | 203 / 235 | yes |
+| SQIsign, standard format | 6200-7800 | 5400-5900 | 375 | no, 15-21x over |
+
+- With off-the-shelf libraries a P-521 check costs 10-12 BIP-340 checks, 5.2-6.0x per byte, and a
+  single-key leaf cannot pay for it. P-384 with the same libraries is no cheaper per byte.
+- A verifier written for the job changes that. The two dedicated verifiers are variable-time,
+  verification-only C (with an arm64 NEON path, and for P-521 an x86-64 assembly path), and cost
+  2.0-2.3x BIP-340 per byte for P-521 and 2.0-3.1x for P-384. Each is differential-tested against
+  OpenSSL on 100,000 valid and 100,000 mutated signatures plus edge cases, in CI on the real CPU
+  before it is timed.
+- They were written by an AI agent and reviewed by other AI agents, not by a cryptographer. They are
+  measurement tools that show what is achievable, not consensus code.
+- Hybrid SHRINCS + P-521 leaves fit even with library P-521, because the SHRINCS signature brings its
+  own bytes.
+- All of these numbers divide by one repeated Schnorr signature. Library costs are 5-10% lower
+  against different signatures; the dedicated verifiers also gain from repetition, so theirs barely
+  move.
+
+Not yet measured: slower ARM cores (Raspberry Pi), bare-metal x86, an x86 assembly path for P-384.
 
 ## Layout
 
@@ -62,13 +95,15 @@ Not yet measured: slower ARM cores (Raspberry Pi), bare-metal x86, Intel for the
 | `scripts/` | build, bench, summary, Core test, SLH-DSA grinding, fuzzing and report tools |
 | `tools/slh/` | SLH-DSA compression counter, grinder, timer, and a Core bench patch |
 | `tools/fuzz/` | extra fuzz target patch, standalone liboqs fuzzer, UBSan suppression |
-| `tools/p521/` | P-521 verify bench (OpenSSL, AWS-LC, BoringSSL) timed against libsecp256k1 Schnorr |
+| `tools/p521/` | P-521 verify bench (OpenSSL, AWS-LC, BoringSSL) timed against libsecp256k1 Schnorr; `fast/` is the dedicated verifier with its differential test |
+| `tools/p384/fast/` | dedicated P-384 verifier, differential test and pool bench |
+| `tools/secp384k1/` | bench for callebtc/secp384k1 |
+| `tools/secp/` | BIP-340 over one repeated signature against pools of different ones |
 | `tools/iso/` | SQIsign verify bench (reference C, sqisign-rs) timed against libsecp256k1 Schnorr |
 | `tests/` | unit tests for the scripts (`python3 -m unittest discover -s tests`) and a Core functional test for transaction weights |
-| `contrib/` | material for other people: the ground-signature timing kit, and tested patches for the prototype in `contrib/upstream/` |
+| `contrib/` | material for other people: the ground-signature timing kit, and patches for the prototype in `contrib/upstream/` with the logs that verify them |
 | `results/<host_id>/` | raw data, the build manifest and generated summaries per machine |
 | `docs/` | design, findings, and the two AI reviews in `docs/reviews/` |
-| `contrib/upstream/` | patches prepared for the prototype (not sent), with the logs that verify them |
 
 The prototype's own `tools/pq_verify_bench.cpp` runs unchanged at a pinned
 commit. This repo builds it and parses its output. See `docs/DESIGN.md`.
@@ -76,9 +111,11 @@ commit. This repo builds it and parses its output. See `docs/DESIGN.md`.
 ## How this was made
 
 The scripts and notes were written with AI coding assistants (Claude), and two
-other models reviewed them (`docs/reviews/`). Every number in the results comes
-from a committed script and was rerun before publishing. Treat this as
-measurement and tooling for review, not as a proposal.
+other models reviewed them (`docs/reviews/`). The dedicated P-521 and P-384
+verifiers were written by Gemini and reviewed by separate Claude agents that did
+not see its conclusions. Every number in the results comes from a committed
+script and was rerun before publishing. Treat this as measurement and tooling
+for review, not as a proposal.
 
 ## Rerun
 
@@ -109,7 +146,8 @@ report the load average and any throttling with the result. The first build take
 
 **x86_64 on GitHub Actions.** `.github/workflows/x86-bench.yml` is started by hand (`gh workflow run
 x86-bench.yml`). On a hosted `ubuntu-24.04` runner it runs the unit tests, then `scripts/ci_bench.sh`: the
-builds, then two sets of the PQ verify bench, the SLH-DSA ground-signature kit and the P-521 bench. Results go
+builds, the differential tests of the dedicated verifiers, the repeated-signature checks, then two sets of
+the PQ verify bench, the SLH-DSA ground-signature kit and the P-521, P-384 and secp384k1 benches. Results go
 to the run summary and to a `results` artifact, with the runner's CPU and image in `runner.txt`. Hosted runners
 are shared VMs, so treat their numbers as one more platform, not a quiet one.
 

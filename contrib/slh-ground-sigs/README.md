@@ -49,9 +49,17 @@ then the table:
 - `ok`: 1 if every verify of that signature succeeded. Any other value fails
   the run.
 
-On an Apple M5 Max the result is about 970 for `random` and 1155 for
-`ground_L2`. Your numbers are the ones that count. Please send back
+On an Apple M5 Max under macOS the result is about 974 for `random` and 1162
+for `ground_L2` in the `fair_weight` column, and 824 and 983 in
+`checksig_weight`. Your numbers are the ones that count. Please send back
 `summary.txt`.
+
+Both columns divide by one Schnorr signature verified in a loop, as the
+prototype's bench does. libsecp256k1 takes 5-12% longer on different signatures
+than on one repeated, and SLH-DSA does not (`tools/secp/schnorr_pool_bench.c`,
+`tools/slh/slh_pool.c` in this repository). So against a block of different
+Schnorr signatures the weights here are too high by that much: `ground_L2` is
+about 1045 on the M5, not 1162.
 
 ## Where the signatures come from
 

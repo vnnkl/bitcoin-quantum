@@ -59,7 +59,11 @@ The 1700 comes from the 3894-compression worst case on arm64 (fair weight 1693.6
 [`docs/FINDINGS-2026-12-07-arm64.md`](../../../docs/FINDINGS-2026-12-07-arm64.md) section 6.
 Blockstream's SHRINCS parameter report gives the same worst case, 3,893. No test pins the value.
 
-The number is provisional. 1700 covers the worst case on macOS. Under Linux and GCC on the same
+The number is provisional, and the case for raising the weight at all is weaker than it looked on
+2026-12-07: measured against different Schnorr signatures, not one repeated, the ground signature
+is at about 1045-1104 on the M5 and under 1100 on the x86 CPUs tried (section 6 of that note). 1100
+holds with almost no margin; 1700 is what removes the dependence on how hard grinding is. 1700 covers
+the worst case on macOS. Under Linux and GCC on the same
 chip it would need about 1800-1830 (inferred,
 [`NOTE.md`](../../../results/aarch64-apple-m5-max-orbstack-linux/NOTE.md)). The patch shows the
 mechanics and that honest spends still fit; the value should come from the slowest platform
