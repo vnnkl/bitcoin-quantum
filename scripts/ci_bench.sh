@@ -70,6 +70,12 @@ main() {
     scripts/build_deps.sh
     scripts/build_p521.sh
     rm -f "$OUT/verdicts.txt"
+    # The unit tests run before anything is built, so the OpenSSL differential test of
+    # tools/p521/fast would be skipped there; run it here, on this CPU, and keep its output.
+    if [ -x "$P521_DIR/bin/test_p521_fast" ]; then
+      log "differential test of tools/p521/fast against OpenSSL"
+      "$P521_DIR/bin/test_p521_fast" | tee "$OUT/test_p521_fast.txt"
+    fi
     cp "$BUILD_DIR/manifest.json" "$OUT/manifest.json"
     cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
   fi
