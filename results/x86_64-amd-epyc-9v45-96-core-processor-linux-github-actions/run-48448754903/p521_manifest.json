@@ -199,7 +199,6 @@
         "flag=-DSECP384K1_BUILD_EXHAUSTIVE_TESTS=OFF",
         "flag=-DSECP384K1_BUILD_CTIME_TESTS=OFF",
         "flag=-DSECP384K1_INSTALL=ON",
-        "flag=-DCMAKE_INSTALL_PREFIX=/home/runner/work/bitcoin-quantum/bitcoin-quantum/build/p521/secp384k1",
         "flag=-DCMAKE_INSTALL_LIBDIR=lib"
       ],
       "path": "secp384k1/lib/libsecp384k1.a",

@@ -216,14 +216,14 @@ build_secp384k1() {
     -DSECP384K1_ENABLE_MODULE_ECDH=OFF -DSECP384K1_ENABLE_MODULE_MUSIG=OFF
     -DSECP384K1_ENABLE_MODULE_ELLSWIFT=OFF -DSECP384K1_ENABLE_MODULE_SILENTPAYMENTS=OFF
     -DSECP384K1_BUILD_BENCHMARK=OFF -DSECP384K1_BUILD_TESTS=OFF -DSECP384K1_BUILD_EXHAUSTIVE_TESTS=OFF
-    -DSECP384K1_BUILD_CTIME_TESTS=OFF -DSECP384K1_INSTALL=ON -DCMAKE_INSTALL_PREFIX="$inst"
-    -DCMAKE_INSTALL_LIBDIR=lib)
+    -DSECP384K1_BUILD_CTIME_TESTS=OFF -DSECP384K1_INSTALL=ON -DCMAKE_INSTALL_LIBDIR=lib)
   local inputs=("commit=$SECP384K1_COMMIT" "compiler=$COMPILER" "cmake=$CMAKE_VERSION")
   for f in "${flags[@]}"; do inputs+=("flag=$f"); done
   if ! manifest fresh "$MANIFEST" lib-secp384k1 "$art" "${inputs[@]}"; then
     log "building secp384k1"
     rm -rf "$bld" "$inst"
-    cmake -S "$src" -B "$bld" "${flags[@]}" >"$P521_DIR/secp384k1-cmake.log" 2>&1 \
+    # The install prefix is an absolute path: pass it here, keep it out of the manifest inputs.
+    cmake -S "$src" -B "$bld" "${flags[@]}" -DCMAKE_INSTALL_PREFIX="$inst" >"$P521_DIR/secp384k1-cmake.log" 2>&1 \
       || die "secp384k1 configure failed, see $P521_DIR/secp384k1-cmake.log"
     { cmake --build "$bld" -j "$JOBS" && cmake --install "$bld"; } >"$P521_DIR/secp384k1-build.log" 2>&1 \
       || die "secp384k1 build failed, see $P521_DIR/secp384k1-build.log"
