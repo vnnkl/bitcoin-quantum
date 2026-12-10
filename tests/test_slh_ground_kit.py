@@ -79,13 +79,23 @@ SIGS_CSV = ("id,label,key,pk,msg,R,compressions,sha256\n"
 
 
 def round_csv(rows):
-    """rows: (id, ok, slh_min, slh_med, schnorr_min, schnorr_med), in slh_time's CSV layout."""
-    head = "id,ok,slh_min_us,slh_med_us,schnorr_min_us,schnorr_med_us,k,liboqs\n"
-    return head + "".join(f"{i},{ok},{a},{b},{c},{d},11,0.16.0\n" for i, ok, a, b, c, d in rows)
+    """rows: (id, ok, slh_min, slh_med, schnorr_min, schnorr_med, checksig_min, checksig_med),
+    in slh_time's CSV layout."""
+    head = ("id,ok,slh_min_us,slh_med_us,schnorr_min_us,schnorr_med_us,"
+            "checksig_min_us,checksig_med_us,k,liboqs\n")
+    return head + "".join(",".join(map(str, r)) + ",11,0.16.0\n" for r in rows)
+
+
+def ci_sha_units(table_txt):
+    """scripts/ci_bench.sh's sha_units(), run on a table.txt."""
+    script = (ROOT / "scripts" / "ci_bench.sh").read_text()
+    awk = script.split("sha_units() { # table.txt\n", 1)[1].split("\n}", 1)[0]
+    return subprocess.run(["bash", "-c", f"sha_units() {{\n{awk}\n}}\nsha_units \"$1\"", "_", table_txt],
+                          capture_output=True, text=True).stdout.split()
 
 
 class TableAwk(unittest.TestCase):
-    """table.awk turns per-round timer CSVs into table.txt; ci_bench.sh reads columns 3 and 6."""
+    """table.awk turns per-round timer CSVs into table.txt; ci_bench.sh reads it for --sha-units."""
 
     def table(self, rounds):
         with tempfile.TemporaryDirectory() as d:
@@ -94,34 +104,45 @@ class TableAwk(unittest.TestCase):
             for n, rows in enumerate(rounds, 1):
                 (Path(d) / f"round{n}.csv").write_text(round_csv(rows))
                 paths.append(str(Path(d) / f"round{n}.csv"))
-            return subprocess.run(["awk", "-F,", "-v", "weight=1100", "-f", str(kit.KIT / "table.awk"),
-                                   str(Path(d) / "sigs.csv"), *paths], capture_output=True, text=True)
+            p = subprocess.run(["awk", "-F,", "-v", "weight=1100", "-f", str(kit.KIT / "table.awk"),
+                                str(Path(d) / "sigs.csv"), *paths], capture_output=True, text=True)
+            (Path(d) / "table.txt").write_text(p.stdout)
+            p.sha_units = ci_sha_units(str(Path(d) / "table.txt"))
+            return p
 
     def row(self, out, label):
         return next(line.split() for line in out.splitlines() if line.split()[1:2] == [label])
 
-    def test_fair_weight_is_the_ratio_of_medians(self):
+    def test_prototype_weight_is_the_ratio_of_medians_against_bare_verify(self):
         # min ratio 50 * 400 / 10 = 2000; median ratio 50 * 500 / 20 = 1250
-        rounds = [[(0, 1, 400, 500, 10, 20), (1, 1, 400, 500, 10, 20)]] * 3
+        rounds = [[(0, 1, 400, 500, 10, 20, 12, 25), (1, 1, 400, 500, 10, 20, 12, 25)]] * 3
         p = self.table(rounds)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         row = self.row(p.stdout, "ground_L2")
         self.assertEqual(row[3:6], ["500.00", "20.0000", "1250.0"])
+        self.assertEqual(row[7], "+13.6%")
+
+    def test_checksig_weight_is_against_parse_plus_verify(self):
+        rounds = [[(0, 1, 400, 500, 10, 20, 12, 25), (1, 1, 400, 500, 10, 20, 12, 25)]] * 3
+        row = self.row(self.table(rounds).stdout, "ground_L2")
+        self.assertEqual(row[8:10], ["25.0000", "1000.0"])
+        self.assertEqual(row[-1], "1")
 
     def test_median_over_rounds_and_range(self):
-        rounds = [[(0, 1, 1, 400, 1, 20), (1, 1, 1, 400, 1, 20)],
-                  [(0, 1, 1, 500, 1, 20), (1, 1, 1, 500, 1, 20)],
-                  [(0, 1, 1, 600, 1, 20), (1, 1, 1, 600, 1, 20)]]
+        rounds = [[(0, 1, 1, 400, 1, 20, 1, 25), (1, 1, 1, 400, 1, 20, 1, 25)],
+                  [(0, 1, 1, 500, 1, 20, 1, 25), (1, 1, 1, 500, 1, 20, 1, 25)],
+                  [(0, 1, 1, 600, 1, 20, 1, 25), (1, 1, 1, 600, 1, 20, 1, 25)]]
         row = self.row(self.table(rounds).stdout, "typical")
         self.assertEqual(row[5:7], ["1250.0", "[1000.0..1500.0]"])
 
-    def test_sha_units_columns_stay_where_ci_bench_reads_them(self):
-        rounds = [[(0, 1, 1, 500, 1, 20), (1, 1, 1, 527, 1, 20)]]
-        row = self.row(self.table(rounds).stdout, "ground_L2")
-        self.assertEqual((row[2], row[5]), ("2634", "1317.5"))
+    def test_ci_sha_units_use_the_checksig_weight(self):
+        rounds = [[(0, 1, 1, 500, 1, 20, 1, 25), (1, 1, 1, 527, 1, 20, 1, 25)]]
+        p = self.table(rounds)
+        # 50 * 527 / 25 = 1054.0 over 2634 compressions
+        self.assertEqual(p.sha_units, ["0.4002", "1054.0", "2634"])
 
     def test_failed_verify_fails_the_table(self):
-        rounds = [[(0, 1, 1, 500, 1, 20), (1, 0, 1, 500, 1, 20)]]
+        rounds = [[(0, 1, 1, 500, 1, 20, 1, 25), (1, 0, 1, 500, 1, 20, 1, 25)]]
         p = self.table(rounds)
         self.assertEqual(p.returncode, 1)
         self.assertIn("FAIL", p.stdout)

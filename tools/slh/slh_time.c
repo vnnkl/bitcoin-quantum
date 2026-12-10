@@ -4,11 +4,14 @@
  * BIP340 Schnorr verification with libsecp256k1 in the same process.
  *
  * Input: records pk[32] || msg[32] || sig[7856] (see slhx.c).
- * For each record, takes k samples of each, alternating: one SLH-DSA verify and
- * one batch of SCHNORR_BATCH Schnorr checks (per-call mean), swapping which goes
- * first on every sample. Both see the same drift and load. A Schnorr check is
- * x-only key parse + BIP340 verify, as a tapscript CHECKSIG does it and as
- * tools/p521 and tools/iso time it. Output CSV per record: min and median of each.
+ * For each record, takes k samples of three things, reversing their order on every
+ * other sample so all see the same drift and load:
+ *   slh       one SLH-DSA verify;
+ *   schnorr   a batch of SCHNORR_BATCH bare secp256k1_schnorrsig_verify calls on a parsed
+ *             key (per-call mean), the prototype's baseline in tools/pq_verify_bench.cpp;
+ *   checksig  the same with x-only key parse + verify per call, what a tapscript CHECKSIG
+ *             does and what tools/p521 and tools/iso time.
+ * Output CSV per record: min and median of each.
  *
  * Usage: slh_time <records.bin> <k>
  */
@@ -32,6 +35,7 @@
 typedef struct
 {
   secp256k1_context *ctx;
+  secp256k1_xonly_pubkey xpk;
   unsigned char pk[32];
   unsigned char sig[64];
   unsigned char msg[32];
@@ -55,7 +59,6 @@ static int schnorr_setup(schnorr_ref *s)
 {
   unsigned char seckey[32];
   secp256k1_keypair kp;
-  secp256k1_xonly_pubkey xpk;
   for (int i = 0; i < 32; ++i)
   {
     s->msg[i] = (unsigned char)(i * 7 + 1);
@@ -63,13 +66,18 @@ static int schnorr_setup(schnorr_ref *s)
   }
   s->ctx = secp256k1_context_create(SECP256K1_CONTEXT_NONE);
   return s->ctx && secp256k1_keypair_create(s->ctx, &kp, seckey) &&
-         secp256k1_keypair_xonly_pub(s->ctx, &xpk, NULL, &kp) &&
-         secp256k1_xonly_pubkey_serialize(s->ctx, s->pk, &xpk) &&
+         secp256k1_keypair_xonly_pub(s->ctx, &s->xpk, NULL, &kp) &&
+         secp256k1_xonly_pubkey_serialize(s->ctx, s->pk, &s->xpk) &&
          secp256k1_schnorrsig_sign32(s->ctx, s->sig, s->msg, &kp, NULL) &&
-         secp256k1_schnorrsig_verify(s->ctx, s->sig, s->msg, 32, &xpk);
+         secp256k1_schnorrsig_verify(s->ctx, s->sig, s->msg, 32, &s->xpk);
 }
 
-static int schnorr_check(const schnorr_ref *s)
+static int schnorr_verify(const schnorr_ref *s)
+{
+  return secp256k1_schnorrsig_verify(s->ctx, s->sig, s->msg, 32, &s->xpk);
+}
+
+static int schnorr_checksig(const schnorr_ref *s)
 {
   secp256k1_xonly_pubkey xpk;
   return secp256k1_xonly_pubkey_parse(s->ctx, &xpk, s->pk) &&
@@ -77,19 +85,19 @@ static int schnorr_check(const schnorr_ref *s)
 }
 
 /* Per-call mean of one batch; returns -1 if any verify failed. */
-static double schnorr_sample(const schnorr_ref *s)
+static double schnorr_sample(const schnorr_ref *s, int (*check)(const schnorr_ref *))
 {
   int ok = 0;
   double t0 = now_us();
   for (int i = 0; i < SCHNORR_BATCH; i++)
-    ok += schnorr_check(s);
+    ok += check(s);
   double dt = (now_us() - t0) / SCHNORR_BATCH;
   return ok == SCHNORR_BATCH ? dt : -1;
 }
 
 int main(int argc, char **argv)
 {
-  static double slh[MAX_K], sch[MAX_K];
+  static double slh[MAX_K], sch[MAX_K], chk[MAX_K];
   unsigned char rec[REC_SZ];
   schnorr_ref s;
   int k = argc == 3 ? atoi(argv[2]) : 0;
@@ -111,7 +119,8 @@ int main(int argc, char **argv)
     fprintf(stderr, "slh_time: setup failed\n");
     return 1;
   }
-  printf("id,ok,slh_min_us,slh_med_us,schnorr_min_us,schnorr_med_us,k,liboqs\n");
+  printf("id,ok,slh_min_us,slh_med_us,schnorr_min_us,schnorr_med_us,checksig_min_us,checksig_med_us,"
+         "k,liboqs\n");
   for (long id = 0; fread(rec, 1, REC_SZ, f) == REC_SZ; id++)
   {
     const unsigned char *pk = rec, *msg = rec + PK_SZ, *sig = rec + PK_SZ + MSG_SZ;
@@ -119,18 +128,25 @@ int main(int argc, char **argv)
     for (int i = 0; i < k; i++)
     {
       if (i & 1)
-        sch[i] = schnorr_sample(&s);
+      {
+        chk[i] = schnorr_sample(&s, schnorr_checksig);
+        sch[i] = schnorr_sample(&s, schnorr_verify);
+      }
       double t0 = now_us();
       ok &= OQS_SIG_verify(oqs, msg, MSG_SZ, sig, SIG_SZ, pk) == OQS_SUCCESS;
       slh[i] = now_us() - t0;
       if (!(i & 1))
-        sch[i] = schnorr_sample(&s);
-      ok &= sch[i] > 0;
+      {
+        sch[i] = schnorr_sample(&s, schnorr_verify);
+        chk[i] = schnorr_sample(&s, schnorr_checksig);
+      }
+      ok &= sch[i] > 0 && chk[i] > 0;
     }
     qsort(slh, k, sizeof(double), cmp_double);
     qsort(sch, k, sizeof(double), cmp_double);
-    printf("%ld,%d,%.3f,%.3f,%.4f,%.4f,%d,%s\n", id, ok, slh[0], slh[k / 2], sch[0], sch[k / 2], k,
-           OQS_version());
+    qsort(chk, k, sizeof(double), cmp_double);
+    printf("%ld,%d,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%d,%s\n", id, ok, slh[0], slh[k / 2], sch[0],
+           sch[k / 2], chk[0], chk[k / 2], k, OQS_version());
     fflush(stdout);
   }
   fclose(f);

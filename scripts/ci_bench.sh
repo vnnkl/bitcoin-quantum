@@ -31,9 +31,10 @@ wants() { case " $BENCHES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 log() { printf '[ci_bench] %s\n' "$*"; }
 
-# Fair weight per compression of the heaviest ground signature (ground_L2, 2634 compressions).
+# Fair weight per compression of the heaviest ground signature (ground_L2, 2634 compressions),
+# against parse + verify (checksig_weight, column 10) like the P-521 bench's own fair costs.
 sha_units() { # table.txt
-  awk '$2 == "ground_L2" { printf "%.4f %s %s\n", $6 / $3, $6, $3 }' "$1"
+  awk '$2 == "ground_L2" { printf "%.4f %s %s\n", $10 / $3, $10, $3 }' "$1"
 }
 
 run_set() { # suffix kit_run
