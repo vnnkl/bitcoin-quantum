@@ -118,7 +118,11 @@ Limits of these numbers:
   input variation, while ML-DSA and Falcon in the same processes stay within 2–3%.
   Section 6 covers what a signer who chooses the signature can do with this.
 - Each bench verifies one signature repeatedly, so key and signature stay hot in
-  L1 cache. A real block streams distinct signatures.
+  L1 cache. A real block streams distinct signatures. Measured on 2026-12-10:
+  this makes the Schnorr side 11% faster than 1,024 different signatures in
+  turn here (12% under Linux, 7% on an Intel Xeon), while SLH-DSA gains nothing.
+  The fair weights in this section are therefore too high by about that much
+  against real Schnorr traffic. Section 6 has the numbers.
 - The machine was not idle. These runs used the final build flags at load
   average 6–7 on 18 cores. An earlier build at load 35–75 gave medians within
   2% (SLH-DSA 967.3, max 1031.1). SLH-DSA moves most between runs because each
@@ -219,8 +223,36 @@ may therefore be too low on arm64 and only just enough on his Xeon.
 `contrib/slh-ground-sigs/` lets anyone time the same five signatures against
 their own liboqs and libsecp256k1 builds with one command.
 
+Update, 2026-12-10: the Schnorr side of this metric is one signature verified
+in a loop, in the prototype's bench and in ours. `tools/secp/schnorr_pool_bench.c`
+times the same verify over 1,024 different signatures, and `tools/slh/slh_pool.c`
+does the equivalent for SLH-DSA. Median of three runs each; table and data are
+in `docs/FINDINGS-2026-12-08-p521.md`, "The BIP-340 baseline repeats one
+signature".
+
+| platform | ground_L2, fixed Schnorr signature (prototype's metric) | Schnorr slower over different signatures | ground_L2 against different signatures |
+|---|---|---|---|
+| M5 Max, macOS | 1162 | 11.3% | about 1045 |
+| M5 Max, Linux, GCC 14 | 1239 | 12.2% (three runs: 11.4-12.5%) | about 1104 (1101-1112) |
+| Intel Xeon 6975P-C | 1094 | 6.6% | about 1026 |
+
+- Measured: the middle column, and that SLH-DSA verification is no faster when
+  one signature is repeated (0.0-0.6%).
+- Inferred: the right column is the left one divided by the middle one.
+- So the ground signature exceeds 1100 by the prototype's own metric on the M5,
+  but against Schnorr verification of different signatures it is under 1100 on
+  macOS and on the Xeon, and at 1100 within noise under Linux on the M5. A block
+  holds different signatures, and a worst-case Taproot block can use a new one
+  every second check for the same budget, so this is the comparison that bears on
+  validation time. It agrees with the block-level result below.
+- The 2026-12-07 figures above (1155, 968) were also taken against the fixed
+  signature, with the fastest sample of each side. The kit now reports medians
+  (1162).
+
 So on this machine 1100 fails the prototype's own metric for a signer who
-chooses the signature, while the block-level worst case still holds, by a margin
+chooses the signature, but that metric flatters Schnorr by 7-12%. Against
+different Schnorr signatures 1100 holds on two of the three setups and is at the
+limit on the third, and the block-level worst case holds, by a margin
 of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum (fair
 weight 1693.6) on macOS with no assumption about grinding. Under Linux and GCC
 on the same chip the same maximum works out to about 1800-1830 (inferred from

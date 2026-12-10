@@ -132,3 +132,14 @@ Measured, ground_L2, median over 7 rounds, the two runs:
 - The parse + verify weight gives 0.3988 units per SHA256 compression (1050.5 / 2634). The
   P-521 reports (`p521.md`, `p521_rerun.md`) now use it in place of 0.4688, which divided by a
   Schnorr time without the key parse while the P-521 fair costs include it.
+
+## One repeated signature against different ones, 2026-12-10
+
+`schnorr_pool.txt`, `slh_pool.txt`: `tools/secp/schnorr_pool_bench.c` (2,001 rounds, three runs)
+and `tools/slh/slh_pool.c` (256 random signatures, k = 21, three runs) in the same container
+recipe, against the same `secp` and `oqs-install-strict` builds as the kit rerun above.
+
+Measured: BIP-340 over 1,024 different signatures is 9.7-10.4% slower than the fixed one with the
+key parse and 11.4-12.5% slower without it. SLH-DSA verified in turn is within 1.6% of each
+signature repeated (0.984-1.007). So ground_L2's 1239 against the fixed Schnorr signature is about
+1104 against different ones (inferred: 1239 / 1.122).

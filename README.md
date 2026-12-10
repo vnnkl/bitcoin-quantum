@@ -28,7 +28,12 @@ Apple M5 Max (arm64, macOS), 2026-12-07. Full note with every caveat:
   SLH-DSA 708 (worst run 766), Falcon 58, all under their weights
   ([`NOTE.md`](results/x86_64-amd-epyc-7763-64-core-processor-linux-github-actions/NOTE.md)).
 - A signer can grind SLH-DSA signatures that cost more to verify. One ground for
-  8 core-minutes measures 1155 here, over 1100. On an x86 AMD EPYC
+  8 core-minutes measures 1155 here, over 1100, by the prototype's metric. That
+  metric times one Schnorr signature in a loop, which runs 11% faster here than
+  different signatures do (7% on an Intel Xeon); SLH-DSA gains nothing from
+  repetition. Against different Schnorr signatures the ground signature is about
+  1045 here, 1104 under Linux on the same chip and 1026 on the Xeon
+  (`tools/secp/schnorr_pool_bench.c`, `tools/slh/slh_pool.c`). On an x86 AMD EPYC
   7763 it measures 854 (GitHub runner, measured with
   [`contrib/slh-ground-sigs/`](contrib/slh-ground-sigs/)); the author's Xeon is not measured. A worst-case mixed block still
   validates 0.5-1.4% faster than Taproot's worst case
