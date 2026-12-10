@@ -195,9 +195,15 @@ int main(int argc, char **argv) {
         }
     }
 
+#ifdef P521_FAST_PORTABLE
+    printf("impl fast-portable\n");
+    printf("version %s\n", p521_fast_version());
+    printf("ec_method fast-portable\n");
+#else
     printf("impl fast\n");
     printf("version %s\n", p521_fast_version());
     printf("ec_method fast\n");
+#endif
     printf("rounds %ld\n", rounds);
     for (int op = 0; op < N_OPS; ++op) {
         double *s = samples + op * rounds;

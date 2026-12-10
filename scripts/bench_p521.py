@@ -20,11 +20,13 @@ import p521_report  # noqa: E402
 from bench_verify import _host_id_arg, _int_in, _out_path, cpu_name, host_id, os_version  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-IMPLS = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast")
+IMPLS = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable")
 OPS = ("schnorr_bip340", "p521_ecdsa_verify", "p521_schnorr_core", "p521_parse_compressed")
-REQUIRED_OPS = {"fast": ("schnorr_bip340", "p521_schnorr_core", "p521_parse_compressed")}
+FAST_OPS = ("schnorr_bip340", "p521_schnorr_core", "p521_parse_compressed")  # no ECDSA in tools/p521/fast
+REQUIRED_OPS = {"fast": FAST_OPS, "fast-portable": FAST_OPS}
 # Guards that each OpenSSL build really runs the P-521 code it is labelled with.
-EC_METHOD = {"openssl": "generic", "openssl-nistp": "nistp521", "awslc": "builtin", "boringssl": "builtin", "fast": "fast"}
+EC_METHOD = {"openssl": "generic", "openssl-nistp": "nistp521", "awslc": "builtin", "boringssl": "builtin", "fast": "fast",
+             "fast-portable": "fast-portable"}
 NUM = r"([0-9]+(?:\.[0-9]+)?)"
 OP_RE = re.compile(rf"^op (\S+) batch (\d+) median_us {NUM} min_us {NUM}$")
 KV_RE = re.compile(r"^(impl|version|ec_method|rounds) (.+)$")

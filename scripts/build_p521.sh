@@ -6,11 +6,13 @@
 #   openssl-nistp    OpenSSL with enable-ec_nistp_64_gcc_128 (64-bit P-521 field code)
 #   awslc            AWS-LC (s2n-bignum P-521 assembly on arm64 and x86_64)
 #   boringssl        BoringSSL
-#   fast             Self-contained portable C Schnorr-core verifier (tools/p521/fast)
+#   fast             tools/p521/fast, a variable-time Schnorr-core verifier: 64-bit C, plus a NEON
+#                    squaring path on arm64
+#   fast-portable    the same built with -DP521_FAST_PORTABLE: 64-bit C only (what x86_64 runs)
 #
 # Env: P521_DIR (default ./build/p521; sources in $P521_DIR/src), VENDOR_DIR (holds bitcoin/ at Core
 # v32.1; default ./vendor, else the main checkout's vendor/ when this is a git worktree, read-only),
-# JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl fast").
+# JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl fast fast-portable").
 # An artifact is reused only if the manifest records the same inputs and its hash still matches.
 set -euo pipefail
 
@@ -21,7 +23,7 @@ MANIFEST="$P521_DIR/manifest.json"
 MANIFEST_PY="$ROOT/scripts/manifest.py"
 BENCH_SRC="$ROOT/tools/p521/p521_bench.c"
 JOBS="${JOBS:-8}"
-P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast}" # set but empty: libsecp256k1 only
+P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast fast-portable}" # set but empty: libsecp256k1 only
 
 OPENSSL_URL=https://github.com/openssl/openssl.git
 OPENSSL_COMMIT=c8bd5a57108599ac650bbae77fcabe3109dab2e8   # tag openssl-3.6.5
@@ -192,30 +194,31 @@ build_bench() { # variant
   manifest record "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"
 }
 
-build_fast() {
-  local dir="$ROOT/tools/p521/fast"
-  local art="bin/p521_bench_fast" out="$P521_DIR/bin/p521_bench_fast"
+build_fast() { # variant extra-cflags...
+  local variant="$1"; shift
+  local dir="$ROOT/tools/p521/fast" extra="$*"
+  local art="bin/p521_bench_$variant" out="$P521_DIR/bin/p521_bench_$variant"
   local inputs=(
     "fast_h=$(manifest sha256 "$dir/p521_fast.h")"
     "fast_c=$(manifest sha256 "$dir/p521_fast.c")"
     "bench_c=$(manifest sha256 "$dir/p521_fast_bench.c")"
-    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS $extra"
     "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
-  if ! manifest fresh "$MANIFEST" "bench-fast" "$art" "${inputs[@]}"; then
-    log "building bench (fast)"
+  if ! manifest fresh "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"; then
+    log "building bench ($variant)"
     mkdir -p "$P521_DIR/bin"
     rm -f "$out" "$out.fast.o" "$out.bench.o"
     # shellcheck disable=SC2086
-    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
-      || die "fast core compile failed"
+    cc $BENCH_CFLAGS $extra -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
+      || die "fast core compile failed ($variant)"
     # shellcheck disable=SC2086
-    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -I "$P521_DIR/secp/include" \
-      -c "$dir/p521_fast_bench.c" -o "$out.bench.o" || die "bench (fast) compile failed"
+    cc $BENCH_CFLAGS $extra -Wall -Wextra -I "$dir" -I "$P521_DIR/secp/include" \
+      -c "$dir/p521_fast_bench.c" -o "$out.bench.o" || die "bench ($variant) compile failed"
     cc "$out.fast.o" "$out.bench.o" "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" \
-      || die "bench (fast) link failed"
+      || die "bench ($variant) link failed"
     rm -f "$out.fast.o" "$out.bench.o"
   fi
-  manifest record "$MANIFEST" "bench-fast" "$art" "${inputs[@]}"
+  manifest record "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"
 }
 
 build_fast_test() {
@@ -261,8 +264,11 @@ build_impl() { # variant
       fetch_pinned boringssl "$BORINGSSL_URL" "$BORINGSSL_COMMIT"
       build_cmake_crypto boringssl "$SRC_DIR/boringssl" -DBUILD_TESTING=OFF ;;
     fast)
-      build_fast
+      build_fast fast
       build_fast_test
+      return ;;
+    fast-portable)
+      build_fast fast-portable -DP521_FAST_PORTABLE
       return ;;
     *) die "unknown implementation $1" ;;
   esac

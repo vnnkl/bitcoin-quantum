@@ -16,7 +16,8 @@
 #include <pthread.h>
 #include <string.h>
 
-#if defined(__aarch64__) && !defined(P521_FAST_PORTABLE)
+/* The NEON path needs unsigned __int128, so P521_NO_INT128 also selects the portable path. */
+#if defined(__aarch64__) && !defined(P521_FAST_PORTABLE) && !defined(P521_NO_INT128)
 #include <arm_neon.h>
 #define P521_USE_NEON 1
 #endif
@@ -1397,9 +1398,6 @@ static inline int u64_bitlen(uint64_t x) {
     int n = 0;
     while (x) { x >>= 1; ++n; }
     return n;
-static inline uint64_t u128_hi(p521_u128 v) {
-    return v.hi;
-}
 #endif
 }
 

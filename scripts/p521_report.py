@@ -20,7 +20,7 @@ SCHNORR = "schnorr_bip340"
 PARSE = "p521_parse_compressed"
 OPS = ("p521_ecdsa_verify", "p521_schnorr_core", PARSE)
 VERIFY_OPS = ("p521_ecdsa_verify", "p521_schnorr_core")
-IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast")
+IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable")
 REQUIRED = {"schema": int, "host_id": str, "run": int, "impl": str, "op": str, "median_us": float,
             "schnorr_us": float, "fair_cost": float, "platform": dict}
 

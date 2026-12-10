@@ -384,6 +384,10 @@ static int openssl_schnorr_oracle(const EC_GROUP *group, const BIGNUM *p, const 
     if (!pub || !r || !rx || !s || !e || !neg_e || !x || !y)
         fail("OpenSSL allocation failed", -1);
 
+    /* The oracle is p521_fast.h's contract, which is stricter than the p521_schnorr_core op in
+     * tools/p521/p521_bench.c: fast rejects s >= n and e >= n (as BIP-340 rejects s >= n), while
+     * the bench op hands s and e to EC_POINT_mul, which reduces them mod n, so it accepts s + n
+     * and e + n. For canonical s, e < n the two agree; the timed inputs are canonical. */
     if ((pub_comp[0] == 0x02 || pub_comp[0] == 0x03) &&
         EC_POINT_oct2point(group, pub, pub_comp, P521_COMPRESSED_BYTES, ctx) == 1 &&
         BN_cmp(rx, p) < 0 && BN_cmp(s, order) < 0 && BN_cmp(e, order) < 0) {

@@ -31,6 +31,24 @@ class FastBenchFormat(unittest.TestCase):
         self.assertIn("Schnorr core + parse 161 (fast).", md)
 
 
+class FastPortableFormat(unittest.TestCase):
+    """fast-portable is the same verifier built with -DP521_FAST_PORTABLE: plain 64-bit C on every
+    CPU, the code x86_64 runs. It is its own impl so arm64 reports show both."""
+
+    def test_portable_output_parses_and_is_checked(self):
+        out = FAST_OUT.replace("impl fast", "impl fast-portable").replace("ec_method fast",
+                                                                          "ec_method fast-portable")
+        p = bp.parse_bench_output(out)
+        bp.check_identity(p, "fast-portable")
+        self.assertIn("fast-portable", bp.IMPLS)
+        self.assertIn("fast-portable", rep.IMPL_ORDER)
+
+    def test_neon_binary_cannot_pass_as_portable(self):
+        p = bp.parse_bench_output(FAST_OUT)
+        with self.assertRaises(Exception):
+            bp.check_identity(p, "fast-portable")
+
+
 class FastDifferential(unittest.TestCase):
     def test_differential_against_openssl(self):
         p521_dir = os.environ.get("P521_DIR", os.path.join(ROOT, "build", "p521"))
