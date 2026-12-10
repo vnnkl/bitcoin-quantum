@@ -14,6 +14,9 @@
  * the same drift and load. Before timing, a valid signature must verify and a tampered one must fail
  * for every operation; any failure during timing also aborts.
  *
+ * Built with -DBENCH_CURVE=384 the same code times P-384 (secp384r1) instead, with 48-byte scalars, a
+ * 49-byte compressed key and op names p384_*.
+ *
  * Usage: p521_bench <rounds>   (1..100001)
  */
 #define _GNU_SOURCE 1 /* clock_gettime and CLOCK_MONOTONIC_RAW under -std=c11 on glibc */
@@ -38,14 +41,27 @@
 #define P521_IMPL "unknown"
 #endif
 
+#ifndef BENCH_CURVE
+#define BENCH_CURVE 521
+#endif
+#if BENCH_CURVE == 521
+#define CURVE_NID NID_secp521r1
 #define FIELD_BYTES 66
+#define CURVE_TAG "p521"
+#elif BENCH_CURVE == 384
+#define CURVE_NID NID_secp384r1
+#define FIELD_BYTES 48
+#define CURVE_TAG "p384"
+#else
+#error "BENCH_CURVE must be 521 or 384"
+#endif
 #define COMPRESSED_BYTES (1 + FIELD_BYTES)
 #define MAX_ROUNDS 100001
 #define N_OPS 4
 
 enum { OP_SCHNORR, OP_ECDSA, OP_SCORE, OP_PARSE };
-static const char *const OP_NAMES[N_OPS] = {"schnorr_bip340", "p521_ecdsa_verify", "p521_schnorr_core",
-                                             "p521_parse_compressed"};
+static const char *const OP_NAMES[N_OPS] = {"schnorr_bip340", CURVE_TAG "_ecdsa_verify", CURVE_TAG "_schnorr_core",
+                                             CURVE_TAG "_parse_compressed"};
 static const int OP_BATCH[N_OPS] = {16, 4, 4, 4};
 
 typedef struct
@@ -137,7 +153,7 @@ static void to_bytes(const BIGNUM *v, unsigned char out[FIELD_BYTES])
 static void p521_setup(p521_ref *p)
 {
   memset(p, 0, sizeof(*p));
-  p->group = EC_GROUP_new_by_curve_name(NID_secp521r1);
+  p->group = EC_GROUP_new_by_curve_name(CURVE_NID);
   p->bn = BN_CTX_new();
   p->order = BN_new();
   if (!p->group || !p->bn || !p->order || !EC_GROUP_get_order(p->group, p->order, p->bn))
@@ -245,8 +261,11 @@ static const char *ec_method_name(const EC_GROUP *group)
 #if defined(OPENSSL_IS_BORINGSSL) || defined(OPENSSL_IS_AWSLC)
   (void)group;
   return "builtin";
-#elif !defined(OPENSSL_NO_EC_NISTP_64_GCC_128)
+#elif !defined(OPENSSL_NO_EC_NISTP_64_GCC_128) && BENCH_CURVE == 521
   return EC_GROUP_method_of(group) == EC_GFp_nistp521_method() ? "nistp521" : "other";
+#elif !defined(OPENSSL_NO_EC_NISTP_64_GCC_128)
+  /* OpenSSL exports no accessor for its nistp384 method; anything but the generic Montgomery code is it. */
+  return EC_GROUP_method_of(group) == EC_GFp_mont_method() ? "other" : "nistp384";
 #else
   (void)group;
   return "generic";

@@ -66,8 +66,10 @@ jobs:
                 echo "## SLH-DSA ground signatures, $r"
                 echo '```'; cat "$RESULTS/slh_ground_kit/$r/summary.txt"; echo '```'
               done
-              echo "## P-521, set 1"; sed '1d' "$RESULTS/p521.md"
-              echo "## P-521, set 2"; sed '1d' "$RESULTS/p521_rerun.md"
+              for c in p521 p384 secp384k1; do
+                echo "## $c, set 1"; sed '1d' "$RESULTS/$c.md"
+                echo "## $c, set 2"; sed '1d' "$RESULTS/${c}_rerun.md"
+              done
             fi
             if [ -f "$RESULTS/iso.md" ]; then
               echo "## SQIsign, set 1"; sed '1d' "$RESULTS/iso.md"

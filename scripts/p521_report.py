@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Markdown summary of results/<host_id>/p521.jsonl: fair cost per implementation and operation,
-and the CHECKSIGMUX budget analysis at the measured costs.
+"""Markdown summary of results/<host_id>/<curve>.jsonl (p521, p384 or secp384k1; the curve is read
+from the op names): fair cost per implementation and operation, and the CHECKSIGMUX budget analysis
+at the measured costs, with that curve's signature and key sizes.
 
-Usage: p521_report.py <p521.jsonl> [--sha-units U --sha-units-source TEXT] [--out PATH]
+Usage: p521_report.py <curve.jsonl> [--sha-units U --sha-units-source TEXT] [--out PATH]
 --sha-units is the measured fair cost of one SHA256 compression on this platform; without it the
 SHRINCS costs use only SHRINCS.md's own 50/127 conversion.
 """
@@ -14,13 +15,12 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import curves  # noqa: E402
 import p521_budget as budget  # noqa: E402
 
-SCHNORR = "schnorr_bip340"
-PARSE = "p521_parse_compressed"
-OPS = ("p521_ecdsa_verify", "p521_schnorr_core", PARSE)
-VERIFY_OPS = ("p521_ecdsa_verify", "p521_schnorr_core")
-IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable")
+SCHNORR = curves.SCHNORR
+P521 = curves.CURVES["p521"]
+IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable", "secp384k1")
 REQUIRED = {"schema": int, "host_id": str, "run": int, "impl": str, "op": str, "median_us": float,
             "schnorr_us": float, "fair_cost": float, "platform": dict}
 
@@ -74,12 +74,13 @@ def impls_in(table):
     return [i for i in IMPL_ORDER if i in table] + sorted(i for i in table if i not in IMPL_ORDER)
 
 
-def cost_rows(table):
+def cost_rows(table, curve=P521):
     """[(impl, label, us_median, (fair median, min, max), runs)] for each op and each verify+parse."""
     rows = []
     for impl in impls_in(table):
         runs = table[impl]
-        combos = [((op,), op) for op in OPS] + [((op, PARSE), f"{op} + parse") for op in VERIFY_OPS]
+        combos = [((op,), op) for op in (curve.ecdsa, curve.schnorr, curve.parse)] + \
+                 [((op, curve.parse), f"{op} + parse") for op in (curve.ecdsa, curve.schnorr)]
         for ops, label in combos:
             series = fair_series(runs, ops)
             if series:
@@ -95,10 +96,11 @@ def best(rows, label):
     return impl, fair
 
 
-def spends(units):
-    out = [budget.single_spend(d) for d in (0, 1)]
+def spends(units, curve=P521):
+    sizes = curve.sizes()
+    out = [budget.single_spend(d, sizes, curve.label) for d in (0, 1)]
     for shrincs in (budget.SHRINCS_STATEFUL_548, budget.SHRINCS_STATEFUL_MIN, budget.SHRINCS_STATELESS):
-        out += [budget.hybrid_spend(shrincs, d, units) for d in (0, 1)]
+        out += [budget.hybrid_spend(shrincs, d, units, sizes, curve.label) for d in (0, 1)]
     return out
 
 
@@ -107,34 +109,36 @@ def _fit(spend, cost):
     return "yes" if spend.fits(c) else f"no (+{budget.padding_to_fit(spend, c)} B)"
 
 
-def budget_section(rows, sha_units, sha_source):
-    has_ecdsa = any(r[1] == "p521_ecdsa_verify + parse" for r in rows)
-    ecdsa_impl, ecdsa = best(rows, "p521_ecdsa_verify + parse") if has_ecdsa else (None, None)
-    core_impl, core = best(rows, "p521_schnorr_core + parse")
+def budget_section(rows, sha_units, sha_source, curve=P521):
+    clabel, sch = curve.label, curve.schnorr_label
+    has_ecdsa = any(r[1] == f"{curve.ecdsa} + parse" for r in rows)
+    ecdsa_impl, ecdsa = best(rows, f"{curve.ecdsa} + parse") if has_ecdsa else (None, None)
+    core_impl, core = best(rows, f"{curve.schnorr} + parse")
     bases = [("SHRINCS.md, 50/127", budget.shrincs_units_per_compression())]
     if sha_units:
         bases.append((f"measured, {sha_units}", sha_units))
     ecdsa_note = f"ECDSA verify + parse {ecdsa:.0f} ({ecdsa_impl}); " if has_ecdsa else ""
     lines = ["## Budget at the measured cost", "",
-             f"Fair P-521 cost used: cheapest median over implementations. {ecdsa_note}"
-             f"Schnorr core + parse {core:.0f} ({core_impl}).",
-             "Byte sizes: `scripts/p521_budget.py` `Sizes` (132 B signature + hash_type, flag + 67 B key,",
+             f"Fair {clabel} cost used: cheapest median over implementations. {ecdsa_note}"
+             f"{sch} + parse {core:.0f} ({core_impl}).",
+             f"Byte sizes: `scripts/p521_budget.py` `Sizes` ({curve.sig} B signature + hash_type, flag + "
+             f"{curve.pubkey} B key,",
              "P2MR control block 1 + 32 x depth). SHRINCS at its worst-case compression count.", ""]
     for name, units in bases:
         lines += [f"SHRINCS cost basis: {name} units per compression"
                   + (f" ({sha_source})" if sha_source and units == sha_units else "") + ".", "",
-                  "| spend | witness B | budget | SHRINCS cost | max P-521 cost c | fits at ECDSA+parse | "
-                  "fits at Schnorr core+parse |", "|---|---|---|---|---|---|---|"]
-        for s in spends(units):
+                  f"| spend | witness B | budget | SHRINCS cost | max {clabel} cost c | fits at ECDSA+parse | "
+                  f"fits at {sch}+parse |", "|---|---|---|---|---|---|---|"]
+        for s in spends(units, curve):
             ecdsa_cell = _fit(s, ecdsa) if has_ecdsa else "-"
             lines.append(f"| {s.name} | {s.witness_bytes} | {s.budget} | {s.other_cost or '-'} | {s.max_p521_cost} "
                          f"| {ecdsa_cell} | {_fit(s, core)} |")
         lines.append("")
-    lines += ["Worst-case block validation time vs Taproot when P-521 is charged the c that lets a",
+    lines += [f"Worst-case block validation time vs Taproot when {clabel} is charged the c that lets a",
               "single-key ECC leaf fit (multiplier = fair / c):", "",
-              "| depth | c | ECDSA+parse | Schnorr core+parse |", "|---|---|---|---|"]
+              f"| depth | c | ECDSA+parse | {sch}+parse |", "|---|---|---|---|"]
     for d in (0, 1):
-        c = budget.single_spend(d).max_p521_cost
+        c = budget.single_spend(d, curve.sizes(), clabel).max_p521_cost
         ecdsa_mult = f"{budget.worst_case_multiplier(ecdsa, c):.2f}x" if has_ecdsa else "-"
         lines.append(f"| {d} | {c} | {ecdsa_mult} "
                      f"| {budget.worst_case_multiplier(core, c):.2f}x |")
@@ -143,14 +147,18 @@ def budget_section(rows, sha_units, sha_source):
 
 def render(records, sha_units=None, sha_source=""):
     validate(records)
+    try:
+        curve = curves.curve_of_ops({r["op"] for r in records})
+    except ValueError as e:
+        raise ReportError(str(e))
     table = per_run(records)
-    rows = cost_rows(table)
+    rows = cost_rows(table, curve)
     first = records[0]
     plat = first["platform"]
     loads = [r[k] for r in records for k in ("load1_before", "load1_after") if isinstance(r.get(k), (int, float))]
     runs = len({r["run"] for r in records})
-    lines = [f"# P-521 verify cost vs BIP-340 Schnorr: {first['host_id']}", "",
-             "Generated by `scripts/p521_report.py` from `p521.jsonl`. Fair cost = 50 x t / t_schnorr, where",
+    lines = [f"# {curve.label} verify cost vs BIP-340 Schnorr: {first['host_id']}", "",
+             f"Generated by `scripts/p521_report.py` from `{curve.name}.jsonl`. Fair cost = 50 x t / t_schnorr, where",
              "t_schnorr is libsecp256k1 xonly parse + `secp256k1_schnorrsig_verify` timed in the same process.", "",
              f"- runs: {runs}, rounds per run: {first.get('rounds')}",
              f"- os: {plat.get('os')} ({plat.get('os_version')}), arch {plat.get('arch')}, cpu {plat.get('cpu')}",
@@ -170,7 +178,7 @@ def render(records, sha_units=None, sha_source=""):
     versions = sorted({(r["impl"], r.get("version", ""), r.get("ec_method", "")) for r in records})
     lines += ["", "Library versions as reported by the binaries:", ""]
     lines += [f"- {i}: {v} (EC method: {m})" for i, v, m in versions]
-    lines += [""] + budget_section(rows, sha_units, sha_source)
+    lines += [""] + budget_section(rows, sha_units, sha_source, curve)
     return "\n".join(lines) + "\n"
 
 

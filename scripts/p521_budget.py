@@ -131,16 +131,17 @@ def single_key_spend(name, sig_len, pubkey_len, depth, sizes=Sizes()):
     return Spend(f"{name} leaf, depth {depth}", depth, items, 0)
 
 
-def single_spend(depth, sizes=Sizes()):
-    return single_key_spend("P-521 ECC", sizes.p521_sig, sizes.p521_pubkey, depth, sizes)
+def single_spend(depth, sizes=Sizes(), label="P-521"):
+    """Single-key ECC leaf. `sizes.p521_*` hold the curve's signature and key sizes; `label` names it."""
+    return single_key_spend(f"{label} ECC", sizes.p521_sig, sizes.p521_pubkey, depth, sizes)
 
 
-def hybrid_spend(shrincs, depth, units_per_compression, sizes=Sizes()):
+def hybrid_spend(shrincs, depth, units_per_compression, sizes=Sizes(), label="P-521"):
     """SHRINCS check then P-521 check in one leaf. The SHRINCS signature is on top of the stack."""
     items = (sizes.p521_sig + sizes.hashtype, shrincs.sig + sizes.hashtype, hybrid_leaf_script_len(sizes),
              control_block_len(depth, sizes))
     cost = cost_from_compressions(shrincs.max_compressions, units_per_compression)
-    return Spend(f"hybrid SHRINCS {shrincs.name} + P-521, depth {depth}", depth, items, cost)
+    return Spend(f"hybrid SHRINCS {shrincs.name} + {label}, depth {depth}", depth, items, cost)
 
 
 def worst_case_multiplier(fair_cost, charged_cost):

@@ -58,9 +58,13 @@ run_pq() { # suffix kit_run
   read -r units fw comp <<<"$(sha_units "$kit/table.txt")"
   [ -n "$units" ] || { echo "no ground_L2 row in $kit/table.txt" >&2; exit 1; }
 
-  log "set $2: P-521 bench"
-  python3 scripts/bench_p521.py --runs "$RUNS" --host-id "$HOST_ID" --out "$OUT/p521$sfx.jsonl" \
-    --sha-units "$units" --sha-units-source "$HOST_ID slh_ground_kit/$2 ground_L2: $fw / $comp compressions"
+  local curve
+  for curve in p521 p384 secp384k1; do
+    log "set $2: $curve bench"
+    python3 scripts/bench_p521.py --curve "$curve" --runs "$RUNS" --host-id "$HOST_ID" \
+      --out "$OUT/$curve$sfx.jsonl" \
+      --sha-units "$units" --sha-units-source "$HOST_ID slh_ground_kit/$2 ground_L2: $fw / $comp compressions"
+  done
 }
 
 main() {

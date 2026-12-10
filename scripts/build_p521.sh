@@ -9,10 +9,15 @@
 #   fast             tools/p521/fast, a variable-time Schnorr-core verifier: 64-bit C, plus a NEON
 #                    squaring path on arm64
 #   fast-portable    the same built with -DP521_FAST_PORTABLE: 64-bit C only (what x86_64 runs)
+#   secp384k1        callebtc/secp384k1 (384-bit GLV curve, libsecp256k1 port), tools/secp384k1 bench
+#
+# Each libcrypto variant also gets a P-384 bench (the same source with -DBENCH_CURVE=384), recorded as
+# bench-p384-<variant>.
 #
 # Env: P521_DIR (default ./build/p521; sources in $P521_DIR/src), VENDOR_DIR (holds bitcoin/ at Core
 # v32.1; default ./vendor, else the main checkout's vendor/ when this is a git worktree, read-only),
-# JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl fast fast-portable").
+# JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl fast fast-portable
+# secp384k1").
 # An artifact is reused only if the manifest records the same inputs and its hash still matches.
 set -euo pipefail
 
@@ -23,7 +28,7 @@ MANIFEST="$P521_DIR/manifest.json"
 MANIFEST_PY="$ROOT/scripts/manifest.py"
 BENCH_SRC="$ROOT/tools/p521/p521_bench.c"
 JOBS="${JOBS:-8}"
-P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast fast-portable}" # set but empty: libsecp256k1 only
+P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast fast-portable secp384k1}" # set but empty: libsecp256k1 only
 
 OPENSSL_URL=https://github.com/openssl/openssl.git
 OPENSSL_COMMIT=c8bd5a57108599ac650bbae77fcabe3109dab2e8   # tag openssl-3.6.5
@@ -32,6 +37,8 @@ AWSLC_COMMIT=44766fa7daa88e5afc7fc6de3311c48eeeb02f39     # tag v1.73.0
 BORINGSSL_URL=https://github.com/google/boringssl.git
 BORINGSSL_COMMIT=9c0e2c3d9b4a4ba34906f49a611514e32a2a422b # main, 2026-12-08
 BITCOIN_COMMIT=f0de87f040621468b956f01f526a43a010310501   # v32.1, libsecp256k1 subtree
+SECP384K1_URL=https://github.com/callebtc/secp384k1.git
+SECP384K1_COMMIT=5ec157929d09afa74906572a656eaaa05d9553a0 # main, 2026-12-06
 
 log() { printf '[build_p521] %s\n' "$*"; }
 die() { printf '[build_p521] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -174,24 +181,72 @@ build_cmake_crypto() { # variant src flags...
 BENCH_CFLAGS="-O2 -std=c11"
 
 build_bench() { # variant
-  local variant="$1" inst="$P521_DIR/$1" art="bin/p521_bench_$1"
+  build_curve_bench "$1" 521 "bench-$1" "bin/p521_bench_$1"
+  build_curve_bench "$1" 384 "bench-p384-$1" "bin/p384_bench_$1"
+}
+
+build_curve_bench() { # variant curve-bits manifest-key artifact
+  local variant="$1" bits="$2" key="$3" art="$4" inst="$P521_DIR/$1"
   local out="$P521_DIR/$art"
   local inputs=("bench_c=$(manifest sha256 "$BENCH_SRC")" "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
     "libcrypto_a=$(manifest sha256 "$inst/lib/libcrypto.a")"
     "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
-  if ! manifest fresh "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"; then
-    log "building bench ($variant)"
+  [ "$bits" = 521 ] || inputs+=("curve=$bits")
+  if ! manifest fresh "$MANIFEST" "$key" "$art" "${inputs[@]}"; then
+    log "building bench ($variant, P-$bits)"
     mkdir -p "$P521_DIR/bin"
     rm -f "$out" "$out.o"
     # shellcheck disable=SC2086
-    cc $BENCH_CFLAGS -DP521_IMPL="\"$variant\"" -I "$inst/include" -I "$P521_DIR/secp/include" \
-      -c "$BENCH_SRC" -o "$out.o" || die "bench ($variant) compile failed"
+    cc $BENCH_CFLAGS -DBENCH_CURVE="$bits" -DP521_IMPL="\"$variant\"" -I "$inst/include" \
+      -I "$P521_DIR/secp/include" -c "$BENCH_SRC" -o "$out.o" || die "bench ($variant, P-$bits) compile failed"
     # BoringSSL's libcrypto is C++, so link with the C++ driver for every variant.
     c++ "$out.o" "$inst/lib/libcrypto.a" "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" \
-      || die "bench ($variant) link failed"
+      || die "bench ($variant, P-$bits) link failed"
     rm -f "$out.o"
   fi
-  manifest record "$MANIFEST" "bench-$variant" "$art" "${inputs[@]}"
+  manifest record "$MANIFEST" "$key" "$art" "${inputs[@]}"
+}
+
+# callebtc/secp384k1 the way build_secp builds libsecp256k1: static, Release, only the modules used.
+build_secp384k1() {
+  local src="$SRC_DIR/secp384k1" bld="$P521_DIR/secp384k1-build" inst="$P521_DIR/secp384k1"
+  local art="secp384k1/lib/libsecp384k1.a" f
+  local flags=(-GNinja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF
+    -DSECP384K1_ENABLE_MODULE_EXTRAKEYS=ON -DSECP384K1_ENABLE_MODULE_SCHNORRSIG=ON
+    -DSECP384K1_ENABLE_MODULE_ECDH=OFF -DSECP384K1_ENABLE_MODULE_MUSIG=OFF
+    -DSECP384K1_ENABLE_MODULE_ELLSWIFT=OFF -DSECP384K1_ENABLE_MODULE_SILENTPAYMENTS=OFF
+    -DSECP384K1_BUILD_BENCHMARK=OFF -DSECP384K1_BUILD_TESTS=OFF -DSECP384K1_BUILD_EXHAUSTIVE_TESTS=OFF
+    -DSECP384K1_BUILD_CTIME_TESTS=OFF -DSECP384K1_INSTALL=ON -DCMAKE_INSTALL_PREFIX="$inst"
+    -DCMAKE_INSTALL_LIBDIR=lib)
+  local inputs=("commit=$SECP384K1_COMMIT" "compiler=$COMPILER" "cmake=$CMAKE_VERSION")
+  for f in "${flags[@]}"; do inputs+=("flag=$f"); done
+  if ! manifest fresh "$MANIFEST" lib-secp384k1 "$art" "${inputs[@]}"; then
+    log "building secp384k1"
+    rm -rf "$bld" "$inst"
+    cmake -S "$src" -B "$bld" "${flags[@]}" >"$P521_DIR/secp384k1-cmake.log" 2>&1 \
+      || die "secp384k1 configure failed, see $P521_DIR/secp384k1-cmake.log"
+    { cmake --build "$bld" -j "$JOBS" && cmake --install "$bld"; } >"$P521_DIR/secp384k1-build.log" 2>&1 \
+      || die "secp384k1 build failed, see $P521_DIR/secp384k1-build.log"
+  fi
+  manifest record "$MANIFEST" lib-secp384k1 "$art" "${inputs[@]}"
+}
+
+build_secp384k1_bench() {
+  local src="$ROOT/tools/secp384k1/secp384k1_bench.c" art="bin/secp384k1_bench"
+  local out="$P521_DIR/$art"
+  local inputs=("bench_c=$(manifest sha256 "$src")" "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "secp384k1_a=$(manifest sha256 "$P521_DIR/secp384k1/lib/libsecp384k1.a")"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" bench-secp384k1-secp384k1 "$art" "${inputs[@]}"; then
+    log "building bench (secp384k1)"
+    mkdir -p "$P521_DIR/bin"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -Wall -Wextra -DSECP384K1_COMMIT="\"$SECP384K1_COMMIT\"" \
+      -I "$P521_DIR/secp384k1/include" -I "$P521_DIR/secp/include" "$src" \
+      "$P521_DIR/secp384k1/lib/libsecp384k1.a" "$P521_DIR/secp/lib/libsecp256k1.a" -o "$out" \
+      || die "bench (secp384k1) build failed"
+  fi
+  manifest record "$MANIFEST" bench-secp384k1-secp384k1 "$art" "${inputs[@]}"
 }
 
 build_fast() { # variant extra-cflags...
@@ -269,6 +324,11 @@ build_impl() { # variant
       return ;;
     fast-portable)
       build_fast fast-portable -DP521_FAST_PORTABLE
+      return ;;
+    secp384k1)
+      fetch_pinned secp384k1 "$SECP384K1_URL" "$SECP384K1_COMMIT"
+      build_secp384k1
+      build_secp384k1_bench
       return ;;
     *) die "unknown implementation $1" ;;
   esac
