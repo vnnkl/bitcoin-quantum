@@ -112,3 +112,17 @@ This document covers the standalone verify bench. Later units built on it:
 - SQIsign verify cost on the same scale: `scripts/build_iso.sh` (own manifest in `build/iso/`), `tools/iso/`
   (C bench against the reference implementation, Rust bench against sqisign-rs), `scripts/bench_iso.py`.
   Written up in the same note.
+- P-384 and secp384k1 on the same scale: `scripts/curves.py` holds one entry per curve (operation names,
+  implementations, key and signature sizes), and the P-521 build, bench, report and budget scripts read it.
+  `scripts/bench_p521.py --curve p384` or `--curve secp384k1` selects the curve. The secp384k1 bench is
+  `tools/secp384k1/secp384k1_bench.c`.
+- Dedicated verifiers, variable-time and verification-only: `tools/p521/fast/` (portable C, an arm64 NEON
+  path, and an x86-64 assembly path in `p521_fast_x86.S`) and `tools/p384/fast/`. Each directory has its own
+  bench and a differential test against OpenSSL (`test_p521_fast.c`, `test_p384_fast.c`). They run as the
+  implementations `fast`, `fast-portable` and `fast-x86` of the curve benches.
+- Baseline check, one repeated signature against a pool of different ones: `tools/secp/schnorr_pool_bench.c`
+  for BIP-340, `tools/slh/slh_pool.c` for SLH-DSA, `tools/p384/fast/p384_pool_bench.c` for the P-384 verifier.
+- SLH-DSA ground-signature kit for other machines: `contrib/slh-ground-sigs/` (`run.sh` builds and times,
+  `table.awk` prints the table).
+- x86-64 runs: `.github/workflows/x86-bench.yml` runs `scripts/ci_bench.sh` on a GitHub-hosted runner and
+  uploads the results, which are committed under `results/<host_id>/run-<run id>/`. GitHub picks the CPU.
