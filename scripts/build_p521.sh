@@ -344,7 +344,8 @@ build_fast_x86() {
 build_fast_x86_test() {
   local dir="$ROOT/tools/p521/fast" ossl="$P521_DIR/openssl-nistp"
   local c_cflags="$BENCH_CFLAGS -DP521_FAST_X86 -DP521_COUNT_FALLBACKS"
-  local test_cflags="$BENCH_CFLAGS -DP521_COUNT_FALLBACKS"
+  # P521_FAST_X86 also switches on the test's kernel-level checks (test_p521_x86_kernels.h).
+  local test_cflags="$c_cflags"
   local asm_cflags="-O2 $FAST_X86_FLAGS"
   local art="bin/test_p521_fast-x86" out="$P521_DIR/bin/test_p521_fast-x86"
   fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
@@ -354,6 +355,7 @@ build_fast_x86_test() {
     "fast_c=$(manifest sha256 "$dir/p521_fast.c")"
     "fast_x86_s=$(manifest sha256 "$dir/p521_fast_x86.S")"
     "test_c=$(manifest sha256 "$dir/test_p521_fast.c")"
+    "test_kernels_h=$(manifest sha256 "$dir/test_p521_x86_kernels.h")"
     "compiler=$COMPILER" "cflags=$c_cflags" "asm_cflags=$asm_cflags" "test_cflags=$test_cflags"
     "libcrypto_a=$(manifest sha256 "$ossl/lib/libcrypto.a")")
   if ! manifest fresh "$MANIFEST" "test-fast-x86" "$art" "${inputs[@]}"; then

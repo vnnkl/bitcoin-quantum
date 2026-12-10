@@ -15,6 +15,12 @@
  *   5. N random key/challenge/signature triples (default 100,000) generated with
  *      OpenSSL: accepts every valid one, rejects mutated ones, and agrees with
  *      OpenSSL EC_POINT math on every single case.
+ *   6. Public keys and R with equal y and different x, so the point additions see
+ *      r == 0 with h != 0. Test builds count those additions and the run fails if
+ *      too few happened.
+ *   7. fast-x86 build only: the assembly kernels and fe64_reduce_weak on inputs
+ *      built to take their carry branches, compared limb for limb with a BIGNUM
+ *      model (test_p521_x86_kernels.h).
  *
  * Usage: test_p521_fast [num_random_triples] [num_threads]
  */
@@ -33,7 +39,11 @@
 
 #ifdef P521_COUNT_FALLBACKS
 extern int p521_fast_get_fallback_counts(uint64_t *h0, uint64_t *d0);
+extern void p521_fast_get_equal_y_counts(uint64_t *add, uint64_t *dbl_add);
 #endif
+
+/* Fewest equal-y additions each group of equal-y cases must produce, per addition routine. */
+#define EQUAL_Y_MIN_HITS 100
 
 static void fail(const char *msg, long idx) {
     if (idx >= 0)
@@ -84,6 +94,10 @@ static void rng_bytes(rng_t *r, unsigned char *out, size_t len) {
         }
     }
 }
+
+#if defined(__x86_64__) && defined(P521_FAST_X86)
+#include "test_p521_x86_kernels.h"
+#endif
 
 static void bn_to_66(const BIGNUM *v, unsigned char out[P521_FIELD_BYTES]) {
     if (BN_bn2binpad(v, out, P521_FIELD_BYTES) != P521_FIELD_BYTES)
@@ -443,6 +457,219 @@ static void check_agree(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *or
         fail(label, idx);
     if (expected >= 0 && got != expected)
         fail(label, idx);
+}
+
+/*
+ * Curve points with the same y and different x. For a point (x1, y) the other two x on the line
+ * Y = y are the roots of X^2 + x1*X + x1^2 - 3, so x2 = (-x1 +- sqrt(12 - 3*x1^2)) / 2 when that
+ * square root exists. Adding two such points is r == 0 with h != 0 in the addition formulas.
+ * Returns 0 if x has no such partners.
+ */
+static int equal_y_partners(const EC_GROUP *group, const BIGNUM *p, const EC_POINT *pt,
+                            EC_POINT *qa, EC_POINT *qb, BN_CTX *ctx) {
+    int found = 0;
+    BN_CTX_start(ctx);
+    BIGNUM *x1 = BN_CTX_get(ctx), *y = BN_CTX_get(ctx), *t = BN_CTX_get(ctx), *sq = BN_CTX_get(ctx);
+    BIGNUM *x2 = BN_CTX_get(ctx), *e519 = BN_CTX_get(ctx), *half = BN_CTX_get(ctx);
+    int ok = half && BN_set_bit(e519, 519) && BN_set_bit(half, 520) && /* 2^520 = 1/2 mod p */
+             EC_POINT_get_affine_coordinates(group, pt, x1, y, ctx) == 1 &&
+             BN_mod_sqr(t, x1, p, ctx) && BN_mul_word(t, 3) && BN_set_word(sq, 12) &&
+             BN_mod_sub(t, sq, t, p, ctx) && BN_mod_exp(sq, t, e519, p, ctx) &&
+             BN_mod_sqr(x2, sq, p, ctx);
+    if (!ok)
+        fail("equal-y arithmetic failed", -1);
+    if (BN_cmp(x2, t) == 0 && !BN_is_zero(sq)) {
+        ok = BN_mod_sub(t, sq, x1, p, ctx) && BN_mod_mul(x2, t, half, p, ctx) &&
+             EC_POINT_set_affine_coordinates(group, qa, x2, y, ctx) == 1 &&
+             BN_mod_add(t, sq, x1, p, ctx) && BN_mod_sub(t, p, t, p, ctx) &&
+             BN_mod_mul(x2, t, half, p, ctx) &&
+             EC_POINT_set_affine_coordinates(group, qb, x2, y, ctx) == 1;
+        if (!ok)
+            fail("equal-y partner is not on the curve", -1);
+        found = 1;
+    }
+    BN_CTX_end(ctx);
+    return found;
+}
+
+static void point_to_pub(const EC_GROUP *group, const EC_POINT *pt,
+                         unsigned char pub[P521_COMPRESSED_BYTES], BN_CTX *ctx) {
+    if (EC_POINT_point2oct(group, pt, POINT_CONVERSION_COMPRESSED, pub, P521_COMPRESSED_BYTES, ctx) !=
+        P521_COMPRESSED_BYTES)
+        fail("EC_POINT_point2oct failed", -1);
+}
+
+/* k for k > 0, n + k for k < 0. */
+static void small_or_negative(BIGNUM *out, const BIGNUM *order, int k) {
+    int ok = k > 0 ? BN_set_word(out, (BN_ULONG)k)
+                   : (BN_copy(out, order) != NULL && BN_sub_word(out, (BN_ULONG)(-k)));
+    if (!ok)
+        fail("small scalar setup failed", k);
+}
+
+/*
+ * Invalid signatures over equal-y pairs: the key at x1, R.x at a partner's x, small s and e. None
+ * verifies, so this only checks that the verifier and the oracle both reject.
+ */
+static size_t test_equal_y_rejects(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *order, BN_CTX *ctx) {
+    static const int se[][2] = {{0, 1}, {0, -1}, {0, 2}, {0, -2}, {1, 1}, {0, 3}, {2, -2}, {0, 4}, {0, -3}};
+    rng_t rng;
+    rng_seed(&rng, 0x521e9a1e9ULL);
+    size_t checks = 0;
+    int pairs = 0;
+    EC_POINT *pt = EC_POINT_new(group), *q[2] = {EC_POINT_new(group), EC_POINT_new(group)};
+    BIGNUM *x1 = BN_new(), *x2 = BN_new(), *sb = BN_new(), *eb = BN_new();
+    if (!pt || !q[0] || !q[1] || !x1 || !x2 || !sb || !eb)
+        fail("OpenSSL allocation failed", -1);
+    while (pairs < 200) {
+        unsigned char buf[P521_FIELD_BYTES], pub[P521_COMPRESSED_BYTES], rx[P521_FIELD_BYTES];
+        unsigned char s_b[P521_FIELD_BYTES], e_b[P521_FIELD_BYTES];
+        if (pairs < 20) {
+            if (!BN_set_word(x1, rng_u64(&rng) % 5000))
+                fail("BN_set_word failed", pairs);
+        } else {
+            rng_bytes(&rng, buf, sizeof(buf));
+            if (!BN_bin2bn(buf, sizeof(buf), x1) || !BN_nnmod(x1, x1, p, ctx))
+                fail("random x failed", pairs);
+        }
+        if (EC_POINT_set_compressed_coordinates(group, pt, x1, 0, ctx) != 1 ||
+            !equal_y_partners(group, p, pt, q[0], q[1], ctx))
+            continue;
+        bn_to_66(x1, pub + 1);
+        for (int side = 0; side < 2; ++side) {
+            if (EC_POINT_get_affine_coordinates(group, q[side], x2, NULL, ctx) != 1)
+                fail("EC_POINT_get_affine_coordinates failed", pairs);
+            bn_to_66(x2, rx);
+            for (int odd = 0; odd < 2; ++odd) {
+                pub[0] = (unsigned char)(0x02 | odd);
+                for (size_t i = 0; i < sizeof(se) / sizeof(se[0]); ++i) {
+                    if (se[i][0] == 0)
+                        BN_zero(sb);
+                    else
+                        small_or_negative(sb, order, se[i][0]);
+                    small_or_negative(eb, order, se[i][1]);
+                    bn_to_66(sb, s_b);
+                    bn_to_66(eb, e_b);
+                    check_agree(group, p, order, pub, rx, s_b, e_b, 0, "equal-y pair", pairs, ctx);
+                    checks++;
+                }
+            }
+        }
+        pairs++;
+    }
+    EC_POINT_free(pt); EC_POINT_free(q[0]); EC_POINT_free(q[1]);
+    BN_free(x1); BN_free(x2); BN_free(sb); BN_free(eb);
+    return checks;
+}
+
+/* Checks the valid signature (R = s*G - e*key, s, e) for an arbitrary key. Returns 0 without a
+ * check when that R is at infinity or has odd y. */
+static size_t check_valid_for_key(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *order,
+                                  const EC_POINT *key, const BIGNUM *s, const BIGNUM *e, long idx, BN_CTX *ctx) {
+    unsigned char pub[P521_COMPRESSED_BYTES], rx[P521_FIELD_BYTES], s_b[P521_FIELD_BYTES], e_b[P521_FIELD_BYTES];
+    size_t checked = 0;
+    EC_POINT *r = EC_POINT_new(group);
+    BIGNUM *neg_e = BN_new(), *x = BN_new(), *y = BN_new();
+    if (!r || !neg_e || !x || !y || !BN_mod_sub(neg_e, order, e, order, ctx) ||
+        !oracle_sum(group, r, s, key, neg_e, ctx))
+        fail("equal-y signature setup failed", idx);
+    if (!EC_POINT_is_at_infinity(group, r)) {
+        if (EC_POINT_get_affine_coordinates(group, r, x, y, ctx) != 1)
+            fail("EC_POINT_get_affine_coordinates failed", idx);
+        if (!BN_is_odd(y)) {
+            point_to_pub(group, key, pub, ctx);
+            bn_to_66(x, rx);
+            bn_to_66(s, s_b);
+            bn_to_66(e, e_b);
+            check_agree(group, p, order, pub, rx, s_b, e_b, 1, "valid signature over an equal-y pair", idx, ctx);
+            checked = 1;
+        }
+    }
+    EC_POINT_free(r);
+    BN_free(neg_e); BN_free(x); BN_free(y);
+    return checked;
+}
+
+/*
+ * Valid signatures whose verification adds two points with equal y. With small s and e the
+ * verifier's partial sums are small multiples of G, the key and R, so the pair can be planted:
+ *   A. the key is +- a partner of j*G, for j = s and j = s/2;
+ *   B. R is a partner of +-s*G, and the key is (s*G - R) / e;
+ *   C. the key and R are the two partners of -s*G (e = 1), or the key is minus a partner (e = n - 1).
+ * Every case here must verify, so a wrong sum in such an addition fails the test. Which cases reach
+ * an equal-y addition depends on the order the verifier adds its terms; main() checks the count.
+ */
+static size_t test_equal_y_valid(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *order, BN_CTX *ctx) {
+    static const int es[] = {1, -1, 2, -2, 3, -3};
+    size_t checks = 0;
+    long idx = 0;
+    EC_POINT *base = EC_POINT_new(group), *key = EC_POINT_new(group), *tmp = EC_POINT_new(group);
+    EC_POINT *q[2] = {EC_POINT_new(group), EC_POINT_new(group)};
+    BIGNUM *s = BN_new(), *e = BN_new(), *j = BN_new(), *y = BN_new();
+    if (!base || !key || !tmp || !q[0] || !q[1] || !s || !e || !j || !y)
+        fail("OpenSSL allocation failed", -1);
+    for (int sv = 1; sv <= 128; ++sv) {
+        for (int sneg = 0; sneg < 2; ++sneg, ++idx) {
+            small_or_negative(s, order, sneg ? -sv : sv);
+
+            for (int halve = 0; halve < 2; ++halve) { /* A */
+                if (halve && (sv & 1))
+                    continue;
+                if (!BN_set_word(j, (BN_ULONG)(halve ? sv / 2 : sv)) ||
+                    EC_POINT_mul(group, base, j, NULL, NULL, ctx) != 1)
+                    fail("EC_POINT_mul failed", idx);
+                if (!equal_y_partners(group, p, base, q[0], q[1], ctx))
+                    continue;
+                for (int side = 0; side < 2; ++side)
+                    for (int neg = 0; neg < 2; ++neg) {
+                        if (!EC_POINT_copy(key, q[side]) || (neg && EC_POINT_invert(group, key, ctx) != 1))
+                            fail("EC_POINT_copy failed", idx);
+                        for (size_t i = 0; i < sizeof(es) / sizeof(es[0]); ++i) {
+                            small_or_negative(e, order, es[i]);
+                            checks += check_valid_for_key(group, p, order, key, s, e, idx, ctx);
+                        }
+                    }
+            }
+
+            /* B: of s*G and -s*G, the one with even y has partners that can serve as R. */
+            if (EC_POINT_mul(group, base, s, NULL, NULL, ctx) != 1 ||
+                EC_POINT_get_affine_coordinates(group, base, NULL, y, ctx) != 1 ||
+                (BN_is_odd(y) && EC_POINT_invert(group, base, ctx) != 1))
+                fail("EC_POINT_mul failed", idx);
+            if (equal_y_partners(group, p, base, q[0], q[1], ctx)) {
+                for (int side = 0; side < 2; ++side)
+                    for (size_t i = 0; i < 4; ++i) {
+                        small_or_negative(e, order, es[i]);
+                        /* key = (s*G - R) / e */
+                        if (!EC_POINT_copy(tmp, q[side]) || EC_POINT_invert(group, tmp, ctx) != 1 ||
+                            EC_POINT_mul(group, key, s, NULL, NULL, ctx) != 1 ||
+                            EC_POINT_add(group, tmp, key, tmp, ctx) != 1 ||
+                            !BN_mod_inverse(j, e, order, ctx) ||
+                            EC_POINT_mul(group, key, NULL, tmp, j, ctx) != 1)
+                            fail("equal-y key construction failed", idx);
+                        if (!EC_POINT_is_at_infinity(group, key))
+                            checks += check_valid_for_key(group, p, order, key, s, e, idx, ctx);
+                    }
+            }
+
+            /* C: the partners of -s*G sum to s*G. */
+            if (EC_POINT_mul(group, base, s, NULL, NULL, ctx) != 1 || EC_POINT_invert(group, base, ctx) != 1)
+                fail("EC_POINT_mul failed", idx);
+            if (equal_y_partners(group, p, base, q[0], q[1], ctx)) {
+                for (int side = 0; side < 2; ++side) {
+                    small_or_negative(e, order, 1);
+                    checks += check_valid_for_key(group, p, order, q[side], s, e, idx, ctx);
+                    small_or_negative(e, order, -1);
+                    if (!EC_POINT_copy(key, q[side]) || EC_POINT_invert(group, key, ctx) != 1)
+                        fail("EC_POINT_copy failed", idx);
+                    checks += check_valid_for_key(group, p, order, key, s, e, idx, ctx);
+                }
+            }
+        }
+    }
+    EC_POINT_free(base); EC_POINT_free(key); EC_POINT_free(tmp); EC_POINT_free(q[0]); EC_POINT_free(q[1]);
+    BN_free(s); BN_free(e); BN_free(j); BN_free(y);
+    return checks;
 }
 
 static size_t test_parse_compressed(const EC_GROUP *group, BN_CTX *ctx) {
@@ -1251,6 +1478,23 @@ int main(int argc, char **argv) {
     test_bench_vector(group, p, order, ctx);
     size_t edge_checks = test_edge_signatures(group, p, order, ctx);
     size_t grid_checks = test_small_grid_and_collisions(group, p, order, nthreads, ctx);
+#ifdef P521_COUNT_FALLBACKS
+    /* Equal-y additions counted at three points: before, after the rejects, after the valid ones. */
+    uint64_t eq_add[3] = {0, 0, 0}, eq_dbl[3] = {0, 0, 0};
+    p521_fast_get_equal_y_counts(&eq_add[0], &eq_dbl[0]);
+#endif
+    size_t equal_y_rejects = test_equal_y_rejects(group, p, order, ctx);
+#ifdef P521_COUNT_FALLBACKS
+    p521_fast_get_equal_y_counts(&eq_add[1], &eq_dbl[1]);
+#endif
+    size_t equal_y_valid = test_equal_y_valid(group, p, order, ctx);
+#ifdef P521_COUNT_FALLBACKS
+    p521_fast_get_equal_y_counts(&eq_add[2], &eq_dbl[2]);
+#endif
+#if defined(__x86_64__) && defined(P521_FAST_X86)
+    ktest kt;
+    test_x86_kernels(&kt, p, ctx);
+#endif
 
     pthread_t threads[64];
     worker_arg args[64];
@@ -1271,13 +1515,14 @@ int main(int argc, char **argv) {
     }
 
     printf("PASS (%s): field_checks=%zu parse_checks=%zu all_bit_flips=%d edge_checks=%zu "
-           "grid_checks=%zu random_valid=%ld random_mutated=%ld",
+           "grid_checks=%zu equal_y_rejects=%zu equal_y_valid=%zu random_valid=%ld random_mutated=%ld",
            p521_fast_version(), field_checks, parse_checks,
            P521_FIELD_BYTES * 8 * 3 + P521_COMPRESSED_BYTES * 8,
-           edge_checks, grid_checks, total, mutated_total);
+           edge_checks, grid_checks, equal_y_rejects, equal_y_valid, total, mutated_total);
 #ifdef P521_COUNT_FALLBACKS
     uint64_t h0_hits = 0, d0_hits = 0;
-    if (p521_fast_get_fallback_counts(&h0_hits, &d0_hits)) {
+    int has_fused = p521_fast_get_fallback_counts(&h0_hits, &d0_hits);
+    if (has_fused) {
         printf(" dbl_add_h0=%llu dbl_add_d0=%llu",
                (unsigned long long)h0_hits, (unsigned long long)d0_hits);
         if (h0_hits < 1000 || d0_hits < 1000) {
@@ -1285,6 +1530,21 @@ int main(int argc, char **argv) {
             fail("fused double-and-add fallback branches hit fewer than 1000 times", -1);
         }
     }
+    /* rejected/valid: additions of equal-y points in each of the two groups of cases */
+    uint64_t add_rej = eq_add[1] - eq_add[0], add_ok = eq_add[2] - eq_add[1];
+    uint64_t dbl_rej = eq_dbl[1] - eq_dbl[0], dbl_ok = eq_dbl[2] - eq_dbl[1];
+    printf(" equal_y_add=%llu/%llu equal_y_dbl_add=%llu/%llu", (unsigned long long)add_rej,
+           (unsigned long long)add_ok, (unsigned long long)dbl_rej, (unsigned long long)dbl_ok);
+    if (add_rej < EQUAL_Y_MIN_HITS || add_ok < EQUAL_Y_MIN_HITS ||
+        (has_fused && (dbl_rej < EQUAL_Y_MIN_HITS || dbl_ok < EQUAL_Y_MIN_HITS))) {
+        printf("\n");
+        fail("too few additions of two points with equal y and different x", -1);
+    }
+#endif
+#if defined(__x86_64__) && defined(P521_FAST_X86)
+    printf(" kernel_checks=%zu kernel_carry=%zu/%zu/%zu/%zu kernel_second_wrap=%zu/%zu/%zu/%zu",
+           kt.checks, kt.carry[K_MUL], kt.carry[K_SQR], kt.carry[K_SQRN], kt.carry[K_WEAK],
+           kt.second[K_MUL], kt.second[K_SQR], kt.second[K_SQRN], kt.second[K_WEAK]);
 #endif
     printf("\n");
 

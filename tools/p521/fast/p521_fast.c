@@ -1386,6 +1386,18 @@ int p521_fe_sqrt(p521_fe *r, const p521_fe *a) {
 #if defined(P521_COUNT_FALLBACKS) && !defined(P521_USE_NEON)
 static uint64_t g_dbl_add_h0_hits = 0;
 static uint64_t g_dbl_add_d0_hits = 0;
+static uint64_t g_dbl_add_r0_hits = 0;
+#endif
+#ifdef P521_COUNT_FALLBACKS
+/* Additions of two points with equal y and different x (r == 0 with h != 0). Test builds only. */
+static uint64_t g_add_r0_hits = 0;
+#define P521_COUNT_R0(counter, is_zero_expr)                          \
+    do {                                                              \
+        if (is_zero_expr)                                             \
+            __atomic_fetch_add(&(counter), 1, __ATOMIC_RELAXED);      \
+    } while (0)
+#else
+#define P521_COUNT_R0(counter, is_zero_expr) ((void)0)
 #endif
 
 #ifndef P521_USE_X86
@@ -1490,6 +1502,7 @@ static void gej_add_ge_xy_var(p521_gej *r, const p521_gej *a, const p521_fe *bx,
             r->inf = 1;
         return;
     }
+    P521_COUNT_R0(g_add_r0_hits, fe_is_zero_small(&rr));
     fe_reduce_par64(&h);
     fe_reduce_par64(&rr);
     fe_sqr_tight(&hh, &h);
@@ -1545,6 +1558,7 @@ static void gej_dbl_add_ge_xy_var(p521_gej *a, const p521_fe *bx, const p521_fe 
         gej_add_ge_xy_var(a, a, bx, by);
         return;
     }
+    P521_COUNT_R0(g_dbl_add_r0_hits, fe_is_zero_small(&r));
     fe_reduce_par64(&h);
     fe_reduce_par64(&r);
     fe_sqr_tight(&hh, &h);
@@ -1663,6 +1677,7 @@ static void gej_add_ge_z2_neon(p521_gej *a, p521_fe *z2_io, const p521_ge *b) {
             a->inf = 1;
         return;
     }
+    P521_COUNT_R0(g_add_r0_hits, fe_is_zero_small(&rr));
     fe_scale(&rr, &rr, 2);
     rr_r = rr;
     fe_reduce_par64(&rr_r);
@@ -1906,6 +1921,7 @@ static void gej64_add_ge_xy_var(gej64 *a, const fe64 *bx, const fe64 *by) {
             a->inf = 1;
         return;
     }
+    P521_COUNT_R0(g_add_r0_hits, fe64_is_zero_small(&rr));
     fe64_shl(&rr, &rr, 1);
     p521_x86_sqr(hh.v, h.v);
     fe64_shl(&iv, &hh, 2);
@@ -1952,6 +1968,7 @@ static void gej64_dbl_add_ge_xy_var(gej64 *a, const fe64 *bx, const fe64 *by) {
         gej64_add_ge_xy_var(a, bx, by);
         return;
     }
+    P521_COUNT_R0(g_dbl_add_r0_hits, fe64_is_zero_small(&r));
     p521_x86_sqr(hh.v, h.v);
     p521_x86_mul(hhh.v, h.v, hh.v);
     p521_x86_mul(v.v, a->x.v, hh.v);
@@ -2162,6 +2179,26 @@ int p521_fast_get_fallback_counts(uint64_t *h0, uint64_t *d0) {
     return 1;
 #endif
 }
+
+/* The NEON build has no fused double-and-add, so *dbl_add stays 0 there. */
+void p521_fast_get_equal_y_counts(uint64_t *add, uint64_t *dbl_add) {
+    *add = __atomic_load_n(&g_add_r0_hits, __ATOMIC_RELAXED);
+#ifdef P521_USE_NEON
+    *dbl_add = 0;
+#else
+    *dbl_add = __atomic_load_n(&g_dbl_add_r0_hits, __ATOMIC_RELAXED);
+#endif
+}
+
+#ifdef P521_USE_X86
+/* fe64_reduce_weak on caller-supplied limbs (requires v[8] < 2^60), for the kernel-level test. */
+void p521_fast_test_fe64_reduce_weak(uint64_t v[9]) {
+    fe64 t;
+    memcpy(t.v, v, sizeof(t.v));
+    fe64_reduce_weak(&t);
+    memcpy(v, t.v, sizeof(t.v));
+}
+#endif
 #endif
 
 /* Parse canonical scalar in [0, n - 1] into 9 little-endian 64-bit limbs. */
