@@ -20,7 +20,7 @@ SCHNORR = "schnorr_bip340"
 PARSE = "p521_parse_compressed"
 OPS = ("p521_ecdsa_verify", "p521_schnorr_core", PARSE)
 VERIFY_OPS = ("p521_ecdsa_verify", "p521_schnorr_core")
-IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl")
+IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast")
 REQUIRED = {"schema": int, "host_id": str, "run": int, "impl": str, "op": str, "median_us": float,
             "schnorr_us": float, "fair_cost": float, "platform": dict}
 
@@ -108,14 +108,16 @@ def _fit(spend, cost):
 
 
 def budget_section(rows, sha_units, sha_source):
-    ecdsa_impl, ecdsa = best(rows, "p521_ecdsa_verify + parse")
+    has_ecdsa = any(r[1] == "p521_ecdsa_verify + parse" for r in rows)
+    ecdsa_impl, ecdsa = best(rows, "p521_ecdsa_verify + parse") if has_ecdsa else (None, None)
     core_impl, core = best(rows, "p521_schnorr_core + parse")
     bases = [("SHRINCS.md, 50/127", budget.shrincs_units_per_compression())]
     if sha_units:
         bases.append((f"measured, {sha_units}", sha_units))
+    ecdsa_note = f"ECDSA verify + parse {ecdsa:.0f} ({ecdsa_impl}); " if has_ecdsa else ""
     lines = ["## Budget at the measured cost", "",
-             f"Fair P-521 cost used: cheapest median over implementations. ECDSA verify + parse "
-             f"{ecdsa:.0f} ({ecdsa_impl}); Schnorr core + parse {core:.0f} ({core_impl}).",
+             f"Fair P-521 cost used: cheapest median over implementations. {ecdsa_note}"
+             f"Schnorr core + parse {core:.0f} ({core_impl}).",
              "Byte sizes: `scripts/p521_budget.py` `Sizes` (132 B signature + hash_type, flag + 67 B key,",
              "P2MR control block 1 + 32 x depth). SHRINCS at its worst-case compression count.", ""]
     for name, units in bases:
@@ -124,15 +126,17 @@ def budget_section(rows, sha_units, sha_source):
                   "| spend | witness B | budget | SHRINCS cost | max P-521 cost c | fits at ECDSA+parse | "
                   "fits at Schnorr core+parse |", "|---|---|---|---|---|---|---|"]
         for s in spends(units):
+            ecdsa_cell = _fit(s, ecdsa) if has_ecdsa else "-"
             lines.append(f"| {s.name} | {s.witness_bytes} | {s.budget} | {s.other_cost or '-'} | {s.max_p521_cost} "
-                         f"| {_fit(s, ecdsa)} | {_fit(s, core)} |")
+                         f"| {ecdsa_cell} | {_fit(s, core)} |")
         lines.append("")
     lines += ["Worst-case block validation time vs Taproot when P-521 is charged the c that lets a",
               "single-key ECC leaf fit (multiplier = fair / c):", "",
               "| depth | c | ECDSA+parse | Schnorr core+parse |", "|---|---|---|---|"]
     for d in (0, 1):
         c = budget.single_spend(d).max_p521_cost
-        lines.append(f"| {d} | {c} | {budget.worst_case_multiplier(ecdsa, c):.2f}x "
+        ecdsa_mult = f"{budget.worst_case_multiplier(ecdsa, c):.2f}x" if has_ecdsa else "-"
+        lines.append(f"| {d} | {c} | {ecdsa_mult} "
                      f"| {budget.worst_case_multiplier(core, c):.2f}x |")
     return lines
 
