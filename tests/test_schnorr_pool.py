@@ -1,7 +1,9 @@
-"""tools/secp/schnorr_pool_bench: output shape, when scripts/build_p521.sh has built it."""
+"""tools/secp/schnorr_pool_bench and tools/slh/slh_pool: output shape and argument checks, when
+scripts/build_p521.sh and scripts/build_slh_tools.sh have built them."""
 import os
 import re
 import subprocess
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +34,29 @@ class PoolBench(unittest.TestCase):
     def test_rejects_bad_round_counts(self):
         for arg in ("0", "x", "100002"):
             self.assertEqual(subprocess.run([self.binary, arg], capture_output=True).returncode, 64)
+
+
+class SlhPool(unittest.TestCase):
+    def setUp(self):
+        slh = os.path.join(os.environ.get("BUILD_DIR", os.path.join(ROOT, "build")), "slh")
+        self.binary, self.slhx = os.path.join(slh, "slh_pool"), os.path.join(slh, "slhx")
+        if not (os.access(self.binary, os.X_OK) and os.access(self.slhx, os.X_OK)):
+            self.skipTest(f"{self.binary} not built; run scripts/build_slh_tools.sh")
+
+    def test_usage(self):
+        self.assertEqual(subprocess.run([self.binary], capture_output=True).returncode, 64)
+        self.assertEqual(subprocess.run([self.binary, "/nonexistent", "21"], capture_output=True).returncode, 64)
+
+    def test_reports_both_passes_over_the_same_records(self):
+        with tempfile.TemporaryDirectory() as d:
+            recs = os.path.join(d, "recs.bin")
+            subprocess.run([self.slhx, "gen", "5000", "3", recs], check=True, capture_output=True)
+            p = subprocess.run([self.binary, recs, "3"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        m = re.match(r"^records 3 k 3 ok 1 fixed_us (\d+\.\d+) cycled_us (\d+\.\d+) cycled_vs_fixed (\d+\.\d+)$",
+                     p.stdout.strip())
+        self.assertTrue(m, p.stdout)
+        self.assertAlmostEqual(float(m[2]) / float(m[1]), float(m[3]), places=2)
 
 
 if __name__ == "__main__":

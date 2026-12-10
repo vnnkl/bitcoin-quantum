@@ -77,6 +77,12 @@ main() {
     # How much one fixed, repeated signature flatters the BIP-340 baseline on this CPU.
     log "BIP-340 baseline: one fixed signature against pools of different ones"
     for _ in 1 2 3; do "$P521_DIR/bin/schnorr_pool_bench" 2001; done | tee "$OUT/schnorr_pool.txt"
+    # The same question for the other side of the ratio: 256 random SLH-DSA signatures, each
+    # verified 21 times in a row and then all in turn.
+    log "SLH-DSA: one repeated signature against different ones in turn"
+    OUT_DIR="$BUILD_DIR/slh" DEPS_DIR="$BUILD_DIR" scripts/build_slh_tools.sh >/dev/null
+    "$BUILD_DIR/slh/slhx" gen 5000 256 "$BUILD_DIR/slh/pool_recs.bin" >/dev/null
+    for _ in 1 2 3; do "$BUILD_DIR/slh/slh_pool" "$BUILD_DIR/slh/pool_recs.bin" 21; done | tee "$OUT/slh_pool.txt"
     # The unit tests run before anything is built, so the OpenSSL differential test of
     # tools/p521/fast would be skipped there; run it here, on this CPU, and keep its output.
     if [ -x "$P521_DIR/bin/test_p521_fast" ]; then

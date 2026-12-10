@@ -3,6 +3,7 @@
 #   slhx      liboqs's slh_dsa_c sources with -DSLH_EXPERIMENTAL (compression counter on),
 #             same optimisation flags liboqs uses. Counts work; never used for timing.
 #   slh_time  links the strict liboqs.a and libsecp256k1.a that scripts/build_deps.sh built.
+#   slh_pool  links the strict liboqs.a: one repeated signature against different ones in turn.
 # Env: VENDOR_DIR (default ./vendor), DEPS_DIR (default ./build, holds oqs-install-strict
 # and secp), OUT_DIR (default ./build/slh). Prints the sha256 of each binary.
 set -euo pipefail
@@ -29,5 +30,8 @@ cc -O3 -DNDEBUG -std=gnu11 "${ARCH_FLAGS[@]}" -fomit-frame-pointer -DSLH_EXPERIM
 cc -O2 -std=gnu11 -I"$OQS/include" -I"$SECP/include" "$ROOT/tools/slh/slh_time.c" \
   "$OQS/lib/liboqs.a" "$SECP/lib/libsecp256k1.a" -lpthread -o "$OUT/slh_time"
 
+cc -O2 -std=gnu11 -Wall -Wextra -I"$OQS/include" "$ROOT/tools/slh/slh_pool.c" \
+  "$OQS/lib/liboqs.a" -lpthread -o "$OUT/slh_pool"
+
 echo "# compiler $(cc --version | head -1)"
-shasum -a 256 "$OQS/lib/liboqs.a" "$SECP/lib/libsecp256k1.a" "$OUT/slhx" "$OUT/slh_time"
+shasum -a 256 "$OQS/lib/liboqs.a" "$SECP/lib/libsecp256k1.a" "$OUT/slhx" "$OUT/slh_time" "$OUT/slh_pool"
