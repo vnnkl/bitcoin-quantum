@@ -532,6 +532,26 @@ static size_t test_scalar_decompose(const BIGNUM *order, BN_CTX *ctx) {
     return checks;
 }
 
+
+/*
+ * The oracle's s*G + k*P: two single-scalar multiplications and one addition, and the sum must be
+ * at infinity or on the curve. Every comparison in this file goes through here, so the oracle does
+ * not depend on the two-scalar form of EC_POINT_mul.
+ */
+static int oracle_sum(const EC_GROUP *group, EC_POINT *out, const BIGNUM *s, const EC_POINT *pub,
+                      const BIGNUM *k, BN_CTX *ctx) {
+    EC_POINT *sg = EC_POINT_new(group), *kp = EC_POINT_new(group);
+    if (!sg || !kp)
+        fail("OpenSSL allocation failed", -1);
+    int ok = EC_POINT_mul(group, sg, s, NULL, NULL, ctx) == 1 &&
+             EC_POINT_mul(group, kp, NULL, pub, k, ctx) == 1 &&
+             EC_POINT_add(group, out, sg, kp, ctx) == 1;
+    if (ok && !EC_POINT_is_at_infinity(group, out) && EC_POINT_is_on_curve(group, out, ctx) != 1)
+        fail("OpenSSL oracle returned an off-curve point", -1);
+    EC_POINT_free(sg); EC_POINT_free(kp);
+    return ok;
+}
+
 static int openssl_schnorr_oracle(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *order,
                                   const unsigned char pub_comp[P384_COMPRESSED_BYTES],
                                   const unsigned char rx_b[P384_FIELD_BYTES],
@@ -565,24 +585,11 @@ static int openssl_schnorr_oracle(const EC_GROUP *group, const BIGNUM *p, const 
             BN_zero(neg_e);
         else if (!BN_sub(neg_e, order, e))
             fail("BN_sub failed", -1);
-        /* Compute s*G and (-e)*P separately and add: OpenSSL 3.6.5 nistp384's combined
-         * two-scalar EC_POINT_mul returns an off-curve point when s*G = -32*P and -e = 16. */
-        EC_POINT *sg = EC_POINT_new(group), *ep = EC_POINT_new(group);
-        if (!sg || !ep)
-            fail("OpenSSL allocation failed", -1);
-        if (EC_POINT_mul(group, sg, s, NULL, NULL, ctx) == 1 &&
-            EC_POINT_mul(group, ep, NULL, pub, neg_e, ctx) == 1 &&
-            EC_POINT_add(group, r, sg, ep, ctx) == 1) {
-            if (!EC_POINT_is_at_infinity(group, r)) {
-                if (EC_POINT_is_on_curve(group, r, ctx) != 1)
-                    fail("OpenSSL oracle returned off-curve point", -1);
-                if (EC_POINT_get_affine_coordinates(group, r, x, y, ctx) == 1 &&
-                    BN_cmp(x, rx) == 0 && !BN_is_odd(y)) {
-                    ret = 1;
-                }
-            }
+        if (oracle_sum(group, r, s, pub, neg_e, ctx) && !EC_POINT_is_at_infinity(group, r) &&
+            EC_POINT_get_affine_coordinates(group, r, x, y, ctx) == 1 &&
+            BN_cmp(x, rx) == 0 && !BN_is_odd(y)) {
+            ret = 1;
         }
-        EC_POINT_free(sg); EC_POINT_free(ep);
     }
 
     EC_POINT_free(pub); EC_POINT_free(r);
@@ -1106,7 +1113,7 @@ static void *random_worker(void *vp) {
 
         int fast_ok = p384_schnorr_core_verify(&fast_pub, rx_b, s_b, e_b);
         BN_sub(nege, order, e);
-        int ossl_ok = EC_POINT_mul(group, chk, s, pub, nege, ctx) == 1 &&
+        int ossl_ok = oracle_sum(group, chk, s, pub, nege, ctx) &&
                       !EC_POINT_is_at_infinity(group, chk) &&
                       EC_POINT_get_affine_coordinates(group, chk, px, py, ctx) == 1 &&
                       BN_cmp(px, rx) == 0 && !BN_is_odd(py);
@@ -1136,7 +1143,7 @@ static void *random_worker(void *vp) {
             BN_bin2bn(me, P384_FIELD_BYTES, e);
             if (BN_cmp(rx, p) < 0 && BN_cmp(s, order) < 0 && BN_cmp(e, order) < 0) {
                 if (BN_is_zero(e)) BN_zero(nege); else BN_sub(nege, order, e);
-                if (EC_POINT_mul(group, chk, s, pub, nege, ctx) == 1 &&
+                if (oracle_sum(group, chk, s, pub, nege, ctx) &&
                     !EC_POINT_is_at_infinity(group, chk) &&
                     EC_POINT_get_affine_coordinates(group, chk, px, py, ctx) == 1 &&
                     BN_cmp(px, rx) == 0 && !BN_is_odd(py))

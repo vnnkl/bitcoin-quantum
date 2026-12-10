@@ -93,6 +93,10 @@ main() {
       log "differential test of tools/p384/fast against OpenSSL"
       "$P521_DIR/bin/test_p384_fast" | tee "$OUT/test_p384_fast.txt"
     fi
+    if [ -x "$P521_DIR/bin/p384_pool_bench" ]; then
+      log "tools/p384/fast and BIP-340: one fixed signature against pools of different ones"
+      for _ in 1 2 3; do "$P521_DIR/bin/p384_pool_bench" 1001; done | tee "$OUT/p384_pool.txt"
+    fi
     cp "$BUILD_DIR/manifest.json" "$OUT/manifest.json"
     cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
   fi

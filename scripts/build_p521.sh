@@ -331,6 +331,29 @@ build_p384_fast() { # variant extra-cflags...
   manifest record "$MANIFEST" "bench-p384-$variant" "$art" "${inputs[@]}"
 }
 
+# tools/p384/fast against libsecp256k1's BIP-340, each over one fixed signature and over pools of
+# different ones (the P-384 counterpart of schnorr_pool_bench).
+build_p384_pool_bench() {
+  local dir="$ROOT/tools/p384/fast" ossl="$P521_DIR/openssl-nistp"
+  local art="bin/p384_pool_bench" out="$P521_DIR/bin/p384_pool_bench"
+  local inputs=(
+    "fast_h=$(manifest sha256 "$dir/p384_fast.h")"
+    "fast_c=$(manifest sha256 "$dir/p384_fast.c")"
+    "pool_c=$(manifest sha256 "$dir/p384_pool_bench.c")"
+    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "libcrypto_a=$(manifest sha256 "$ossl/lib/libcrypto.a")"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" "tool-p384-pool" "$art" "${inputs[@]}"; then
+    log "building p384_pool_bench"
+    mkdir -p "$P521_DIR/bin"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -I "$ossl/include" -I "$P521_DIR/secp/include" \
+      "$dir/p384_fast.c" "$dir/p384_pool_bench.c" "$ossl/lib/libcrypto.a" \
+      "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" || die "p384_pool_bench build failed"
+  fi
+  manifest record "$MANIFEST" "tool-p384-pool" "$art" "${inputs[@]}"
+}
+
 build_p384_fast_test() {
   local dir="$ROOT/tools/p384/fast" ossl="$P521_DIR/openssl-nistp"
   local art="bin/test_p384_fast" out="$P521_DIR/bin/test_p384_fast"
@@ -394,6 +417,7 @@ build_impl() { # variant
       build_fast_test
       build_p384_fast fast
       build_p384_fast_test
+      build_p384_pool_bench
       return ;;
     fast-portable)
       build_fast fast-portable -DP521_FAST_PORTABLE
