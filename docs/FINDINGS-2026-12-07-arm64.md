@@ -235,13 +235,14 @@ signature".
 | M5 Max, macOS | 1162 | 11.3% | about 1045 |
 | M5 Max, Linux, GCC 14 | 1239 | 12.2% (three runs: 11.4-12.5%) | about 1104 (1101-1112) |
 | Intel Xeon 6975P-C | 1094 | 6.6% | about 1026 |
+| AMD EPYC 7763 | 862 | 5.1% | about 820 |
 
 - Measured: the middle column, and that SLH-DSA verification is no faster when
   one signature is repeated (0.0-0.6%).
 - Inferred: the right column is the left one divided by the middle one.
 - So the ground signature exceeds 1100 by the prototype's own metric on the M5,
   but against Schnorr verification of different signatures it is under 1100 on
-  macOS and on the Xeon, and at 1100 within noise under Linux on the M5. A block
+  macOS, the Xeon and the EPYC, and at 1100 within noise under Linux on the M5. A block
   holds different signatures, and a worst-case Taproot block can use a new one
   every second check for the same budget, so this is the comparison that bears on
   validation time. It agrees with the block-level result below.
@@ -250,9 +251,9 @@ signature".
   (1162).
 
 So on this machine 1100 fails the prototype's own metric for a signer who
-chooses the signature, but that metric flatters Schnorr by 7-12%. Against
-different Schnorr signatures 1100 holds on two of the three setups and is at the
-limit on the third, and the block-level worst case holds, by a margin
+chooses the signature, but that metric flatters Schnorr by 5-12%. Against
+different Schnorr signatures 1100 holds on three of the four setups and is at the
+limit on the fourth, and the block-level worst case holds, by a margin
 of 0.5-1.4%. Weight 1700 (inferred) covers the 3894-compression maximum (fair
 weight 1693.6) on macOS with no assumption about grinding. Under Linux and GCC
 on the same chip the same maximum works out to about 1800-1830 (inferred from
