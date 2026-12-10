@@ -1,0 +1,26 @@
+date_utc     2026-12-10T01:59:45Z
+host         Linux 7.0.0-1018-aws x86_64
+cpu          Intel(R) Xeon(R) 6975P-C
+compiler     cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+liboqs       0.16.0 dist_build=off cpu_ext=[SSE SSE2] ./build/oqs-install-strict/lib/liboqs.a
+liboqs.a     sha256 e615540bef4e147c9b1a0dd08bbb634f3e715797380e1e8ddd115a4e630b8ef0
+secp256k1    install prefix ./build/secp/lib/libsecp256k1.a
+libsecp.a    sha256 7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f
+slh_time     sha256 b55b302919735e41498ef91008c905c47d1cb87cd412c959fa0edf9a4fd54573
+sigs.bin     sha256 ffcc56116b8d589564044b57af4f645e7139ad1b64319f55405b415446da0e03
+rounds       7 x k=1001
+round 1/7  load 3.27 2.41 1.32 -> 3.08 2.39 1.32
+round 2/7  load 3.08 2.39 1.32 -> 2.92 2.36 1.32
+round 3/7  load 2.92 2.36 1.32 -> 2.92 2.36 1.32
+round 4/7  load 2.92 2.36 1.32 -> 2.76 2.34 1.31
+round 5/7  load 2.76 2.34 1.31 -> 2.62 2.32 1.31
+round 6/7  load 2.62 2.32 1.31 -> 2.49 2.30 1.31
+round 7/7  load 2.49 2.30 1.31 -> 2.37 2.28 1.31
+id  label      compressions  verify_us  schnorr_us fair_weight [min..max]         vs_1100 checksig_us checksig_weight  ok
+0   random             2199     438.10     23.9271       916.3 [915.0..918.9]      -16.7%     27.5516           795.1  1
+1   ground_L0          2514     500.15     23.9275      1044.6 [1037.7..1048.4]     -5.0%     27.5314           907.2  1
+2   ground_L1          2604     518.10     23.9036      1081.3 [1075.2..1084.3]     -1.7%     27.5234           939.7  1
+3   ground_L2          2634     523.89     23.9050      1095.4 [1089.4..1098.4]     -0.4%     27.5255           951.4  1
+4   ground_L3          2604     517.97     23.9182      1083.1 [1072.3..1084.7]     -1.5%     27.5560           940.6  1
+
+ground_L2 / random fair weight: 1.196
