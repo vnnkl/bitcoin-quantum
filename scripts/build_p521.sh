@@ -304,6 +304,22 @@ build_fast_test() {
   manifest record "$MANIFEST" "test-fast" "$art" "${inputs[@]}"
 }
 
+# Sensitivity check of the BIP-340 baseline itself: one fixed signature against pools of different ones.
+build_pool_bench() {
+  local src="$ROOT/tools/secp/schnorr_pool_bench.c" art="bin/schnorr_pool_bench"
+  local out="$P521_DIR/$art"
+  local inputs=("bench_c=$(manifest sha256 "$src")" "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" tool-schnorr-pool "$art" "${inputs[@]}"; then
+    log "building schnorr_pool_bench"
+    mkdir -p "$P521_DIR/bin"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -Wall -Wextra -I "$P521_DIR/secp/include" "$src" \
+      "$P521_DIR/secp/lib/libsecp256k1.a" -o "$out" || die "schnorr_pool_bench build failed"
+  fi
+  manifest record "$MANIFEST" tool-schnorr-pool "$art" "${inputs[@]}"
+}
+
 build_impl() { # variant
   case "$1" in
     openssl)
@@ -345,6 +361,7 @@ main() {
   local bitcoin
   bitcoin="$(find_bitcoin)" # a failure inside $(...) passed as an argument would not stop set -e
   build_secp "$bitcoin"
+  build_pool_bench
   local impl
   for impl in $P521_IMPLS; do build_impl "$impl"; done
   log "done; manifest at $MANIFEST"

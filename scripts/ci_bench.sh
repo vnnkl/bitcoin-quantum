@@ -74,6 +74,9 @@ main() {
     scripts/build_deps.sh
     scripts/build_p521.sh
     rm -f "$OUT/verdicts.txt"
+    # How much one fixed, repeated signature flatters the BIP-340 baseline on this CPU.
+    log "BIP-340 baseline: one fixed signature against pools of different ones"
+    for _ in 1 2 3; do "$P521_DIR/bin/schnorr_pool_bench" 2001; done | tee "$OUT/schnorr_pool.txt"
     # The unit tests run before anything is built, so the OpenSSL differential test of
     # tools/p521/fast would be skipped there; run it here, on this CPU, and keep its output.
     if [ -x "$P521_DIR/bin/test_p521_fast" ]; then

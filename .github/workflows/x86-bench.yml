@@ -66,6 +66,8 @@ jobs:
                 echo "## SLH-DSA ground signatures, $r"
                 echo '```'; cat "$RESULTS/slh_ground_kit/$r/summary.txt"; echo '```'
               done
+              echo "## BIP-340 baseline: one fixed signature against pools of different ones"
+              echo '```'; cat "$RESULTS/schnorr_pool.txt"; echo '```'
               for c in p521 p384 secp384k1; do
                 echo "## $c, set 1"; sed '1d' "$RESULTS/$c.md"
                 echo "## $c, set 2"; sed '1d' "$RESULTS/${c}_rerun.md"
