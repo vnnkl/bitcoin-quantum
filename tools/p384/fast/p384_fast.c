@@ -4,8 +4,10 @@
  * Portable 64-bit C core using signed radix-2^48 (8x48) field arithmetic mod
  * p = 2^384 - 2^128 - 2^96 + 2^32 - 1 (where B = 2^48 gives the Solinas fold
  * B^8 == 1 - 2^32 + B^2 + 2^32*B^2 mod p, with carry-free, bias-free addition
- * and subtraction), 1-level 4x4 Karatsuba multiplication and squaring with
- * single-round parallel carry propagation, a 381S + 13M addition chain for
+ * and subtraction), 2-level streaming Karatsuba multiplication (36 muls) and
+ * 1-level streaming Karatsuba squaring (30 muls) with single-round parallel
+ * carry propagation, an optional arm64 dual-lane NEON squaring path (disabled
+ * with -DP384_FAST_PORTABLE), a 381S + 13M addition chain for
  * sqrt(a) = a^((p + 1) / 4), variable-time 62-step Bernstein-Yang modular
  * inversion on signed radix-2^62 limbs (using -p^-1 mod 2^62 = 2^32 + 1),
  * Antipa et al. (2005) half-size scalar decomposition with 63-bit interval
@@ -16,6 +18,11 @@
 
 #include <pthread.h>
 #include <string.h>
+
+#if defined(__aarch64__) && !defined(P384_FAST_PORTABLE)
+#define P384_USE_NEON 1
+#include <arm_neon.h>
+#endif
 
 #if defined(__GNUC__) || defined(__clang__)
 #define P384_INLINE static __attribute__((always_inline)) inline
@@ -373,6 +380,315 @@ static void fe_sqrn(p384_fe *r, const p384_fe *a, int n) {
         fe_sqr_inner(&t, &t);
     *r = t;
 }
+
+#ifdef P384_USE_NEON
+/*
+ * Dual-lane arm64 NEON squaring primitives (signed radix-2^24 with pre-doubled
+ * operands, 136 smull/smlal ops for two independent 384-bit squarings, zero
+ * vector spills) interleaved with scalar 8x48 streaming Karatsuba multiplies
+ * and squarings via scheduling barriers so integer and NEON pipes overlap.
+ *
+ * Preconditions: scalar operands satisfy fe_mul_inner / fe_sqr_inner bounds
+ * (ma*mb <= 128); NEON operands s0, s1 satisfy |v[i]| <= 1.25 * 2^48; output
+ * pointers are pairwise distinct and do not alias any input.
+ * Postcondition: |r0.v[i]|, |r1.v[i]| <= 1.01 * 2^48.
+ */
+#define NM(x, y) vmull_s32((x), (y))
+#define NA(acc, x, y) vmlal_s32((acc), (x), (y))
+#define NS2(a, b, c, d) NA(NM(a, b), c, d)
+#define NS3(a, b, c, d, e, f) NA(NS2(a, b, c, d), e, f)
+#define NS4(a, b, c, d, e, f, g, h) vaddq_s64(NS2(a, b, c, d), NS2(e, f, g, h))
+#define NS5(a, b, c, d, e, f, g, h, i, j) vaddq_s64(NS3(a, b, c, d, e, f), NS2(g, h, i, j))
+#define NS6(a, b, c, d, e, f, g, h, i, j, k, l) vaddq_s64(NS3(a, b, c, d, e, f), NS3(g, h, i, j, k, l))
+#define NS7(a, b, c, d, e, f, g, h, i, j, k, l, m, n) vaddq_s64(NS4(a, b, c, d, e, f, g, h), NS3(i, j, k, l, m, n))
+#define NS8(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p) vaddq_s64(NS4(a, b, c, d, e, f, g, h), NS4(i, j, k, l, m, n, o, p))
+#define N_SHL32(x) vreinterpretq_s64_u64(vshlq_n_u64(vreinterpretq_u64_s64(x), 32))
+#define N_L16(h) N_SHL32(vandq_s64((h), m16))
+#define N_PAIR0(w, c, e_expr, o_expr) do { \
+    int64x2_t _e = (e_expr); \
+    int64x2_t _o = vsraq_n_s64((o_expr), _e, 24); \
+    (w) = vandq_s64(vsliq_n_s64(_e, _o, 24), m48); \
+    (c) = vshrq_n_s64(_o, 24); \
+} while (0)
+#define N_PAIR(w, c, e_expr, o_expr) do { \
+    int64x2_t _e = (e_expr); \
+    int64x2_t _o = vsraq_n_s64((o_expr), _e, 24); \
+    (w) = vaddq_s64(vandq_s64(vsliq_n_s64(_e, _o, 24), m48), (c)); \
+    (c) = vshrq_n_s64(_o, 24); \
+} while (0)
+#define P0L vget_low_s32(p0)
+#define P0H vget_high_s32(p0)
+#define P1L vget_low_s32(p1)
+#define P1H vget_high_s32(p1)
+#define P2L vget_low_s32(p2)
+#define P2H vget_high_s32(p2)
+#define P3L vget_low_s32(p3)
+#define P3H vget_high_s32(p3)
+#define P4L vget_low_s32(p4)
+#define P4H vget_high_s32(p4)
+#define P5L vget_low_s32(p5)
+#define P5H vget_high_s32(p5)
+#define P6L vget_low_s32(p6)
+#define P6H vget_high_s32(p6)
+#define P7L vget_low_s32(p7)
+#define P7H vget_high_s32(p7)
+#define D0L vget_low_s32(d0)
+#define D0H vget_high_s32(d0)
+#define D1L vget_low_s32(d1)
+#define D1H vget_high_s32(d1)
+#define D2L vget_low_s32(d2)
+#define D2H vget_high_s32(d2)
+#define D3L vget_low_s32(d3)
+#define D3H vget_high_s32(d3)
+#define D4L vget_low_s32(d4)
+#define D4H vget_high_s32(d4)
+#define D5L vget_low_s32(d5)
+#define D5H vget_high_s32(d5)
+#define D6L vget_low_s32(d6)
+#define D6H vget_high_s32(d6)
+#define D7L vget_low_s32(d7)
+
+#define NSQ_INIT(s0, s1) \
+    const int64x2_t m24 = vdupq_n_s64(0x00ffffffLL); \
+    const int64x2_t m48 = vdupq_n_s64(P384_M48); \
+    int64x2_t _a01 = vld1q_s64((s0)->v + 0), _b01 = vld1q_s64((s1)->v + 0); \
+    int64x2_t _a23 = vld1q_s64((s0)->v + 2), _b23 = vld1q_s64((s1)->v + 2); \
+    int64x2_t _a45 = vld1q_s64((s0)->v + 4), _b45 = vld1q_s64((s1)->v + 4); \
+    int64x2_t _a67 = vld1q_s64((s0)->v + 6), _b67 = vld1q_s64((s1)->v + 6); \
+    int64x2_t _v0 = vuzp1q_s64(_a01, _b01), _v1 = vuzp2q_s64(_a01, _b01); \
+    int64x2_t _v2 = vuzp1q_s64(_a23, _b23), _v3 = vuzp2q_s64(_a23, _b23); \
+    int64x2_t _v4 = vuzp1q_s64(_a45, _b45), _v5 = vuzp2q_s64(_a45, _b45); \
+    int64x2_t _v6 = vuzp1q_s64(_a67, _b67), _v7 = vuzp2q_s64(_a67, _b67); \
+    int32x4_t p0 = vcombine_s32(vmovn_s64(vandq_s64(_v0, m24)), vshrn_n_s64(_v0, 24)); \
+    int32x4_t p1 = vcombine_s32(vmovn_s64(vandq_s64(_v1, m24)), vshrn_n_s64(_v1, 24)); \
+    int32x4_t p2 = vcombine_s32(vmovn_s64(vandq_s64(_v2, m24)), vshrn_n_s64(_v2, 24)); \
+    int32x4_t p3 = vcombine_s32(vmovn_s64(vandq_s64(_v3, m24)), vshrn_n_s64(_v3, 24)); \
+    int32x4_t p4 = vcombine_s32(vmovn_s64(vandq_s64(_v4, m24)), vshrn_n_s64(_v4, 24)); \
+    int32x4_t p5 = vcombine_s32(vmovn_s64(vandq_s64(_v5, m24)), vshrn_n_s64(_v5, 24)); \
+    int32x4_t p6 = vcombine_s32(vmovn_s64(vandq_s64(_v6, m24)), vshrn_n_s64(_v6, 24)); \
+    int32x4_t p7 = vcombine_s32(vmovn_s64(vandq_s64(_v7, m24)), vshrn_n_s64(_v7, 24)); \
+    int32x4_t d0 = vshlq_n_s32(p0, 1), d1 = vshlq_n_s32(p1, 1); \
+    int32x4_t d2 = vshlq_n_s32(p2, 1), d3 = vshlq_n_s32(p3, 1); \
+    int32x4_t d4 = vshlq_n_s32(p4, 1), d5 = vshlq_n_s32(p5, 1); \
+    int32x4_t d6 = vshlq_n_s32(p6, 1), d7 = vshlq_n_s32(p7, 1); \
+    int64x2_t w0, w1, w2, w3, w4, w5, w6, w7, h0, h1, h2, h3, h4, h5, h6, h7, cy
+
+#define NSQ_C0() do { \
+    N_PAIR0(w0, cy, NM(P0L, P0L), NM(D0L, P0H)); \
+    N_PAIR(w1, cy, NS2(P0H, P0H, D0L, P1L), NS2(D0L, P1H, D0H, P1L)); \
+    N_PAIR(w2, cy, NS3(P1L, P1L, D0L, P2L, D0H, P1H), NS3(D0L, P2H, D0H, P2L, D1L, P1H)); \
+    N_PAIR(w3, cy, NS4(P1H, P1H, D0L, P3L, D0H, P2H, D1L, P2L), NS4(D0L, P3H, D0H, P3L, D1L, P2H, D1H, P2L)); \
+} while (0)
+#define NSQ_C1() do { \
+    N_PAIR(w4, cy, NS5(P2L, P2L, D0L, P4L, D0H, P3H, D1L, P3L, D1H, P2H), NS5(D0L, P4H, D0H, P4L, D1L, P3H, D1H, P3L, D2L, P2H)); \
+    N_PAIR(w5, cy, NS6(P2H, P2H, D0L, P5L, D0H, P4H, D1L, P4L, D1H, P3H, D2L, P3L), NS6(D0L, P5H, D0H, P5L, D1L, P4H, D1H, P4L, D2L, P3H, D2H, P3L)); \
+} while (0)
+#define NSQ_C2() do { \
+    N_PAIR(w6, cy, NS7(P3L, P3L, D0L, P6L, D0H, P5H, D1L, P5L, D1H, P4H, D2L, P4L, D2H, P3H), NS7(D0L, P6H, D0H, P6L, D1L, P5H, D1H, P5L, D2L, P4H, D2H, P4L, D3L, P3H)); \
+    N_PAIR(w7, cy, NS8(P3H, P3H, D0L, P7L, D0H, P6H, D1L, P6L, D1H, P5H, D2L, P5L, D2H, P4H, D3L, P4L), NS8(D0L, P7H, D0H, P7L, D1L, P6H, D1H, P6L, D2L, P5H, D2H, P5L, D3L, P4H, D3H, P4L)); \
+} while (0)
+#define NSQ_C3() do { \
+    N_PAIR(h0, cy, NS8(P4L, P4L, D0H, P7H, D1L, P7L, D1H, P6H, D2L, P6L, D2H, P5H, D3L, P5L, D3H, P4H), NS7(D1L, P7H, D1H, P7L, D2L, P6H, D2H, P6L, D3L, P5H, D3H, P5L, D4L, P4H)); \
+    N_PAIR(h1, cy, NS7(P4H, P4H, D1H, P7H, D2L, P7L, D2H, P6H, D3L, P6L, D3H, P5H, D4L, P5L), NS6(D2L, P7H, D2H, P7L, D3L, P6H, D3H, P6L, D4L, P5H, D4H, P5L)); \
+} while (0)
+#define NSQ_C4() do { \
+    N_PAIR(h2, cy, NS6(P5L, P5L, D2H, P7H, D3L, P7L, D3H, P6H, D4L, P6L, D4H, P5H), NS5(D3L, P7H, D3H, P7L, D4L, P6H, D4H, P6L, D5L, P5H)); \
+    N_PAIR(h3, cy, NS5(P5H, P5H, D3H, P7H, D4L, P7L, D4H, P6H, D5L, P6L), NS4(D4L, P7H, D4H, P7L, D5L, P6H, D5H, P6L)); \
+} while (0)
+#define NSQ_C5() do { \
+    N_PAIR(h4, cy, NS4(P6L, P6L, D4H, P7H, D5L, P7L, D5H, P6H), NS3(D5L, P7H, D5H, P7L, D6L, P6H)); \
+    N_PAIR(h5, cy, NS3(P6H, P6H, D5H, P7H, D6L, P7L), NS2(D6L, P7H, D6H, P7L)); \
+    N_PAIR(h6, cy, NS2(P7L, P7L, D6H, P7H), NM(D7L, P7H)); \
+    h7 = vaddq_s64(NM(P7H, P7H), cy); \
+} while (0)
+#define NSQ_FIN(r0, r1) do { \
+    const int64x2_t m16 = vdupq_n_s64(P384_M16); \
+    int64x2_t nl5 = N_L16(h5), nu5 = vshrq_n_s64(h5, 16); \
+    int64x2_t nl6 = N_L16(h6), nu6 = vshrq_n_s64(h6, 16); \
+    int64x2_t nl7 = N_L16(h7), nu7 = vshrq_n_s64(h7, 16); \
+    h0 = vsubq_s64(vaddq_s64(vaddq_s64(h0, h6), vaddq_s64(nu5, nl6)), nu7); \
+    h1 = vaddq_s64(vaddq_s64(h1, h7), vaddq_s64(nu6, nl7)); \
+    h2 = vaddq_s64(h2, nu7); \
+    int64x2_t nm0 = N_L16(h0); \
+    int64x2_t nm1 = vsraq_n_s64(N_L16(h1), h0, 16); \
+    int64x2_t nm2 = vsraq_n_s64(N_L16(h2), h1, 16); \
+    int64x2_t nm3 = vsraq_n_s64(N_L16(h3), h2, 16); \
+    int64x2_t nm4 = vsraq_n_s64(N_L16(h4), h3, 16); \
+    int64x2_t nm5 = vsraq_n_s64(nl5, h4, 16); \
+    int64x2_t nm6 = vaddq_s64(nl6, nu5); \
+    int64x2_t nm7 = vaddq_s64(nl7, nu6); \
+    int64x2_t x0 = vaddq_s64(w0, vsubq_s64(h0, nm0)); \
+    int64x2_t x1 = vaddq_s64(w1, vsubq_s64(h1, nm1)); \
+    int64x2_t x2 = vaddq_s64(vaddq_s64(w2, vsubq_s64(h2, nm2)), vaddq_s64(h0, nm0)); \
+    int64x2_t x3 = vaddq_s64(vaddq_s64(w3, vsubq_s64(h3, nm3)), vaddq_s64(h1, nm1)); \
+    int64x2_t x4 = vaddq_s64(vaddq_s64(w4, vsubq_s64(h4, nm4)), vaddq_s64(h2, nm2)); \
+    int64x2_t x5 = vaddq_s64(vaddq_s64(w5, vsubq_s64(h5, nm5)), vaddq_s64(h3, nm3)); \
+    int64x2_t x6 = vaddq_s64(vaddq_s64(w6, vsubq_s64(h6, nm6)), vaddq_s64(h4, nm4)); \
+    int64x2_t x7 = vaddq_s64(vaddq_s64(w7, vsubq_s64(h7, nm7)), vaddq_s64(h5, nm5)); \
+    int64x2_t c7 = vshrq_n_s64(x7, 48); \
+    int64x2_t c7_32 = N_SHL32(c7); \
+    int64x2_t z0 = vaddq_s64(vandq_s64(x0, m48), vsubq_s64(c7, c7_32)); \
+    int64x2_t z1 = vsraq_n_s64(vandq_s64(x1, m48), x0, 48); \
+    int64x2_t z2 = vaddq_s64(vsraq_n_s64(vandq_s64(x2, m48), x1, 48), vaddq_s64(c7, c7_32)); \
+    int64x2_t z3 = vsraq_n_s64(vandq_s64(x3, m48), x2, 48); \
+    int64x2_t z4 = vsraq_n_s64(vandq_s64(x4, m48), x3, 48); \
+    int64x2_t z5 = vsraq_n_s64(vandq_s64(x5, m48), x4, 48); \
+    int64x2_t z6 = vsraq_n_s64(vandq_s64(x6, m48), x5, 48); \
+    int64x2_t z7 = vsraq_n_s64(vandq_s64(x7, m48), x6, 48); \
+    vst1q_s64((r0)->v + 0, vuzp1q_s64(z0, z1)); vst1q_s64((r1)->v + 0, vuzp2q_s64(z0, z1)); \
+    vst1q_s64((r0)->v + 2, vuzp1q_s64(z2, z3)); vst1q_s64((r1)->v + 2, vuzp2q_s64(z2, z3)); \
+    vst1q_s64((r0)->v + 4, vuzp1q_s64(z4, z5)); vst1q_s64((r1)->v + 4, vuzp2q_s64(z4, z5)); \
+    vst1q_s64((r0)->v + 6, vuzp1q_s64(z6, z7)); vst1q_s64((r1)->v + 6, vuzp2q_s64(z6, z7)); \
+} while (0)
+#define NBAR(v, s) __asm__ volatile("" : "+w"(p7), "+r"(s) : "w"(v))
+#define SCALAR_MUL_INTER(mr, ma, mb, N0, N1, N2) do { \
+    int64_t _q0, _q1, _q2, _q3, _q4, _q5, _q6, _q7; \
+    int64_t _p0, _p1, _p2, _p3, _p4, _p5, _p6, _p7; \
+    int64_t _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7; \
+    N0(); \
+    MUL4_48(_q0, _q1, _q2, _q3, _q4, _q5, _q6, _q7, \
+            (ma)->v[4], (ma)->v[5], (ma)->v[6], (ma)->v[7], \
+            (mb)->v[4], (mb)->v[5], (mb)->v[6], (mb)->v[7]); \
+    NBAR(cy, _q7); \
+    N1(); \
+    MUL4_48(_p0, _p1, _p2, _p3, _p4, _p5, _p6, _p7, \
+            (ma)->v[0], (ma)->v[1], (ma)->v[2], (ma)->v[3], \
+            (mb)->v[0], (mb)->v[1], (mb)->v[2], (mb)->v[3]); \
+    NBAR(cy, _p7); \
+    int64_t _w4 = _p4 - _p0 - _q0, _w5 = _p5 - _p1 - _q1; \
+    int64_t _w6 = _p6 - _p2 - _q2, _w7 = _p7 - _p3 - _q3; \
+    int64_t _h0 = _q0 - _p4 - _q4, _h1 = _q1 - _p5 - _q5; \
+    int64_t _h2 = _q2 - _p6 - _q6, _h3 = _q3 - _p7 - _q7; \
+    N2(); \
+    MUL4_48(_m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, \
+            (ma)->v[0] + (ma)->v[4], (ma)->v[1] + (ma)->v[5], \
+            (ma)->v[2] + (ma)->v[6], (ma)->v[3] + (ma)->v[7], \
+            (mb)->v[0] + (mb)->v[4], (mb)->v[1] + (mb)->v[5], \
+            (mb)->v[2] + (mb)->v[6], (mb)->v[3] + (mb)->v[7]); \
+    fe_reduce_wh((mr), _p0, _p1, _p2, _p3, _w4 + _m0, _w5 + _m1, _w6 + _m2, _w7 + _m3, \
+                 _h0 + _m4, _h1 + _m5, _h2 + _m6, _h3 + _m7, _q4, _q5, _q6, _q7); \
+} while (0)
+#define SCALAR_SQR_INTER(sr, sa, N0, N1, N2) do { \
+    int64_t _q0, _q1, _q2, _q3, _q4, _q5, _q6, _q7; \
+    int64_t _p0, _p1, _p2, _p3, _p4, _p5, _p6, _p7; \
+    int64_t _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7; \
+    N0(); \
+    SQR4_48(_q0, _q1, _q2, _q3, _q4, _q5, _q6, _q7, \
+            (sa)->v[4], (sa)->v[5], (sa)->v[6], (sa)->v[7]); \
+    NBAR(cy, _q7); \
+    N1(); \
+    SQR4_48(_p0, _p1, _p2, _p3, _p4, _p5, _p6, _p7, \
+            (sa)->v[0], (sa)->v[1], (sa)->v[2], (sa)->v[3]); \
+    NBAR(cy, _p7); \
+    int64_t _w4 = _p4 - _p0 - _q0, _w5 = _p5 - _p1 - _q1; \
+    int64_t _w6 = _p6 - _p2 - _q2, _w7 = _p7 - _p3 - _q3; \
+    int64_t _h0 = _q0 - _p4 - _q4, _h1 = _q1 - _p5 - _q5; \
+    int64_t _h2 = _q2 - _p6 - _q6, _h3 = _q3 - _p7 - _q7; \
+    N2(); \
+    SQR4_48(_m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, \
+            (sa)->v[0] + (sa)->v[4], (sa)->v[1] + (sa)->v[5], \
+            (sa)->v[2] + (sa)->v[6], (sa)->v[3] + (sa)->v[7]); \
+    fe_reduce_wh((sr), _p0, _p1, _p2, _p3, _w4 + _m0, _w5 + _m1, _w6 + _m2, _w7 + _m3, \
+                 _h0 + _m4, _h1 + _m5, _h2 + _m6, _h3 + _m7, _q4, _q5, _q6, _q7); \
+} while (0)
+#define NSQ_A() do { NSQ_C0(); NSQ_C1(); } while (0)
+#define NSQ_B() do { NSQ_C2(); NSQ_C3(); } while (0)
+#define NSQ_C() do { NSQ_C4(); NSQ_C5(); } while (0)
+
+static __attribute__((noinline)) void fe_mul_and_sqr_x2_neon(
+    p384_fe *restrict mr, const p384_fe *restrict ma, const p384_fe *restrict mb,
+    p384_fe *restrict r0, p384_fe *restrict r1,
+    const p384_fe *restrict s0, const p384_fe *restrict s1) {
+    NSQ_INIT(s0, s1);
+    SCALAR_MUL_INTER(mr, ma, mb, NSQ_A, NSQ_B, NSQ_C);
+    NSQ_FIN(r0, r1);
+}
+
+static __attribute__((noinline)) void fe_mul_sqr_and_sqr_x2_neon(
+    p384_fe *restrict mr, const p384_fe *restrict ma, const p384_fe *restrict mb,
+    p384_fe *restrict sr, const p384_fe *restrict sa,
+    p384_fe *restrict r0, p384_fe *restrict r1,
+    const p384_fe *restrict s0, const p384_fe *restrict s1) {
+    NSQ_INIT(s0, s1);
+    SCALAR_MUL_INTER(mr, ma, mb, NSQ_C0, NSQ_C1, NSQ_C2);
+    int64_t k = mr->v[0];
+    NBAR(cy, k);
+    SCALAR_SQR_INTER(sr, sa, NSQ_C3, NSQ_C4, NSQ_C5);
+    NSQ_FIN(r0, r1);
+}
+
+static __attribute__((noinline)) void fe_mul_x2_and_sqr_x2_neon(
+    p384_fe *restrict mr0, const p384_fe *restrict ma0, const p384_fe *restrict mb0,
+    p384_fe *restrict mr1, const p384_fe *restrict ma1, const p384_fe *restrict mb1,
+    p384_fe *restrict r0, p384_fe *restrict r1,
+    const p384_fe *restrict s0, const p384_fe *restrict s1) {
+    NSQ_INIT(s0, s1);
+    SCALAR_MUL_INTER(mr0, ma0, mb0, NSQ_C0, NSQ_C1, NSQ_C2);
+    int64_t k = mr0->v[0];
+    NBAR(cy, k);
+    SCALAR_MUL_INTER(mr1, ma1, mb1, NSQ_C3, NSQ_C4, NSQ_C5);
+    NSQ_FIN(r0, r1);
+}
+
+#undef NSQ_A
+#undef NSQ_B
+#undef NSQ_C
+#undef SCALAR_SQR_INTER
+#undef SCALAR_MUL_INTER
+#undef NBAR
+#undef NSQ_FIN
+#undef NSQ_C5
+#undef NSQ_C4
+#undef NSQ_C3
+#undef NSQ_C2
+#undef NSQ_C1
+#undef NSQ_C0
+#undef NSQ_INIT
+#undef P0L
+#undef P0H
+#undef P1L
+#undef P1H
+#undef P2L
+#undef P2H
+#undef P3L
+#undef P3H
+#undef P4L
+#undef P4H
+#undef P5L
+#undef P5H
+#undef P6L
+#undef P6H
+#undef P7L
+#undef P7H
+#undef D0L
+#undef D0H
+#undef D1L
+#undef D1H
+#undef D2L
+#undef D2H
+#undef D3L
+#undef D3H
+#undef D4L
+#undef D4H
+#undef D5L
+#undef D5H
+#undef D6L
+#undef D6H
+#undef D7L
+#undef N_PAIR
+#undef N_PAIR0
+#undef N_L16
+#undef N_SHL32
+#undef NS8
+#undef NS7
+#undef NS6
+#undef NS5
+#undef NS4
+#undef NS3
+#undef NS2
+#undef NA
+#undef NM
+#endif
 
 #undef SQR4_48
 #undef MUL4_48
@@ -743,6 +1059,113 @@ P384_INLINE void ge_neg(p384_ge *r, const p384_ge *a) {
     fe_neg_raw(&r->y, &a->y);
 }
 
+#ifdef P384_USE_NEON
+/*
+ * Cached-Z^2 Jacobian doubling (dbl-2001-b, 3M + 5S): runs 4 of 5 squarings
+ * (gamma, (Y+Z)^2, gamma^2, and next Z^2) on NEON alongside alpha0 and beta.
+ * Invariant: |a->x, a->y, a->z, *z2_io| <= 1.2 * 2^48.
+ */
+static void gej_double_z2_neon(p384_gej *a, p384_fe *z2_io) {
+    if (P384_UNLIKELY(a->inf))
+        return;
+    p384_fe delta = *z2_io;
+    p384_fe t1, t2, yz, alpha, alpha2, gamma, yz2, beta, gamma2, x3, y3, z3;
+    fe_sub_raw(&t1, &a->x, &delta);
+    fe_add_raw(&t2, &a->x, &delta);
+    fe_mul_inner(&alpha, &t1, &t2);
+    fe_scale(&alpha, &alpha, 3);
+    fe_sqr_inner(&gamma, &a->y);
+    fe_add_raw(&yz, &a->y, &a->z);
+    fe_sqr_inner(&yz2, &yz);
+    fe_add_raw(&t1, &gamma, &delta);
+    fe_sub_raw(&z3, &yz2, &t1);
+    fe_reduce_par(&z3);
+    fe_mul_sqr_and_sqr_x2_neon(&beta, &a->x, &gamma, &alpha2, &alpha, &gamma2, z2_io, &gamma, &z3);
+
+    fe_scale(&t2, &beta, 8);
+    fe_sub_raw(&x3, &alpha2, &t2);
+
+    fe_scale(&t1, &beta, 4);
+    fe_sub_raw(&t2, &t1, &x3);
+    fe_reduce_par(&x3);
+    fe_mul_inner(&t1, &alpha, &t2);
+    fe_scale(&t2, &gamma2, 8);
+    fe_sub_raw(&y3, &t1, &t2);
+    fe_reduce_par(&y3);
+
+    a->x = x3;
+    a->y = y3;
+    a->z = z3;
+}
+
+static void gej_add_ge_z2_neon(p384_gej *a, p384_fe *z2_io, const p384_ge *b, int neg_b) {
+    if (P384_UNLIKELY(a->inf)) {
+        a->x = b->x;
+        if (neg_b)
+            fe_neg_raw(&a->y, &b->y);
+        else
+            a->y = b->y;
+        fe_set_one(&a->z);
+        fe_set_one(z2_io);
+        a->inf = 0;
+        return;
+    }
+    p384_fe z1z1 = *z2_io;
+    p384_fe u2, t1, s2, h, zh, hh, zh2, rr, rr_r, iv, jv, rr2, vv, t2, x3, y3, z3;
+    fe_mul_inner(&u2, &b->x, &z1z1);
+    fe_mul_inner(&t1, &a->z, &z1z1);
+    fe_mul_inner(&s2, &b->y, &t1);
+    fe_sub_raw(&h, &u2, &a->x);
+    if (neg_b) {
+        fe_add_raw(&rr, &s2, &a->y);
+        fe_neg_raw(&rr, &rr);
+    } else {
+        fe_sub_raw(&rr, &s2, &a->y);
+    }
+    if (P384_UNLIKELY(fe_is_zero_small(&h))) {
+        if (fe_is_zero_small(&rr))
+            gej_double_z2_neon(a, z2_io);
+        else
+            a->inf = 1;
+        return;
+    }
+    fe_sqr_inner(&hh, &h);
+    fe_add_raw(&zh, &a->z, &h);
+    fe_sqr_inner(&zh2, &zh);
+    fe_add_raw(&t1, &z1z1, &hh);
+    fe_sub_raw(&z3, &zh2, &t1);
+    fe_reduce_par(&z3);
+    fe_scale(&rr, &rr, 2);
+    rr_r = rr;
+    fe_reduce_par(&rr_r);
+    fe_scale(&iv, &hh, 4);
+    fe_mul_x2_and_sqr_x2_neon(&jv, &h, &iv, &vv, &a->x, &iv, &rr2, z2_io, &rr_r, &z3);
+
+    fe_scale(&t2, &vv, 2);
+    fe_add_raw(&t2, &t2, &jv);
+    fe_sub_raw(&x3, &rr2, &t2);
+
+    fe_sub_raw(&t1, &vv, &x3);
+    fe_reduce_par(&x3);
+    fe_mul_inner(&t2, &rr, &t1);
+    fe_mul_inner(&t1, &a->y, &jv);
+    fe_scale(&t1, &t1, 2);
+    fe_sub_raw(&y3, &t2, &t1);
+    fe_reduce_par(&y3);
+
+    a->x = x3;
+    a->y = y3;
+    a->z = z3;
+}
+
+P384_INLINE void gej_add_signed_ge_z2_neon(p384_gej *acc, p384_fe *z2_io,
+                                           const p384_ge *tab, int16_t d) {
+    if (d > 0)
+        gej_add_ge_z2_neon(acc, z2_io, &tab[d >> 1], 0);
+    else
+        gej_add_ge_z2_neon(acc, z2_io, &tab[(-d) >> 1], 1);
+}
+#else
 /* dbl-2001-b for a = -3 (3M + 5S). Valid secp384r1 points have odd prime order so y != 0. */
 static void gej_double_var(p384_gej *r, const p384_gej *a) {
     if (P384_UNLIKELY(a->inf)) {
@@ -849,6 +1272,7 @@ P384_INLINE void gej_add_signed_ge(p384_gej *acc, const p384_ge *tab, int16_t d)
     else
         gej_add_ge_var(acc, acc, &tab[(-d) >> 1], 1);
 }
+#endif
 
 /* Precomputed odd multiples of G and G2 = 2^192 * G (each entry is one 128-byte cache line). */
 #ifndef W_G
@@ -869,10 +1293,25 @@ static void ge_double_coz_init(p384_fe *dx, p384_fe *dy, p384_fe *rx, p384_fe *r
                                p384_fe *z_out, const p384_ge *base) {
     p384_fe one, gamma, beta, alpha, t1, t2, gamma2;
     fe_set_one(&one);
-    fe_sqr_inner(&gamma, &base->y);
-    fe_mul_inner(&beta, &base->x, &gamma);
     fe_sub_raw(&t1, &base->x, &one);
     fe_add_raw(&t2, &base->x, &one);
+#ifdef P384_USE_NEON
+    p384_fe alpha0, alpha_r, dummy;
+    fe_mul_and_sqr_x2_neon(&alpha0, &t1, &t2, &gamma, &dummy, &base->y, &base->y);
+    fe_scale(&alpha, &alpha0, 3);
+    alpha_r = alpha;
+    fe_reduce_par(&alpha_r);
+    fe_mul_and_sqr_x2_neon(&beta, &base->x, &gamma, &gamma2, &t1, &gamma, &alpha_r);
+    fe_scale(rx, &beta, 4);
+    fe_scale(&t2, &beta, 8);
+    fe_sub_raw(dx, &t1, &t2);
+    fe_reduce_par(dx);
+
+    fe_sub_raw(&t2, rx, dx);
+    fe_mul_inner(&t1, &alpha, &t2);
+#else
+    fe_sqr_inner(&gamma, &base->y);
+    fe_mul_inner(&beta, &base->x, &gamma);
     fe_mul_inner(&alpha, &t1, &t2);
     fe_scale(&alpha, &alpha, 3);
 
@@ -885,6 +1324,7 @@ static void ge_double_coz_init(p384_fe *dx, p384_fe *dy, p384_fe *rx, p384_fe *r
     fe_sub_raw(&t2, rx, dx);
     fe_mul_inner(&t1, &alpha, &t2);
     fe_sqr_inner(&gamma2, &gamma);
+#endif
     fe_scale(ry, &gamma2, 8);
     fe_sub_raw(dy, &t1, ry);
     fe_reduce_par(rx);
@@ -905,12 +1345,22 @@ static void coz_table_forward(p384_fe *z_out, p384_ge *pts, p384_fe *zr,
         fe_sub_raw(&h, &rx, &dx);
         fe_reduce_par(&h);
         zr[i] = h;
+#ifdef P384_USE_NEON
+        p384_fe z_prev = z_acc, dyd_r;
+        fe_sub_raw(&dyd, &ry, &dy);
+        dyd_r = dyd;
+        fe_reduce_par(&dyd_r);
+        fe_mul_and_sqr_x2_neon(&z_acc, &z_prev, &h, &c, &dd, &h, &dyd_r);
+        fe_mul_inner(&w1, &rx, &c);
+        fe_mul_inner(&w2, &dx, &c);
+#else
         fe_mul_inner(&z_acc, &z_acc, &h);
         fe_sqr_inner(&c, &h);
         fe_mul_inner(&w1, &rx, &c);
         fe_mul_inner(&w2, &dx, &c);
         fe_sub_raw(&dyd, &ry, &dy);
         fe_sqr_inner(&dd, &dyd);
+#endif
         fe_sub_raw(&dw, &w1, &w2);
         fe_mul_inner(&a1, &ry, &dw);
         fe_add_raw(&t, &w1, &w2);
@@ -965,7 +1415,11 @@ void p384_fast_init(void) {
 }
 
 const char *p384_fast_version(void) {
+#ifdef P384_USE_NEON
+    return "p384-fast (8x48 Karatsuba + arm64 dual-lane NEON, Antipa 192-bit 4-MSM)";
+#else
     return "p384-fast (8x48 Karatsuba portable C, Antipa 192-bit 4-MSM)";
+#endif
 }
 
 /* Parse canonical scalar in [0, n - 1] into 6 little-endian 64-bit limbs. */
@@ -1451,6 +1905,22 @@ int p384_schnorr_core_verify(const p384_ge *pub,
 
     p384_gej acc;
     acc.inf = 1;
+#ifdef P384_USE_NEON
+    p384_fe acc_z2;
+    fe_set_one(&acc_z2);
+    for (int i = top - 1; i >= 0; --i) {
+        if (!acc.inf)
+            gej_double_z2_neon(&acc, &acc_z2);
+        if (w_s0[i] != 0)
+            gej_add_signed_ge_z2_neon(&acc, &acc_z2, g_table, w_s0[i]);
+        if (w_s1[i] != 0)
+            gej_add_signed_ge_z2_neon(&acc, &acc_z2, g2_table, w_s1[i]);
+        if (w_v2[i] != 0)
+            gej_add_signed_ge_z2_neon(&acc, &acc_z2, p_tab, w_v2[i]);
+        if (w_v1[i] != 0)
+            gej_add_signed_ge_z2_neon(&acc, &acc_z2, r_tab, w_v1[i]);
+    }
+#else
     for (int i = top - 1; i >= 0; --i) {
         if (!acc.inf)
             gej_double_var(&acc, &acc);
@@ -1463,6 +1933,7 @@ int p384_schnorr_core_verify(const p384_ge *pub,
         if (w_v1[i] != 0)
             gej_add_signed_ge(&acc, r_tab, w_v1[i]);
     }
+#endif
     return acc.inf || fe_is_zero_small(&acc.z);
 }
 
