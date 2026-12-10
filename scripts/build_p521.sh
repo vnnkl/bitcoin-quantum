@@ -304,6 +304,61 @@ build_fast_test() {
   manifest record "$MANIFEST" "test-fast" "$art" "${inputs[@]}"
 }
 
+build_p384_fast() { # variant extra-cflags...
+  local variant="$1"; shift
+  local dir="$ROOT/tools/p384/fast" extra="$*"
+  local art="bin/p384_bench_$variant" out="$P521_DIR/bin/p384_bench_$variant"
+  local inputs=(
+    "fast_h=$(manifest sha256 "$dir/p384_fast.h")"
+    "fast_c=$(manifest sha256 "$dir/p384_fast.c")"
+    "bench_c=$(manifest sha256 "$dir/p384_fast_bench.c")"
+    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS $extra"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" "bench-p384-$variant" "$art" "${inputs[@]}"; then
+    log "building bench ($variant, P-384)"
+    mkdir -p "$P521_DIR/bin"
+    rm -f "$out" "$out.fast.o" "$out.bench.o"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS $extra -Wall -Wextra -I "$dir" -c "$dir/p384_fast.c" -o "$out.fast.o" \
+      || die "p384 fast core compile failed ($variant)"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS $extra -Wall -Wextra -I "$dir" -I "$P521_DIR/secp/include" \
+      -c "$dir/p384_fast_bench.c" -o "$out.bench.o" || die "p384 bench ($variant) compile failed"
+    cc "$out.fast.o" "$out.bench.o" "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" \
+      || die "p384 bench ($variant) link failed"
+    rm -f "$out.fast.o" "$out.bench.o"
+  fi
+  manifest record "$MANIFEST" "bench-p384-$variant" "$art" "${inputs[@]}"
+}
+
+build_p384_fast_test() {
+  local dir="$ROOT/tools/p384/fast" ossl="$P521_DIR/openssl-nistp"
+  local art="bin/test_p384_fast" out="$P521_DIR/bin/test_p384_fast"
+  fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
+  build_openssl openssl-nistp enable-ec_nistp_64_gcc_128
+  local inputs=(
+    "fast_h=$(manifest sha256 "$dir/p384_fast.h")"
+    "fast_c=$(manifest sha256 "$dir/p384_fast.c")"
+    "test_c=$(manifest sha256 "$dir/test_p384_fast.c")"
+    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "libcrypto_a=$(manifest sha256 "$ossl/lib/libcrypto.a")")
+  if ! manifest fresh "$MANIFEST" "test-p384-fast" "$art" "${inputs[@]}"; then
+    log "building differential test (fast, P-384)"
+    mkdir -p "$P521_DIR/bin"
+    rm -f "$out" "$out.fast.o" "$out.test.o"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -c "$dir/p384_fast.c" -o "$out.fast.o" \
+      || die "p384 fast core compile failed (test)"
+    # shellcheck disable=SC2086
+    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -I "$ossl/include" \
+      -c "$dir/test_p384_fast.c" -o "$out.test.o" || die "test_p384_fast compile failed"
+    cc "$out.fast.o" "$out.test.o" "$ossl/lib/libcrypto.a" -lpthread -o "$out" \
+      || die "test_p384_fast link failed"
+    rm -f "$out.fast.o" "$out.test.o"
+  fi
+  manifest record "$MANIFEST" "test-p384-fast" "$art" "${inputs[@]}"
+}
+
 # Sensitivity check of the BIP-340 baseline itself: one fixed signature against pools of different ones.
 build_pool_bench() {
   local src="$ROOT/tools/secp/schnorr_pool_bench.c" art="bin/schnorr_pool_bench"
@@ -337,9 +392,12 @@ build_impl() { # variant
     fast)
       build_fast fast
       build_fast_test
+      build_p384_fast fast
+      build_p384_fast_test
       return ;;
     fast-portable)
       build_fast fast-portable -DP521_FAST_PORTABLE
+      build_p384_fast fast-portable -DP384_FAST_PORTABLE
       return ;;
     secp384k1)
       fetch_pinned secp384k1 "$SECP384K1_URL" "$SECP384K1_COMMIT"

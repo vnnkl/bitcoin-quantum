@@ -89,6 +89,10 @@ main() {
       log "differential test of tools/p521/fast against OpenSSL"
       "$P521_DIR/bin/test_p521_fast" | tee "$OUT/test_p521_fast.txt"
     fi
+    if [ -x "$P521_DIR/bin/test_p384_fast" ]; then
+      log "differential test of tools/p384/fast against OpenSSL"
+      "$P521_DIR/bin/test_p384_fast" | tee "$OUT/test_p384_fast.txt"
+    fi
     cp "$BUILD_DIR/manifest.json" "$OUT/manifest.json"
     cp "$P521_DIR/manifest.json" "$OUT/p521_manifest.json"
   fi
