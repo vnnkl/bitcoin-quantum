@@ -113,16 +113,19 @@ def run_bench(binary, rounds):
     return proc.stdout
 
 
-def resolve_impls(data, requested, curve=P521, explicit=True):
-    """When --impls was omitted, skip implementations absent from the manifest (such as arch-specific
-    builds like fast-x86 on arm64) and return (kept, skipped). Explicit --impls keeps every entry so
-    verify_binaries still reports missing binaries as errors."""
+# Implementations that only exist on some CPUs: scripts/build_p521.sh builds them there and nowhere else.
+ARCH_ONLY = {"fast-x86": ("x86_64", "amd64")}
+
+
+def resolve_impls(requested, explicit=True, machine=None):
+    """Return (kept, skipped). With --impls omitted, drop only the implementations that cannot exist on
+    this CPU (fast-x86 off x86-64). Everything else stays, so an implementation that should have been
+    built and was not is still an error in manifest.verify_binaries. Explicit --impls drops nothing."""
     if explicit:
         return list(requested), []
-    artifacts = data.get("artifacts", {})
-    kept = [i for i in requested if f"bench-{curve.artifact(i)}" in artifacts]
-    skipped = [i for i in requested if i not in kept]
-    return kept, skipped
+    machine = (machine or platform.machine()).lower()
+    skipped = [i for i in requested if i in ARCH_ONLY and machine not in ARCH_ONLY[i]]
+    return [i for i in requested if i not in skipped], skipped
 
 
 def parse_args(argv):
@@ -130,7 +133,7 @@ def parse_args(argv):
     ap.add_argument("--curve", choices=sorted(curves.CURVES), default="p521")
     ap.add_argument("--runs", type=_int_in(1, 10000, "--runs"), default=5)
     ap.add_argument("--rounds", type=_int_in(1, MAX_ROUNDS, "--rounds"), default=1001)
-    ap.add_argument("--impls", help="comma-separated subset of the curve's implementations (default: all built)")
+    ap.add_argument("--impls", help="comma-separated subset of the curve's implementations (default: all for this CPU)")
     ap.add_argument("--out", type=_out_path, help="output JSONL (default results/<host_id>/<curve>.jsonl)")
     ap.add_argument("--host-id", type=_host_id_arg, help="override the detected host_id (VM guests)")
     ap.add_argument("--sha-units", type=float, help="measured fair cost of one SHA256 compression here")
@@ -150,9 +153,9 @@ def main(argv):
     build_dir = os.environ.get("P521_DIR", os.path.join(ROOT, "build", "p521"))
     try:
         data = build_manifest.read_raw(os.path.join(build_dir, build_manifest.MANIFEST_NAME))
-        args.impls, skipped = resolve_impls(data, args.impls, args.curve, args.explicit_impls)
+        args.impls, skipped = resolve_impls(args.impls, args.explicit_impls)
         for impl in skipped:
-            print(f"note: skipping {impl} (not present in manifest)", file=sys.stderr, flush=True)
+            print(f"note: skipping {impl} (not built on this CPU)", file=sys.stderr, flush=True)
         if not args.impls:
             raise build_manifest.ManifestError(f"manifest has no bench binaries for {args.curve.name}")
         found = build_manifest.verify_binaries(data, build_dir, [args.curve.artifact(i) for i in args.impls])

@@ -897,7 +897,10 @@ static void *small_grid_worker(void *vp) {
                 int j = ((di + t) % 33) + 1;
 
                 if (di & 1) {
-                    /* Odd d: acc = +-P at bit t+1, then w_s0[t] = d adds +P -> h == 0 mid-loop. */
+                    /* Odd d: built so that acc = +-P at bit t+1 and w_s0[t] = d then adds +P. A review
+                     * with counters found that these 408 cases do NOT reach the fused double-and-add
+                     * fallbacks (the half-size decomposition changes the scalars the loop sees). They
+                     * stay as ordinary edge cases; the fallback hits come from the e*d +- 2k block. */
                     BN_set_word(s_hi, (BN_ULONG)di);
                     BN_lshift(s_hi, s_hi, t);
                     BN_add_word(s_hi, (BN_ULONG)s_lo);

@@ -68,19 +68,24 @@ class FastX86Format(unittest.TestCase):
         with self.assertRaises(bp.BenchParseError):
             bp.check_identity(p, "fast-x86")
 
-    def test_default_impls_skips_unbuilt_entries(self):
-        data = {"artifacts": {"bench-fast": {}, "bench-fast-portable": {}}}
-        kept, skipped = bp.resolve_impls(data, bp.IMPLS, bp.P521, explicit=False)
-        self.assertEqual(kept, ["fast", "fast-portable"])
-        self.assertIn("fast-x86", skipped)
-        kept_exp, skipped_exp = bp.resolve_impls(data, ["fast", "fast-x86"], bp.P521, explicit=True)
-        self.assertEqual(kept_exp, ["fast", "fast-x86"])
-        self.assertEqual(skipped_exp, [])
+    def test_default_impls_skip_only_builds_for_another_cpu(self):
+        kept, skipped = bp.resolve_impls(bp.IMPLS, explicit=False, machine="arm64")
+        self.assertEqual(skipped, ["fast-x86"])
+        self.assertEqual(kept, [i for i in bp.IMPLS if i != "fast-x86"])
+        for machine in ("x86_64", "AMD64"):
+            kept, skipped = bp.resolve_impls(bp.IMPLS, explicit=False, machine=machine)
+            self.assertEqual((kept, skipped), (list(bp.IMPLS), []))
 
-    def test_default_impls_empty_when_none_built(self):
-        kept, skipped = bp.resolve_impls({"artifacts": {}}, bp.IMPLS, bp.P521, explicit=False)
-        self.assertEqual(kept, [])
-        self.assertEqual(skipped, list(bp.IMPLS))
+    def test_default_impls_keep_a_missing_build_so_it_is_an_error(self):
+        # An implementation that should exist on this CPU but was not built must stay in the list:
+        # manifest.verify_binaries then fails the run, as it did before fast-x86 existed.
+        kept, _ = bp.resolve_impls(bp.IMPLS, explicit=False, machine="arm64")
+        self.assertIn("awslc", kept)
+        self.assertIn("fast", kept)
+
+    def test_explicit_impls_are_never_skipped(self):
+        kept, skipped = bp.resolve_impls(["fast", "fast-x86"], explicit=True, machine="arm64")
+        self.assertEqual((kept, skipped), (["fast", "fast-x86"], []))
 
     def test_parse_args_tracks_explicit_impls(self):
         default_args = bp.parse_args(["bench_p521.py"])

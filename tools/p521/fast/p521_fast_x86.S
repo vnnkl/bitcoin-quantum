@@ -21,14 +21,18 @@
  *     so propagating carry through %r9..%r15,%rbp and folding a possible bit-9 carry (<= 1) into
  *     %r8 gives %r8 <= 0x4000 < 2^64 and cannot carry again.
  *
- * The 8x8 rotating-window mulx/adcx/adox multiplication and off-diagonal squaring
- * pass schedule follows AWS s2n-bignum's x86_att/p521/bignum_mul_p521.S and
- * bignum_sqr_p521.S (Copyright Amazon.com, Inc. or its affiliates;
- * SPDX-License-Identifier: Apache-2.0 OR ISC OR MIT-0). Because this verifier is
- * intentionally variable-time, the constant-time 9-limb sbb normalization tail is
- * replaced by folding (%rbp >> 9) into %r8 with a cold out-of-line carry propagation
- * branch, and p521_x86_sqrn keeps the working element on the stack across repeated
- * squarings to avoid per-iteration prologue/epilogue and call overhead during sqrt.
+ * Provenance: the multiplication and squaring bodies, from the 8x8 rotating-window
+ * mulx/adcx/adox product through the top-limb cross terms and the 9-bit rotation, are
+ * copied from AWS s2n-bignum's x86_att/p521/bignum_mul_p521.S and bignum_sqr_p521.S
+ * (Copyright Amazon.com, Inc. or its affiliates; SPDX-License-Identifier:
+ * Apache-2.0 OR ISC OR MIT-0). What differs is the tail and the contract. s2n-bignum
+ * assumes reduced inputs and returns a value below p in constant time with a 9-limb sbb
+ * normalization. Because this verifier is intentionally variable-time, that tail is
+ * replaced here by folding (%rbp >> 9) into %r8 with a cold out-of-line carry propagation
+ * branch, and the wider input contract above (top limb up to 0xffff, output up to p) is
+ * this file's own, not s2n-bignum's. p521_x86_sqrn keeps the working element on the stack
+ * across repeated squarings to avoid per-iteration prologue/epilogue and call overhead
+ * during sqrt.
  *
  * SECURITY WARNING: Verification-only and intentionally variable-time.
  */
