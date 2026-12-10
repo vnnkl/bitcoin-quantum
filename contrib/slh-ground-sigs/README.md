@@ -2,8 +2,9 @@
 
 This kit times five SLH-DSA-SHA2-128s signatures against BIP340 Schnorr
 verification on your machine, with your own liboqs and libsecp256k1. It reports
-each signature's fair weight, 50 x verify time / Schnorr verify time, next to
-the prototype's weight of 1100.
+each signature's fair weight, 50 x verify time / Schnorr check time, next to
+the prototype's weight of 1100. A Schnorr check is x-only key parse + BIP340
+verify, what a tapscript CHECKSIG does.
 
 Why: WOTS+ verification cost depends on the signature, and the signer chooses
 it through the randomizer R. Searching R gives valid signatures that cost
@@ -20,7 +21,7 @@ prefix or the Bitcoin Core build dir:
 
 It checks `sigs.bin` against `sigs.bin.sha256` and builds `slh_time.c`
 against your libraries. It then runs 5 rounds of 1001 samples (each sample
-is one `OQS_SIG_verify` and then 8 `secp256k1_schnorrsig_verify` calls). That
+is one `OQS_SIG_verify` and 8 Schnorr checks, in alternating order). That
 takes well under a minute. Use an idle machine, and do not run it under
 emulation (Rosetta, QEMU): the timings would mean nothing.
 `ROUNDS`, `K`, `CC` and `OUT_DIR` override the defaults.
@@ -35,9 +36,10 @@ then the table:
   (`sigs.csv`). `random` is a typical signature. `ground_L0` to `ground_L3`
   are the costliest ones found by searching R, with the top L hypertree layers
   fixed to the costliest subtrees.
-- `verify_us`, `schnorr_us`: fastest sample per round, median over rounds.
-- `fair_weight`: 50 x verify / Schnorr per round, median over rounds, with the
-  range over rounds. `vs_1100` is how far above or below 1100 it is.
+- `verify_us`, `schnorr_us`: median sample per round, median over rounds.
+- `fair_weight`: 50 x verify / Schnorr from each round's medians, median over
+  rounds, with the range over rounds. This is the statistic
+  `scripts/bench_p521.py` and `scripts/bench_iso.py` use. `vs_1100` is how far above or below 1100 it is.
 - `ok`: 1 if every verify of that signature succeeded. Any other value fails
   the run.
 

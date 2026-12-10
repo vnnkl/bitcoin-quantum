@@ -73,6 +73,60 @@ class CommittedKit(unittest.TestCase):
                          (ROOT / "tools" / "slh" / "slh_time.c").read_bytes())
 
 
+SIGS_CSV = ("id,label,key,pk,msg,R,compressions,sha256\n"
+            "0,typical,1,aa,bb,cc,2199,dd\n"
+            "1,ground_L2,2,aa,bb,cc,2634,dd\n")
+
+
+def round_csv(rows):
+    """rows: (id, ok, slh_min, slh_med, schnorr_min, schnorr_med), in slh_time's CSV layout."""
+    head = "id,ok,slh_min_us,slh_med_us,schnorr_min_us,schnorr_med_us,k,liboqs\n"
+    return head + "".join(f"{i},{ok},{a},{b},{c},{d},11,0.16.0\n" for i, ok, a, b, c, d in rows)
+
+
+class TableAwk(unittest.TestCase):
+    """table.awk turns per-round timer CSVs into table.txt; ci_bench.sh reads columns 3 and 6."""
+
+    def table(self, rounds):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sigs.csv").write_text(SIGS_CSV)
+            paths = []
+            for n, rows in enumerate(rounds, 1):
+                (Path(d) / f"round{n}.csv").write_text(round_csv(rows))
+                paths.append(str(Path(d) / f"round{n}.csv"))
+            return subprocess.run(["awk", "-F,", "-v", "weight=1100", "-f", str(kit.KIT / "table.awk"),
+                                   str(Path(d) / "sigs.csv"), *paths], capture_output=True, text=True)
+
+    def row(self, out, label):
+        return next(line.split() for line in out.splitlines() if line.split()[1:2] == [label])
+
+    def test_fair_weight_is_the_ratio_of_medians(self):
+        # min ratio 50 * 400 / 10 = 2000; median ratio 50 * 500 / 20 = 1250
+        rounds = [[(0, 1, 400, 500, 10, 20), (1, 1, 400, 500, 10, 20)]] * 3
+        p = self.table(rounds)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        row = self.row(p.stdout, "ground_L2")
+        self.assertEqual(row[3:6], ["500.00", "20.0000", "1250.0"])
+
+    def test_median_over_rounds_and_range(self):
+        rounds = [[(0, 1, 1, 400, 1, 20), (1, 1, 1, 400, 1, 20)],
+                  [(0, 1, 1, 500, 1, 20), (1, 1, 1, 500, 1, 20)],
+                  [(0, 1, 1, 600, 1, 20), (1, 1, 1, 600, 1, 20)]]
+        row = self.row(self.table(rounds).stdout, "typical")
+        self.assertEqual(row[5:7], ["1250.0", "[1000.0..1500.0]"])
+
+    def test_sha_units_columns_stay_where_ci_bench_reads_them(self):
+        rounds = [[(0, 1, 1, 500, 1, 20), (1, 1, 1, 527, 1, 20)]]
+        row = self.row(self.table(rounds).stdout, "ground_L2")
+        self.assertEqual((row[2], row[5]), ("2634", "1317.5"))
+
+    def test_failed_verify_fails_the_table(self):
+        rounds = [[(0, 1, 1, 500, 1, 20), (1, 0, 1, 500, 1, 20)]]
+        p = self.table(rounds)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("FAIL", p.stdout)
+
+
 class RunShArguments(unittest.TestCase):
     def run_sh(self, *args):
         return subprocess.run(["sh", str(kit.KIT / "run.sh"), *args], capture_output=True, text=True)
