@@ -55,9 +55,6 @@ typedef struct {
     uint64_t hi;
 } p521_u128;
 
-static inline uint64_t u128_hi(p521_u128 v) {
-    return (uint64_t)(v >> 64);
-}
 static inline p521_u128 u128_from64(uint64_t v) {
     p521_u128 r = {v, 0};
     return r;
