@@ -1,0 +1,27 @@
+rounds 2001 batch 64
+op checksig pool 1 median_us 27.793 min_us 27.519 vs_fixed 1.0000
+op checksig pool 64 median_us 29.283 min_us 28.964 vs_fixed 1.0536
+op checksig pool 1024 median_us 29.431 min_us 28.966 vs_fixed 1.0589
+op checksig pool 16384 median_us 29.435 min_us 28.972 vs_fixed 1.0591
+op verify pool 1 median_us 24.068 min_us 23.702 vs_fixed 1.0000
+op verify pool 64 median_us 25.432 min_us 25.066 vs_fixed 1.0567
+op verify pool 1024 median_us 25.591 min_us 25.052 vs_fixed 1.0633
+op verify pool 16384 median_us 25.596 min_us 25.146 vs_fixed 1.0635
+rounds 2001 batch 64
+op checksig pool 1 median_us 27.776 min_us 27.527 vs_fixed 1.0000
+op checksig pool 64 median_us 29.262 min_us 28.941 vs_fixed 1.0535
+op checksig pool 1024 median_us 29.404 min_us 29.005 vs_fixed 1.0586
+op checksig pool 16384 median_us 29.398 min_us 29.000 vs_fixed 1.0584
+op verify pool 1 median_us 24.052 min_us 23.695 vs_fixed 1.0000
+op verify pool 64 median_us 25.420 min_us 25.078 vs_fixed 1.0569
+op verify pool 1024 median_us 25.572 min_us 25.107 vs_fixed 1.0632
+op verify pool 16384 median_us 25.570 min_us 25.081 vs_fixed 1.0631
+rounds 2001 batch 64
+op checksig pool 1 median_us 27.794 min_us 27.463 vs_fixed 1.0000
+op checksig pool 64 median_us 29.279 min_us 28.929 vs_fixed 1.0534
+op checksig pool 1024 median_us 29.433 min_us 28.964 vs_fixed 1.0590
+op checksig pool 16384 median_us 29.440 min_us 28.970 vs_fixed 1.0592
+op verify pool 1 median_us 24.042 min_us 23.707 vs_fixed 1.0000
+op verify pool 64 median_us 25.415 min_us 25.008 vs_fixed 1.0571
+op verify pool 1024 median_us 25.586 min_us 25.041 vs_fixed 1.0642
+op verify pool 16384 median_us 25.586 min_us 25.166 vs_fixed 1.0642

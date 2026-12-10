@@ -1,0 +1,218 @@
+{
+  "artifacts": {
+    "bench-awslc": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=f1b6a2ffe7960353897b66d25962e082ab83334f19aa13aaecb2ee1745cf5e6c",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_awslc",
+      "sha256": "2c2ff156d9e41e663223bcce410f043afb9b8188466f0f3c92c36616ca237a11"
+    },
+    "bench-boringssl": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=83891182ed39c7d96300db6268a8b70fed693553650ee2c1add99c4b046d41a1",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_boringssl",
+      "sha256": "374c363f11043af7c2c7d7cd684de785238207f1a6ba2bb515e299d67aeab7e4"
+    },
+    "bench-fast": {
+      "inputs": [
+        "fast_h=726e242c08ec455240778780948ef476e0041f89b45a63713b54f56c0a26ff18",
+        "fast_c=db494da7b51c98a817fee7baf7146dc083f0c80b96bd3c5d486bceb39c5fb70e",
+        "bench_c=febf5dcba4fa4d441979b9cdbd4145c69f4200c114f989b3a36566ee38c4ae14",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11 ",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_fast",
+      "sha256": "ac18a2ccd332133e79ec83d13baca3bac0fc197984ad3279ab9102420f72ffaa"
+    },
+    "bench-fast-portable": {
+      "inputs": [
+        "fast_h=726e242c08ec455240778780948ef476e0041f89b45a63713b54f56c0a26ff18",
+        "fast_c=db494da7b51c98a817fee7baf7146dc083f0c80b96bd3c5d486bceb39c5fb70e",
+        "bench_c=febf5dcba4fa4d441979b9cdbd4145c69f4200c114f989b3a36566ee38c4ae14",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11 -DP521_FAST_PORTABLE",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_fast-portable",
+      "sha256": "5e59cc00142806c84950f7580b969355338fac0663bb04bba87cf8556eb5af87"
+    },
+    "bench-openssl": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=d60e1350011943c82dba7533043252a6f72328566b7e8872752db3e62cff6f61",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_openssl",
+      "sha256": "484118e07f94b3dcd03916dab2330157bba990c3740e9ee2cec33fde023dfad8"
+    },
+    "bench-openssl-nistp": {
+      "inputs": [
+        "bench_c=d59af5041cfbfb7739f292241d1001dd6e889b290d7472d3ca11dd36ae87a47a",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=182492e8ccb925d3655a2a415c185652262b1987ca2930a5ec341fb1181751b5",
+        "secp_a=7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+      ],
+      "path": "bin/p521_bench_openssl-nistp",
+      "sha256": "13e2574235098868ebe86faf1d07d705ea341dd7dc06a5a431f67714f37f6572"
+    },
+    "lib-awslc": {
+      "inputs": [
+        "commit=44766fa7daa88e5afc7fc6de3311c48eeeb02f39",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cmake=cmake version 3.31.6",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DBUILD_TESTING=OFF",
+        "flag=-DBUILD_TOOL=OFF",
+        "flag=-DDISABLE_GO=ON"
+      ],
+      "path": "awslc/lib/libcrypto.a",
+      "sha256": "f1b6a2ffe7960353897b66d25962e082ab83334f19aa13aaecb2ee1745cf5e6c"
+    },
+    "lib-boringssl": {
+      "inputs": [
+        "commit=9c0e2c3d9b4a4ba34906f49a611514e32a2a422b",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cmake=cmake version 3.31.6",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DBUILD_TESTING=OFF"
+      ],
+      "path": "boringssl/lib/libcrypto.a",
+      "sha256": "83891182ed39c7d96300db6268a8b70fed693553650ee2c1add99c4b046d41a1"
+    },
+    "lib-openssl": {
+      "inputs": [
+        "commit=c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "config=no-shared",
+        "config=no-tests",
+        "config=no-docs",
+        "config=no-apps"
+      ],
+      "path": "openssl/lib/libcrypto.a",
+      "sha256": "d60e1350011943c82dba7533043252a6f72328566b7e8872752db3e62cff6f61"
+    },
+    "lib-openssl-nistp": {
+      "inputs": [
+        "commit=c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "config=no-shared",
+        "config=no-tests",
+        "config=no-docs",
+        "config=no-apps",
+        "config=enable-ec_nistp_64_gcc_128"
+      ],
+      "path": "openssl-nistp/lib/libcrypto.a",
+      "sha256": "182492e8ccb925d3655a2a415c185652262b1987ca2930a5ec341fb1181751b5"
+    },
+    "secp": {
+      "inputs": [
+        "commit=f0de87f040621468b956f01f526a43a010310501",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cmake=cmake version 3.31.6",
+        "flag=-GNinja",
+        "flag=-DCMAKE_BUILD_TYPE=Release",
+        "flag=-DBUILD_SHARED_LIBS=OFF",
+        "flag=-DCMAKE_C_VISIBILITY_PRESET=hidden",
+        "flag=-DSECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES=OFF",
+        "flag=-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+        "flag=-DCMAKE_INSTALL_LIBDIR=lib",
+        "flag=-DSECP256K1_ENABLE_MODULE_ECDH=OFF",
+        "flag=-DSECP256K1_ENABLE_MODULE_RECOVERY=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_MUSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_SCHNORRSIG=ON",
+        "flag=-DSECP256K1_ENABLE_MODULE_EXTRAKEYS=ON",
+        "flag=-DSECP256K1_BUILD_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_EXHAUSTIVE_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_CTIME_TESTS=OFF",
+        "flag=-DSECP256K1_BUILD_BENCHMARK=OFF",
+        "flag=-DSECP256K1_BUILD_EXAMPLES=OFF"
+      ],
+      "path": "secp/lib/libsecp256k1.a",
+      "sha256": "7c428015352d3412783024aa63dfd27290ee7d6bd8bdef3982f3323f701ab28f"
+    },
+    "test-fast": {
+      "inputs": [
+        "fast_h=726e242c08ec455240778780948ef476e0041f89b45a63713b54f56c0a26ff18",
+        "fast_c=db494da7b51c98a817fee7baf7146dc083f0c80b96bd3c5d486bceb39c5fb70e",
+        "test_c=e84d41b8e425f2654ac1e34966e5897f88b606817c871c4e9c6741f461425744",
+        "compiler=cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+        "cflags=-O2 -std=c11",
+        "libcrypto_a=182492e8ccb925d3655a2a415c185652262b1987ca2930a5ec341fb1181751b5"
+      ],
+      "path": "bin/test_p521_fast",
+      "sha256": "9b7433d8b68d184fbd5f53fe6694b410bc0a84b46bd7d329cb2b9fa4be334016"
+    }
+  },
+  "compiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "liboqs_version": null,
+  "schema": 1,
+  "secp_flags": {
+    "BUILD_SHARED_LIBS": "OFF",
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_VISIBILITY_PRESET": "hidden",
+    "CMAKE_INSTALL_LIBDIR": "lib",
+    "CMAKE_POSITION_INDEPENDENT_CODE": "ON",
+    "SECP256K1_APPEND_CFLAGS": "",
+    "SECP256K1_APPEND_LDFLAGS": "",
+    "SECP256K1_ASM": "AUTO",
+    "SECP256K1_BUILD_BENCHMARK": "OFF",
+    "SECP256K1_BUILD_CTIME_TESTS": "OFF",
+    "SECP256K1_BUILD_EXAMPLES": "OFF",
+    "SECP256K1_BUILD_EXHAUSTIVE_TESTS": "OFF",
+    "SECP256K1_BUILD_TESTS": "OFF",
+    "SECP256K1_ECMULT_GEN_KB": "86",
+    "SECP256K1_ECMULT_WINDOW_SIZE": "15",
+    "SECP256K1_ENABLE_API_VISIBILITY_ATTRIBUTES": "OFF",
+    "SECP256K1_ENABLE_MODULE_ECDH": "OFF",
+    "SECP256K1_ENABLE_MODULE_ELLSWIFT": "ON",
+    "SECP256K1_ENABLE_MODULE_EXTRAKEYS": "ON",
+    "SECP256K1_ENABLE_MODULE_MUSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_RECOVERY": "ON",
+    "SECP256K1_ENABLE_MODULE_SCHNORRSIG": "ON",
+    "SECP256K1_ENABLE_MODULE_SILENTPAYMENTS": "ON",
+    "SECP256K1_EXPERIMENTAL": "OFF",
+    "SECP256K1_INSTALL": "ON",
+    "SECP256K1_TEST_OVERRIDE_WIDE_MULTIPLY": "OFF",
+    "SECP256K1_USE_EXTERNAL_DEFAULT_CALLBACKS": "OFF",
+    "SECP256K1_VALGRIND": "AUTO"
+  },
+  "sources": {
+    "aws-lc": {
+      "clean": true,
+      "commit": "44766fa7daa88e5afc7fc6de3311c48eeeb02f39",
+      "url": "https://github.com/aws/aws-lc.git"
+    },
+    "bitcoin": {
+      "clean": true,
+      "commit": "f0de87f040621468b956f01f526a43a010310501",
+      "url": "https://github.com/bitcoin/bitcoin.git"
+    },
+    "boringssl": {
+      "clean": true,
+      "commit": "9c0e2c3d9b4a4ba34906f49a611514e32a2a422b",
+      "url": "https://github.com/google/boringssl.git"
+    },
+    "openssl": {
+      "clean": true,
+      "commit": "c8bd5a57108599ac650bbae77fcabe3109dab2e8",
+      "url": "https://github.com/openssl/openssl.git"
+    }
+  }
+}
