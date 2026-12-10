@@ -104,9 +104,26 @@ static void limbs_to_bn(BIGNUM *out, const uint64_t *v, int n) {
 }
 
 static void fe_to_bn_mod(BIGNUM *out, const p384_fe *a, const BIGNUM *p, BN_CTX *ctx) {
-    limbs_to_bn(out, a->v, 6);
+    BIGNUM *tmp = BN_new();
+    BN_zero(out);
+    for (int i = 7; i >= 0; --i) {
+        if (!BN_lshift(out, out, 48))
+            fail("fe_to_bn_mod lshift failed", -1);
+        int64_t v = a->v[i];
+        uint64_t mag = v < 0 ? ((uint64_t)0 - (uint64_t)v) : (uint64_t)v;
+        if (!BN_set_word(tmp, mag))
+            fail("fe_to_bn_mod set_word failed", -1);
+        if (v < 0) {
+            if (!BN_sub(out, out, tmp))
+                fail("fe_to_bn_mod sub failed", -1);
+        } else {
+            if (!BN_add(out, out, tmp))
+                fail("fe_to_bn_mod add failed", -1);
+        }
+    }
     if (!BN_nnmod(out, out, p, ctx))
         fail("fe_to_bn_mod nnmod failed", -1);
+    BN_free(tmp);
 }
 
 static void check_fe_eq_bn(const p384_fe *got, const BIGNUM *want, const char *what, long idx) {
@@ -117,17 +134,36 @@ static void check_fe_eq_bn(const p384_fe *got, const BIGNUM *want, const char *w
         fail(what, idx);
 }
 
+static void check_fe_reduced(const p384_fe *a, long idx) {
+    const int64_t lim = (1LL << 48) + (1LL << 34);
+    for (int i = 0; i < 8; ++i)
+        if (a->v[i] < -lim || a->v[i] > lim)
+            fail("reduced p384_fe limb out of bounds", idx);
+}
+
 static void check_fe_canonical(const p384_fe *a, const BIGNUM *p, long idx) {
-    BIGNUM *raw = BN_new();
-    limbs_to_bn(raw, a->v, 6);
+    BIGNUM *raw = BN_new(), *tmp = BN_new();
+    BN_zero(raw);
+    for (int i = 7; i >= 0; --i) {
+        if (a->v[i] < 0 || a->v[i] > 0x0000ffffffffffffLL)
+            fail("normalized p384_fe limb out of [0, 2^48 - 1]", idx);
+        BN_lshift(raw, raw, 48);
+        BN_set_word(tmp, (uint64_t)a->v[i]);
+        BN_add(raw, raw, tmp);
+    }
     if (BN_cmp(raw, p) >= 0)
         fail("normalized p384_fe is >= p", idx);
-    BN_free(raw);
+    BN_free(raw); BN_free(tmp);
 }
 
 static void check_unary_field(const p384_fe *a, const BIGNUM *p, BN_CTX *ctx, long idx, int do_exp) {
     BIGNUM *ba = BN_new(), *br = BN_new(), *bs = BN_new();
     fe_to_bn_mod(ba, a, p, ctx);
+
+    p384_fe red = *a;
+    p384_fe_reduce(&red);
+    check_fe_reduced(&red, idx);
+    check_fe_eq_bn(&red, ba, "fe_reduce mismatch", idx);
 
     p384_fe norm = *a;
     p384_fe_normalize(&norm);
@@ -238,54 +274,52 @@ static void check_binary_field(const p384_fe *a, const p384_fe *b, const BIGNUM 
 }
 
 static size_t test_field_layer(const BIGNUM *p, BN_CTX *ctx) {
-    static const uint64_t P[6] = {
-        0x00000000ffffffffULL, 0xffffffff00000000ULL, 0xfffffffffffffffeULL,
-        0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL
+    static const int64_t P8[8] = {
+        0x0000ffffffffLL, 0x000000000000LL, 0xfffeffffffffLL, 0xffffffffffffLL,
+        0xffffffffffffLL, 0xffffffffffffLL, 0xffffffffffffLL, 0xffffffffffffLL
     };
-    p384_fe edges[80];
+    const int64_t m48 = 0x0000ffffffffffffLL;
+    p384_fe edges[96];
     size_t ne = 0;
 
-    for (uint64_t k = 0; k <= 4; ++k) {
+    for (int64_t k = -3; k <= 4; ++k) {
         memset(&edges[ne], 0, sizeof(p384_fe));
         edges[ne++].v[0] = k;
     }
-    /* p - 2, p - 1, p, p + 1, p + 2 */
+    /* p - 2, p - 1, p, p + 1, p + 2, -p */
     for (int d = -2; d <= 2; ++d) {
-        memcpy(edges[ne].v, P, sizeof(P));
-        edges[ne].v[0] = (uint64_t)((int64_t)P[0] + d);
+        memcpy(edges[ne].v, P8, sizeof(P8));
+        edges[ne].v[0] += d;
         ne++;
     }
-    /* Solinas c - 1, c, c + 1 where c = 2^384 - p */
-    for (int d = -1; d <= 1; ++d) {
-        memset(&edges[ne], 0, sizeof(p384_fe));
-        edges[ne].v[0] = (uint64_t)(0xffffffff00000001ULL + (uint64_t)d);
-        edges[ne].v[1] = 0x00000000ffffffffULL;
-        edges[ne].v[2] = 1ULL;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = -P8[i];
+    ne++;
+    /* Multiples of p: 2p, 16p, -16p, 63p */
+    const int64_t mults[] = {2, 16, -16, 63};
+    for (size_t m = 0; m < sizeof(mults) / sizeof(mults[0]); ++m) {
+        for (int i = 0; i < 8; ++i) edges[ne].v[i] = mults[m] * P8[i];
         ne++;
     }
-    /* Near 2^384 (upper end of the documented unreduced domain [0, 2^384 - 1]) */
-    for (uint64_t d = 0; d < 3; ++d) {
-        for (int i = 0; i < 6; ++i) edges[ne].v[i] = UINT64_MAX;
-        edges[ne].v[0] -= d;
-        ne++;
-    }
-    /* Limb carry / Solinas borrow stress patterns */
-    for (int i = 0; i < 6; ++i) edges[ne].v[i] = 1ULL << 63;
+    /* Near 2^384 and documented arbitrary int64_t extremes (INT64_MIN, INT64_MAX) */
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = m48;
     ne++;
-    for (int i = 0; i < 6; ++i) edges[ne].v[i] = 0x00000000ffffffffULL;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = -m48;
     ne++;
-    for (int i = 0; i < 6; ++i) edges[ne].v[i] = 0xffffffff00000000ULL;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = INT64_MAX;
     ne++;
-    for (int i = 0; i < 6; ++i) edges[ne].v[i] = (i & 1) ? UINT64_MAX : 0;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = INT64_MIN;
     ne++;
-    for (int i = 0; i < 6; ++i) edges[ne].v[i] = (i & 1) ? 0 : UINT64_MAX;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = (i & 1) ? INT64_MAX : INT64_MIN;
     ne++;
-    /* Negative q = -1 trigger pattern (low 32 bits of top limb set) */
-    memset(&edges[ne], 0, sizeof(p384_fe)); edges[ne++].v[5] = 0x00000000ffffffffULL;
-    memset(&edges[ne], 0, sizeof(p384_fe)); edges[ne++].v[5] = 0xffffffff00000000ULL;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = (i & 1) ? INT64_MIN : INT64_MAX;
+    ne++;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = 1LL << 48;
+    ne++;
+    for (int i = 0; i < 8; ++i) edges[ne].v[i] = -(1LL << 48);
+    ne++;
     /* Individual limb boundary injections */
-    const uint64_t vals[] = {1ULL, 0xffffffffULL, 1ULL << 32, 0xffffffff00000000ULL, 1ULL << 63, UINT64_MAX};
-    for (int limb = 0; limb < 6; ++limb) {
+    const int64_t vals[] = {0xffffffffLL, m48, 1LL << 48, -m48, INT64_MAX, INT64_MIN};
+    for (int limb = 0; limb < 8; ++limb) {
         for (size_t k = 0; k < sizeof(vals) / sizeof(vals[0]); ++k) {
             memset(&edges[ne], 0, sizeof(p384_fe));
             edges[ne].v[limb] = vals[k];
@@ -324,23 +358,21 @@ static size_t test_field_layer(const BIGNUM *p, BN_CTX *ctx) {
     if (!p384_fe_from_bytes(&fe, b) || !p384_fe_is_zero(&fe)) fail("rejected 0", -1);
     checks += 5;
 
-    /* Random full 384-bit values plus explicit unreduced values in [p, 2^384 - 1]. */
+    /* Random canonical and unreduced signed int64_t limb tests. */
     rng_t rng;
     rng_seed(&rng, 0x384f1e1dULL);
     for (int i = 0; i < 5000; ++i) {
         p384_fe a, c;
-        for (int k = 0; k < 6; ++k) {
-            a.v[k] = rng_u64(&rng);
-            c.v[k] = rng_u64(&rng);
-        }
-        if ((i % 3) == 0) {
-            /* Force unreduced [p, 2^384 - 1]. */
-            a.v[5] = a.v[4] = a.v[3] = UINT64_MAX;
-            a.v[2] = UINT64_MAX;
-        }
-        if ((i % 5) == 0) {
-            c.v[5] = c.v[4] = c.v[3] = UINT64_MAX;
-            c.v[2] = UINT64_MAX;
+        if (i & 1) {
+            for (int k = 0; k < 8; ++k) {
+                a.v[k] = (int64_t)rng_u64(&rng);
+                c.v[k] = (int64_t)rng_u64(&rng);
+            }
+        } else {
+            for (int k = 0; k < 8; ++k) {
+                a.v[k] = (int64_t)(rng_u64(&rng) & (uint64_t)m48);
+                c.v[k] = (int64_t)(rng_u64(&rng) & (uint64_t)m48);
+            }
         }
         check_binary_field(&a, &c, p, ctx, i);
         check_unary_field(&a, p, ctx, i, i < 1000);
@@ -825,14 +857,19 @@ static size_t test_edge_and_collision_signatures(const EC_GROUP *group, const BI
     if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted (Px, Py^1)", -1);
     bad_ge = pub_ge; bad_ge.x.v[0] ^= 1;
     if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted (Px^1, Py)", -1);
-    for (int i = 0; i < 6; ++i) bad_ge.x.v[i] = bad_ge.y.v[i] = UINT64_MAX;
-    if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted all-ones pub", -1);
-    /* Non-canonical copy of pub with x + p if it fits in 384 bits (find small x < c). */
+    for (int i = 0; i < 8; ++i) bad_ge.x.v[i] = bad_ge.y.v[i] = INT64_MAX;
+    if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted INT64_MAX pub", -1);
     bad_ge = pub_ge;
-    bad_ge.x.v[0] = 0x00000000ffffffffULL; bad_ge.x.v[1] = 0xffffffff00000000ULL;
-    bad_ge.x.v[2] = 0xfffffffffffffffeULL; bad_ge.x.v[3] = bad_ge.x.v[4] = bad_ge.x.v[5] = UINT64_MAX;
+    bad_ge.x.v[0] -= 1LL << 48; bad_ge.x.v[1] += 1;
+    if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted negative-limb non-canonical pub", -1);
+    bad_ge = pub_ge;
+    static const int64_t P8_chk[8] = {
+        0x0000ffffffffLL, 0x000000000000LL, 0xfffeffffffffLL, 0xffffffffffffLL,
+        0xffffffffffffLL, 0xffffffffffffLL, 0xffffffffffffLL, 0xffffffffffffLL
+    };
+    memcpy(bad_ge.x.v, P8_chk, sizeof(P8_chk));
     if (p384_schnorr_core_verify(&bad_ge, rx_b, s_b, e_b)) fail("accepted x == p pub", -1);
-    checks += 6;
+    checks += 7;
 
     /* Point at infinity: s = e = 0, and s = e*d mod n. */
     check_agree(group, p, order, pub_b, rx_b, zero, zero, 0, "s=0 e=0 accepted", 0, ctx);

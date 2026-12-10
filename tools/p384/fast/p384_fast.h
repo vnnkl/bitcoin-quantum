@@ -18,16 +18,15 @@
 #define P384_COMPRESSED_BYTES 49
 
 /*
- * Element of F_p (p = 2^384 - 2^128 - 2^96 + 2^32 - 1) in 6 little-endian
- * 64-bit limbs representing sum_{i=0}^{5} v[i] * 2^(64*i) in [0, 2^384 - 1].
- * Internal values may be weakly reduced in [p, 2^384 - 1]; all public field
- * functions accept arbitrary uint64_t limbs in [0, 2^384 - 1].
+ * Element of F_p (p = 2^384 - 2^128 - 2^96 + 2^32 - 1) in signed radix-2^48:
+ * sum_{i=0}^{7} v[i] * 2^(48*i). Canonical elements have 0 <= v[i] < 2^48 and
+ * total value < p. All public field entry points accept arbitrary int64_t limbs.
  */
 typedef struct {
-    uint64_t v[6];
+    int64_t v[8];
 } p384_fe;
 
-/* Non-infinity affine point on secp384r1 (y^2 = x^3 - 3x + b mod p). */
+/* Non-infinity affine point on secp384r1 (y^2 = x^3 - 3x + b mod p); 128 bytes. */
 typedef struct {
     p384_fe x;
     p384_fe y;
@@ -42,6 +41,7 @@ const char *p384_fast_version(void);
 /* Field arithmetic mod p = 2^384 - 2^128 - 2^96 + 2^32 - 1. */
 int p384_fe_from_bytes(p384_fe *r, const unsigned char in[P384_FIELD_BYTES]);
 void p384_fe_to_bytes(unsigned char out[P384_FIELD_BYTES], const p384_fe *a);
+void p384_fe_reduce(p384_fe *r);
 void p384_fe_normalize(p384_fe *r);
 int p384_fe_is_zero(const p384_fe *a);
 int p384_fe_is_odd(const p384_fe *a);
