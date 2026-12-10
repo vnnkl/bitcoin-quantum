@@ -55,6 +55,14 @@ class Config(unittest.TestCase):
         self.assertEqual(curves.curve_of_ops({"schnorr_bip340", "p384_schnorr_core"}).name, "p384")
         self.assertEqual(curves.curve_of_ops({"schnorr_bip340", "p521_schnorr_core"}).name, "p521")
 
+    def test_fast_x86_is_p521_only_without_ecdsa(self):
+        p521 = curves.CURVES["p521"]
+        self.assertIn("fast-x86", p521.impls)
+        self.assertEqual(p521.ec_method["fast-x86"], "fast-x86")
+        self.assertNotIn(p521.ecdsa, p521.required_ops("fast-x86"))
+        self.assertNotIn("fast-x86", curves.CURVES["p384"].impls)
+        self.assertNotIn("fast-x86", curves.CURVES["secp384k1"].impls)
+
 
 class Parse(unittest.TestCase):
     def test_p384_output_and_guard(self):

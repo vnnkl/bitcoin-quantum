@@ -89,6 +89,10 @@ main() {
       log "differential test of tools/p521/fast against OpenSSL"
       "$P521_DIR/bin/test_p521_fast" | tee "$OUT/test_p521_fast.txt"
     fi
+    if [ -x "$P521_DIR/bin/test_p521_fast-x86" ]; then
+      log "differential test of tools/p521/fast (fast-x86) against OpenSSL"
+      "$P521_DIR/bin/test_p521_fast-x86" | tee "$OUT/test_p521_fast-x86.txt"
+    fi
     if [ -x "$P521_DIR/bin/test_p384_fast" ]; then
       log "differential test of tools/p384/fast against OpenSSL"
       "$P521_DIR/bin/test_p384_fast" | tee "$OUT/test_p384_fast.txt"

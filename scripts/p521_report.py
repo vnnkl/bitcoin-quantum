@@ -20,7 +20,7 @@ import p521_budget as budget  # noqa: E402
 
 SCHNORR = curves.SCHNORR
 P521 = curves.CURVES["p521"]
-IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable", "secp384k1")
+IMPL_ORDER = ("openssl", "openssl-nistp", "awslc", "boringssl", "fast", "fast-portable", "fast-x86", "secp384k1")
 REQUIRED = {"schema": int, "host_id": str, "run": int, "impl": str, "op": str, "median_us": float,
             "schnorr_us": float, "fair_cost": float, "platform": dict}
 

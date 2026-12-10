@@ -8,7 +8,8 @@
 #   boringssl        BoringSSL
 #   fast             tools/p521/fast, a variable-time Schnorr-core verifier: 64-bit C, plus a NEON
 #                    squaring path on arm64
-#   fast-portable    the same built with -DP521_FAST_PORTABLE: 64-bit C only (what x86_64 runs)
+#   fast-portable    the same built with -DP521_FAST_PORTABLE: 64-bit C only
+#   fast-x86         tools/p521/fast with saturated 9x64 x86-64 BMI2+ADX asm kernels (x86_64 only)
 #   secp384k1        callebtc/secp384k1 (384-bit GLV curve, libsecp256k1 port), tools/secp384k1 bench
 #
 # Each libcrypto variant also gets a P-384 bench (the same source with -DBENCH_CURVE=384), recorded as
@@ -17,7 +18,7 @@
 # Env: P521_DIR (default ./build/p521; sources in $P521_DIR/src), VENDOR_DIR (holds bitcoin/ at Core
 # v32.1; default ./vendor, else the main checkout's vendor/ when this is a git worktree, read-only),
 # JOBS (default 8), P521_IMPLS (default "openssl openssl-nistp awslc boringssl fast fast-portable
-# secp384k1").
+# fast-x86 secp384k1"; fast-x86 is skipped cleanly on non-x86_64 hosts).
 # An artifact is reused only if the manifest records the same inputs and its hash still matches.
 set -euo pipefail
 
@@ -28,7 +29,7 @@ MANIFEST="$P521_DIR/manifest.json"
 MANIFEST_PY="$ROOT/scripts/manifest.py"
 BENCH_SRC="$ROOT/tools/p521/p521_bench.c"
 JOBS="${JOBS:-8}"
-P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast fast-portable secp384k1}" # set but empty: libsecp256k1 only
+P521_IMPLS="${P521_IMPLS-openssl openssl-nistp awslc boringssl fast fast-portable fast-x86 secp384k1}" # set but empty: libsecp256k1 only
 
 OPENSSL_URL=https://github.com/openssl/openssl.git
 OPENSSL_COMMIT=c8bd5a57108599ac650bbae77fcabe3109dab2e8   # tag openssl-3.6.5
@@ -305,6 +306,76 @@ build_fast_test() {
   manifest record "$MANIFEST" "test-fast" "$art" "${inputs[@]}"
 }
 
+FAST_X86_FLAGS="-mbmi2 -madx"
+
+build_fast_x86() {
+  local dir="$ROOT/tools/p521/fast"
+  local c_cflags="$BENCH_CFLAGS -DP521_FAST_X86"
+  local asm_cflags="-O2 $FAST_X86_FLAGS"
+  local art="bin/p521_bench_fast-x86" out="$P521_DIR/bin/p521_bench_fast-x86"
+  local inputs=(
+    "fast_h=$(manifest sha256 "$dir/p521_fast.h")"
+    "fast_c=$(manifest sha256 "$dir/p521_fast.c")"
+    "fast_x86_s=$(manifest sha256 "$dir/p521_fast_x86.S")"
+    "bench_c=$(manifest sha256 "$dir/p521_fast_bench.c")"
+    "compiler=$COMPILER" "cflags=$c_cflags" "asm_cflags=$asm_cflags"
+    "secp_a=$(manifest sha256 "$P521_DIR/secp/lib/libsecp256k1.a")")
+  if ! manifest fresh "$MANIFEST" "bench-fast-x86" "$art" "${inputs[@]}"; then
+    log "building bench (fast-x86)"
+    mkdir -p "$P521_DIR/bin"
+    rm -f "$out" "$out.fast.o" "$out.x86.o" "$out.bench.o"
+    # Keep C objects at baseline BENCH_CFLAGS so the CPUID guard cannot execute BMI2/ADX before checking.
+    # shellcheck disable=SC2086
+    cc $c_cflags -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
+      || die "fast core compile failed (fast-x86)"
+    # shellcheck disable=SC2086
+    cc $asm_cflags -c "$dir/p521_fast_x86.S" -o "$out.x86.o" \
+      || die "fast x86 asm compile failed (fast-x86)"
+    # shellcheck disable=SC2086
+    cc $c_cflags -Wall -Wextra -I "$dir" -I "$P521_DIR/secp/include" \
+      -c "$dir/p521_fast_bench.c" -o "$out.bench.o" || die "bench (fast-x86) compile failed"
+    cc "$out.fast.o" "$out.x86.o" "$out.bench.o" "$P521_DIR/secp/lib/libsecp256k1.a" -lpthread -o "$out" \
+      || die "bench (fast-x86) link failed"
+    rm -f "$out.fast.o" "$out.x86.o" "$out.bench.o"
+  fi
+  manifest record "$MANIFEST" "bench-fast-x86" "$art" "${inputs[@]}"
+}
+
+build_fast_x86_test() {
+  local dir="$ROOT/tools/p521/fast" ossl="$P521_DIR/openssl-nistp"
+  local c_cflags="$BENCH_CFLAGS -DP521_FAST_X86 -DP521_COUNT_FALLBACKS"
+  local test_cflags="$BENCH_CFLAGS -DP521_COUNT_FALLBACKS"
+  local asm_cflags="-O2 $FAST_X86_FLAGS"
+  local art="bin/test_p521_fast-x86" out="$P521_DIR/bin/test_p521_fast-x86"
+  fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
+  build_openssl openssl-nistp enable-ec_nistp_64_gcc_128
+  local inputs=(
+    "fast_h=$(manifest sha256 "$dir/p521_fast.h")"
+    "fast_c=$(manifest sha256 "$dir/p521_fast.c")"
+    "fast_x86_s=$(manifest sha256 "$dir/p521_fast_x86.S")"
+    "test_c=$(manifest sha256 "$dir/test_p521_fast.c")"
+    "compiler=$COMPILER" "cflags=$c_cflags" "asm_cflags=$asm_cflags" "test_cflags=$test_cflags"
+    "libcrypto_a=$(manifest sha256 "$ossl/lib/libcrypto.a")")
+  if ! manifest fresh "$MANIFEST" "test-fast-x86" "$art" "${inputs[@]}"; then
+    log "building differential test (fast-x86)"
+    mkdir -p "$P521_DIR/bin"
+    rm -f "$out" "$out.fast.o" "$out.x86.o" "$out.test.o"
+    # shellcheck disable=SC2086
+    cc $c_cflags -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
+      || die "fast core compile failed (test-fast-x86)"
+    # shellcheck disable=SC2086
+    cc $asm_cflags -c "$dir/p521_fast_x86.S" -o "$out.x86.o" \
+      || die "fast x86 asm compile failed (test-fast-x86)"
+    # shellcheck disable=SC2086
+    cc $test_cflags -Wall -Wextra -I "$dir" -I "$ossl/include" \
+      -c "$dir/test_p521_fast.c" -o "$out.test.o" || die "test_p521_fast compile failed (fast-x86)"
+    cc "$out.fast.o" "$out.x86.o" "$out.test.o" "$ossl/lib/libcrypto.a" -lpthread -o "$out" \
+      || die "test_p521_fast link failed (fast-x86)"
+    rm -f "$out.fast.o" "$out.x86.o" "$out.test.o"
+  fi
+  manifest record "$MANIFEST" "test-fast-x86" "$art" "${inputs[@]}"
+}
+
 build_p384_fast() { # variant extra-cflags...
   local variant="$1"; shift
   local dir="$ROOT/tools/p384/fast" extra="$*"
@@ -423,6 +494,14 @@ build_impl() { # variant
     fast-portable)
       build_fast fast-portable -DP521_FAST_PORTABLE
       build_p384_fast fast-portable -DP384_FAST_PORTABLE
+      return ;;
+    fast-x86)
+      if [ "$(uname -m)" != "x86_64" ]; then
+        log "skipping fast-x86 (host arch is $(uname -m), requires x86_64)"
+        return
+      fi
+      build_fast_x86
+      build_fast_x86_test
       return ;;
     secp384k1)
       fetch_pinned secp384k1 "$SECP384K1_URL" "$SECP384K1_COMMIT"

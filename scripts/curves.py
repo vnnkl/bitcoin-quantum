@@ -48,10 +48,10 @@ _P384_FAST_OPS = (SCHNORR, "p384_schnorr_core", "p384_parse_compressed")
 
 CURVES = {
     "p521": Curve("p521", "P-521", "p521_ecdsa_verify", "p521_schnorr_core", "p521_parse_compressed",
-                  "Schnorr core", 132, 67, _LIBS + ("fast", "fast-portable"),
+                  "Schnorr core", 132, 67, _LIBS + ("fast", "fast-portable", "fast-x86"),
                   {"openssl": "generic", "openssl-nistp": "nistp521", "awslc": "builtin", "boringssl": "builtin",
-                   "fast": "fast", "fast-portable": "fast-portable"},
-                  {"fast": _FAST_OPS, "fast-portable": _FAST_OPS}),
+                   "fast": "fast", "fast-portable": "fast-portable", "fast-x86": "fast-x86"},
+                  {"fast": _FAST_OPS, "fast-portable": _FAST_OPS, "fast-x86": _FAST_OPS}),
     "p384": Curve("p384", "P-384", "p384_ecdsa_verify", "p384_schnorr_core", "p384_parse_compressed",
                   "Schnorr core", 96, 49, _LIBS + ("fast", "fast-portable"),
                   {"openssl": "generic", "openssl-nistp": "nistp384", "awslc": "builtin", "boringssl": "builtin",

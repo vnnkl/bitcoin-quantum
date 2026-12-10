@@ -113,18 +113,31 @@ def run_bench(binary, rounds):
     return proc.stdout
 
 
+def resolve_impls(data, requested, curve=P521, explicit=True):
+    """When --impls was omitted, skip implementations absent from the manifest (such as arch-specific
+    builds like fast-x86 on arm64) and return (kept, skipped). Explicit --impls keeps every entry so
+    verify_binaries still reports missing binaries as errors."""
+    if explicit:
+        return list(requested), []
+    artifacts = data.get("artifacts", {})
+    kept = [i for i in requested if f"bench-{curve.artifact(i)}" in artifacts]
+    skipped = [i for i in requested if i not in kept]
+    return kept, skipped
+
+
 def parse_args(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--curve", choices=sorted(curves.CURVES), default="p521")
     ap.add_argument("--runs", type=_int_in(1, 10000, "--runs"), default=5)
     ap.add_argument("--rounds", type=_int_in(1, MAX_ROUNDS, "--rounds"), default=1001)
-    ap.add_argument("--impls", help="comma-separated subset of the curve's implementations (default: all)")
+    ap.add_argument("--impls", help="comma-separated subset of the curve's implementations (default: all built)")
     ap.add_argument("--out", type=_out_path, help="output JSONL (default results/<host_id>/<curve>.jsonl)")
     ap.add_argument("--host-id", type=_host_id_arg, help="override the detected host_id (VM guests)")
     ap.add_argument("--sha-units", type=float, help="measured fair cost of one SHA256 compression here")
     ap.add_argument("--sha-units-source", default="", help="where --sha-units comes from")
     args = ap.parse_args(argv[1:])
     args.curve = curves.CURVES[args.curve]
+    args.explicit_impls = args.impls is not None
     args.impls = [i for i in (args.impls or ",".join(args.curve.impls)).split(",") if i]
     unknown = [i for i in args.impls if i not in args.curve.impls]
     if unknown or not args.impls:
@@ -137,6 +150,11 @@ def main(argv):
     build_dir = os.environ.get("P521_DIR", os.path.join(ROOT, "build", "p521"))
     try:
         data = build_manifest.read_raw(os.path.join(build_dir, build_manifest.MANIFEST_NAME))
+        args.impls, skipped = resolve_impls(data, args.impls, args.curve, args.explicit_impls)
+        for impl in skipped:
+            print(f"note: skipping {impl} (not present in manifest)", file=sys.stderr, flush=True)
+        if not args.impls:
+            raise build_manifest.ManifestError(f"manifest has no bench binaries for {args.curve.name}")
         found = build_manifest.verify_binaries(data, build_dir, [args.curve.artifact(i) for i in args.impls])
         binaries = {i: found[args.curve.artifact(i)] for i in args.impls}
     except build_manifest.ManifestError as e:
