@@ -31,6 +31,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef P521_COUNT_FALLBACKS
+extern int p521_fast_get_fallback_counts(uint64_t *h0, uint64_t *d0);
+#endif
+
 static void fail(const char *msg, long idx) {
     if (idx >= 0)
         fprintf(stderr, "FAIL [%ld]: %s\n", idx, msg);
@@ -366,6 +370,25 @@ static size_t test_field_layer(const BIGNUM *p, BN_CTX *ctx) {
     return checks;
 }
 
+/*
+ * The oracle's s*G + k*P: two single-scalar multiplications and one addition, and the sum must be
+ * at infinity or on the curve. Every comparison in this file goes through here, so the oracle does
+ * not depend on the two-scalar form of EC_POINT_mul.
+ */
+static int oracle_sum(const EC_GROUP *group, EC_POINT *out, const BIGNUM *s, const EC_POINT *pub,
+                      const BIGNUM *k, BN_CTX *ctx) {
+    EC_POINT *sg = EC_POINT_new(group), *kp = EC_POINT_new(group);
+    if (!sg || !kp)
+        fail("OpenSSL allocation failed", -1);
+    int ok = EC_POINT_mul(group, sg, s, NULL, NULL, ctx) == 1 &&
+             EC_POINT_mul(group, kp, NULL, pub, k, ctx) == 1 &&
+             EC_POINT_add(group, out, sg, kp, ctx) == 1;
+    if (ok && !EC_POINT_is_at_infinity(group, out) && EC_POINT_is_on_curve(group, out, ctx) != 1)
+        fail("OpenSSL oracle returned an off-curve point", -1);
+    EC_POINT_free(sg); EC_POINT_free(kp);
+    return ok;
+}
+
 static int openssl_schnorr_oracle(const EC_GROUP *group, const BIGNUM *p, const BIGNUM *order,
                                   const unsigned char pub_comp[P521_COMPRESSED_BYTES],
                                   const unsigned char rx_b[P521_FIELD_BYTES],
@@ -395,7 +418,7 @@ static int openssl_schnorr_oracle(const EC_GROUP *group, const BIGNUM *p, const 
             BN_zero(neg_e);
         else if (!BN_sub(neg_e, order, e))
             fail("BN_sub failed", -1);
-        if (EC_POINT_mul(group, r, s, pub, neg_e, ctx) == 1 &&
+        if (oracle_sum(group, r, s, pub, neg_e, ctx) &&
             !EC_POINT_is_at_infinity(group, r) &&
             EC_POINT_get_affine_coordinates(group, r, x, y, ctx) == 1 &&
             BN_cmp(x, rx) == 0 && !BN_is_odd(y)) {
@@ -763,6 +786,339 @@ static size_t test_edge_signatures(const EC_GROUP *group, const BIGNUM *p, const
     return checks;
 }
 
+#define N_SMALL_SCALARS 67 /* 0..33 and n-33..n-1 */
+
+static void small_scalar_bn(BIGNUM *out, const BIGNUM *order, int idx) {
+    if (idx <= 33) {
+        BN_set_word(out, (BN_ULONG)idx);
+    } else {
+        BN_copy(out, order);
+        BN_sub_word(out, (BN_ULONG)(idx - 33));
+    }
+}
+
+typedef struct {
+    unsigned char pub_b[N_SMALL_SCALARS][P521_COMPRESSED_BYTES];
+    unsigned char r_g_rx[34][P521_FIELD_BYTES];
+    unsigned char r_g_k[34][P521_FIELD_BYTES];
+    unsigned char r_g2_rx[17][P521_FIELD_BYTES];
+    unsigned char r_g2_k[17][P521_FIELD_BYTES];
+} small_grid_tables;
+
+typedef struct {
+    int tid;
+    int d_begin;
+    int d_end;
+    const small_grid_tables *tab;
+    size_t checks;
+} grid_worker_arg;
+
+static void *small_grid_worker(void *vp) {
+    grid_worker_arg *arg = (grid_worker_arg *)vp;
+    EC_GROUP *group = EC_GROUP_new_by_curve_name(NID_secp521r1);
+    BN_CTX *ctx = BN_CTX_new();
+    BIGNUM *p = BN_new(), *a = BN_new(), *b = BN_new(), *order = BN_new();
+    if (!group || !ctx || !p || !a || !b || !order ||
+        !EC_GROUP_get_curve(group, p, a, b, ctx) ||
+        !EC_GROUP_get_order(group, order, ctx))
+        fail("grid worker OpenSSL init failed", arg->tid);
+    EC_GROUP_precompute_mult(group, ctx);
+
+    BIGNUM *small_bn[N_SMALL_SCALARS];
+    for (int i = 0; i < N_SMALL_SCALARS; ++i) {
+        small_bn[i] = BN_new();
+        small_scalar_bn(small_bn[i], order, i);
+    }
+    BIGNUM *rg_k[34], *rg2_k[17];
+    for (int j = 1; j <= 33; ++j)
+        rg_k[j] = BN_bin2bn(arg->tab->r_g_k[j], P521_FIELD_BYTES, NULL);
+    for (int j = 1; j <= 16; ++j)
+        rg2_k[j] = BN_bin2bn(arg->tab->r_g2_k[j], P521_FIELD_BYTES, NULL);
+
+    BIGNUM *s = BN_new(), *s_off = BN_new(), *k_p = BN_new(), *rx = BN_new(), *ry = BN_new();
+    BIGNUM *two261 = BN_new();
+    BN_one(two261);
+    BN_lshift(two261, two261, 261);
+    EC_POINT *pt = EC_POINT_new(group);
+    unsigned char s_b[P521_FIELD_BYTES], e_b[P521_FIELD_BYTES], rx_b[P521_FIELD_BYTES];
+    size_t checks = 0;
+
+    /* Grid over all d in {1..33, n-33..n-1} and e in {0..33, n-33..n-1}. */
+    for (int di = arg->d_begin; di < arg->d_end; ++di) {
+        const unsigned char *pub_b = arg->tab->pub_b[di];
+        for (int ei = 0; ei < N_SMALL_SCALARS; ++ei) {
+            int j = ((di * 7 + ei * 5) % 33) + 1;
+            bn_to_66(small_bn[ei], e_b);
+
+            /* Valid signature with R = +-j*G. */
+            BN_mod_mul(s, small_bn[ei], small_bn[di], order, ctx);
+            BN_mod_add(s, s, rg_k[j], order, ctx);
+            bn_to_66(s, s_b);
+            check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, 1,
+                        "grid valid small d/e/R=+-j*G", di * 1000 + ei, ctx);
+
+            /* Offset s = (e*d + k + off) mod n across offsets in 0..33 and n-33..n-1. */
+            int off_i = (di * 11 + ei * 13) % N_SMALL_SCALARS;
+            BN_mod_add(s_off, s, small_bn[off_i], order, ctx);
+            bn_to_66(s_off, s_b);
+            check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                        "grid offset s small d/e", di * 1000 + ei, ctx);
+
+            /* Direct small s in 0..33 and n-33..n-1. */
+            int s_i = (di * 3 + ei * 17) % N_SMALL_SCALARS;
+            bn_to_66(small_bn[s_i], s_b);
+            check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                        "grid direct small s/d/e", di * 1000 + ei, ctx);
+            checks += 3;
+
+            /* For even e, s = e*d +- 2*k hits h == 0 (both r == 0 and r != 0) at bit 0. */
+            if ((ei <= 33 && (ei & 1) == 0) || (ei > 33 && ((ei - 33) & 1) == 0)) {
+                BN_mod_add(s_off, s, rg_k[j], order, ctx); /* e*d + 2*k */
+                bn_to_66(s_off, s_b);
+                check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                            "grid e*d + 2k", di * 1000 + ei, ctx);
+                BN_mod_sub(s_off, s, rg_k[j], order, ctx); /* e*d */
+                BN_mod_sub(s_off, s_off, rg_k[j], order, ctx); /* e*d - k */
+                BN_mod_sub(s_off, s_off, rg_k[j], order, ctx); /* e*d - 2*k */
+                bn_to_66(s_off, s_b);
+                check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                            "grid e*d - 2k", di * 1000 + ei, ctx);
+                checks += 2;
+            }
+        }
+
+        /* Mid-loop h == 0 (A == +-B) and d == 0 (2*A + B == O) at bit t with trailing lower bits. */
+        if (di <= 33) {
+            BIGNUM *e_mid = BN_new(), *k_mid = BN_new(), *s_hi = BN_new();
+            for (int t = 1; t <= 12; ++t) {
+                int s_lo = ((di * 5 + t * 3) & 15) + 1;
+                int e_lo = ((di * 3 + t * 7) & 7) + 1;
+                if (t <= 4) { s_lo = 1; e_lo = 0; }
+                int j = ((di + t) % 33) + 1;
+
+                if (di & 1) {
+                    /* Odd d: acc = +-P at bit t+1, then w_s0[t] = d adds +P -> h == 0 mid-loop. */
+                    BN_set_word(s_hi, (BN_ULONG)di);
+                    BN_lshift(s_hi, s_hi, t);
+                    BN_add_word(s_hi, (BN_ULONG)s_lo);
+
+                    /* e > 0: acc = -P, B = +P -> h == 0, r != 0. */
+                    BN_one(e_mid);
+                    BN_lshift(e_mid, e_mid, t + 1);
+                    BN_add_word(e_mid, (BN_ULONG)e_lo);
+                    bn_to_66(s_hi, s_b);
+                    bn_to_66(e_mid, e_b);
+                    check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                                "mid-loop h=0 r!=0", di * 100 + t, ctx);
+
+                    /* e near n: acc = +P, B = +P -> h == 0, r == 0. */
+                    BN_sub(e_mid, order, e_mid);
+                    bn_to_66(e_mid, e_b);
+                    check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                                "mid-loop h=0 r==0", di * 100 + t, ctx);
+                    checks += 2;
+                } else {
+                    /* Even d = 2*m: acc = m*G at bit t+1, B = -P = -2*m*G at bit t -> d == 0 mid-loop. */
+                    int m = di >> 1;
+                    BN_set_word(s_hi, (BN_ULONG)m);
+                    BN_lshift(s_hi, s_hi, t + 1);
+                    BN_add_word(s_hi, (BN_ULONG)s_lo);
+                    BN_one(e_mid);
+                    BN_lshift(e_mid, e_mid, t);
+                    BN_add_word(e_mid, (BN_ULONG)e_lo);
+
+                    /* Valid signature where s*G - e*P = (s_lo - e_lo*d)*G after mid-loop inf reset. */
+                    BN_mod_mul(k_mid, e_mid, small_bn[di], order, ctx);
+                    BN_mod_sub(k_mid, s_hi, k_mid, order, ctx);
+                    if (!BN_is_zero(k_mid)) {
+                        EC_POINT_mul(group, pt, k_mid, NULL, NULL, ctx);
+                        EC_POINT_get_affine_coordinates(group, pt, rx, ry, ctx);
+                        bn_to_66(rx, rx_b);
+                        bn_to_66(s_hi, s_b);
+                        bn_to_66(e_mid, e_b);
+                        check_agree(group, p, order, pub_b, rx_b, s_b, e_b, BN_is_odd(ry) ? 0 : 1,
+                                    "mid-loop d=0 valid/odd-y", di * 100 + t, ctx);
+                        checks++;
+                    }
+                    /* Also mismatched rx. */
+                    bn_to_66(s_hi, s_b);
+                    bn_to_66(e_mid, e_b);
+                    check_agree(group, p, order, pub_b, arg->tab->r_g_rx[j], s_b, e_b, -1,
+                                "mid-loop d=0 general", di * 100 + t, ctx);
+                    checks++;
+                }
+            }
+            BN_free(e_mid); BN_free(k_mid); BN_free(s_hi);
+        }
+
+        /* Dense R = +-m*P and R = +-m*2^261*G collisions for small keys. */
+        int dense_d = (di <= 16) || (di >= 34 && di <= 49);
+        if (dense_d) {
+            static const int e_sel[] = {0, 1, 2, 3, 4, 5, 7, 8, 16, 33, 34, 35, 36, 37, 41, 66};
+            for (int m = 1; m <= 8; ++m) {
+                BN_copy(k_p, small_bn[di]);
+                BN_mul_word(k_p, (BN_ULONG)m);
+                BN_nnmod(k_p, k_p, order, ctx);
+                EC_POINT_mul(group, pt, k_p, NULL, NULL, ctx);
+                EC_POINT_get_affine_coordinates(group, pt, rx, ry, ctx);
+                if (BN_is_odd(ry))
+                    BN_sub(k_p, order, k_p);
+                bn_to_66(rx, rx_b);
+                for (size_t k_idx = 0; k_idx < sizeof(e_sel) / sizeof(e_sel[0]); ++k_idx) {
+                    int ei = e_sel[k_idx];
+                    bn_to_66(small_bn[ei], e_b);
+                    BN_mod_mul(s, small_bn[ei], small_bn[di], order, ctx);
+                    BN_mod_add(s, s, k_p, order, ctx);
+                    bn_to_66(s, s_b);
+                    check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 1,
+                                "grid R=+-m*P valid", (di * 100 + m) * 100 + ei, ctx);
+                    /* Flip nonce sign (odd-y R) or offset s to exercise cancellations. */
+                    BN_mod_sub(s_off, s, k_p, order, ctx);
+                    BN_mod_sub(s_off, s_off, k_p, order, ctx);
+                    bn_to_66(s_off, s_b);
+                    check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 0,
+                                "grid R=+-m*P odd-y", (di * 100 + m) * 100 + ei, ctx);
+                    checks += 2;
+                }
+            }
+
+            /* R = +-m*2^261*G with s = a + b*2^261 colliding g_table, g2_table, p_tab, r_tab. */
+            for (int m = 1; m <= 8; ++m) {
+                int j2 = ((di + m) % 16) + 1;
+                for (int ei_idx = 0; ei_idx < 4; ++ei_idx) {
+                    static const int e2_sel[4] = {1, 2, 34, 35};
+                    int ei = e2_sel[ei_idx];
+                    bn_to_66(small_bn[ei], e_b);
+                    BN_mod_mul(s, small_bn[ei], small_bn[di], order, ctx);
+                    BN_mod_add(s, s, rg2_k[j2], order, ctx);
+                    bn_to_66(s, s_b);
+                    check_agree(group, p, order, pub_b, arg->tab->r_g2_rx[j2], s_b, e_b, 1,
+                                "grid R=+-j*G2 valid", (di * 100 + m) * 10 + ei_idx, ctx);
+                    /* Offset s by m*2^261 so s0 and s1 both collide with small multiples. */
+                    BN_set_word(k_p, (BN_ULONG)m);
+                    BN_mod_mul(k_p, k_p, two261, order, ctx);
+                    BN_mod_add(s_off, s, k_p, order, ctx);
+                    bn_to_66(s_off, s_b);
+                    check_agree(group, p, order, pub_b, arg->tab->r_g2_rx[j2], s_b, e_b, -1,
+                                "grid R=+-j*G2 s+m*2^261", (di * 100 + m) * 10 + ei_idx, ctx);
+                    checks += 2;
+                }
+            }
+        }
+    }
+
+    arg->checks = checks;
+    for (int i = 0; i < N_SMALL_SCALARS; ++i) BN_free(small_bn[i]);
+    for (int j = 1; j <= 33; ++j) BN_free(rg_k[j]);
+    for (int j = 1; j <= 16; ++j) BN_free(rg2_k[j]);
+    EC_POINT_free(pt);
+    BN_free(s); BN_free(s_off); BN_free(k_p); BN_free(rx); BN_free(ry); BN_free(two261);
+    BN_free(p); BN_free(a); BN_free(b); BN_free(order);
+    BN_CTX_free(ctx); EC_GROUP_free(group);
+    return NULL;
+}
+
+static size_t test_small_grid_and_collisions(const EC_GROUP *group, const BIGNUM *p,
+                                             const BIGNUM *order, int nthreads, BN_CTX *ctx) {
+    size_t checks = 0;
+    rng_t rng;
+    rng_seed(&rng, 0x521c011deULL);
+    BIGNUM *d = BN_new(), *k = BN_new(), *e = BN_new(), *s = BN_new(), *tmp = BN_new();
+    BIGNUM *rx = BN_new(), *ry = BN_new(), *two261 = BN_new();
+    BN_one(two261);
+    BN_lshift(two261, two261, 261);
+    EC_POINT *pt = EC_POINT_new(group);
+    unsigned char pub_b[P521_COMPRESSED_BYTES], rx_b[P521_FIELD_BYTES];
+    unsigned char s_b[P521_FIELD_BYTES], e_b[P521_FIELD_BYTES];
+
+    /* Table collisions with random and structured scalars: R = +-j*P, +-j*G, +-j*2^261*G (j=1..33). */
+    for (int j = 1; j <= 33; ++j) {
+        for (int trial = 0; trial < 5; ++trial) {
+            if (trial < 3) rand_scalar_nz(&rng, d, order);
+            else if (trial == 3) BN_set_word(d, (BN_ULONG)j);
+            else { BN_set_word(d, (BN_ULONG)j); BN_mod_mul(d, d, two261, order, ctx); }
+
+            if (trial == 0) rand_scalar_nz(&rng, e, order);
+            else if (trial == 1) BN_set_word(e, (BN_ULONG)j);
+            else if (trial == 2) { BN_copy(e, order); BN_sub_word(e, (BN_ULONG)j); }
+            else if (trial == 3) BN_copy(e, two261);
+            else { BN_copy(e, two261); BN_sub_word(e, 1); }
+
+            /* R = +-j*P */
+            BN_copy(k, d); BN_mul_word(k, (BN_ULONG)j); BN_nnmod(k, k, order, ctx);
+            sign_case(group, order, d, k, e, 0, pub_b, rx_b, s_b, e_b, ctx);
+            check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 1, "R=+-j*P valid", j * 10 + trial, ctx);
+            sign_case(group, order, d, k, e, 1, pub_b, rx_b, s_b, e_b, ctx);
+            check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 0, "R=+-j*P odd-y", j * 10 + trial, ctx);
+
+            /* R = +-j*G */
+            BN_set_word(k, (BN_ULONG)j);
+            sign_case(group, order, d, k, e, 0, pub_b, rx_b, s_b, e_b, ctx);
+            check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 1, "R=+-j*G valid", j * 10 + trial, ctx);
+
+            /* R = +-j*2^261*G */
+            BN_set_word(k, (BN_ULONG)j);
+            BN_mod_mul(k, k, two261, order, ctx);
+            sign_case(group, order, d, k, e, 0, pub_b, rx_b, s_b, e_b, ctx);
+            check_agree(group, p, order, pub_b, rx_b, s_b, e_b, 1, "R=+-j*2^261*G valid", j * 10 + trial, ctx);
+            checks += 4;
+        }
+    }
+
+    /* Precompute small key points (d in 1..33, n-33..n-1) and small R points for threaded grid. */
+    small_grid_tables tab;
+    memset(&tab, 0, sizeof(tab));
+    for (int di = 1; di < N_SMALL_SCALARS; ++di) {
+        small_scalar_bn(d, order, di);
+        EC_POINT_mul(group, pt, d, NULL, NULL, ctx);
+        EC_POINT_point2oct(group, pt, POINT_CONVERSION_COMPRESSED, tab.pub_b[di], P521_COMPRESSED_BYTES, ctx);
+    }
+    for (int j = 1; j <= 33; ++j) {
+        BN_set_word(k, (BN_ULONG)j);
+        EC_POINT_mul(group, pt, k, NULL, NULL, ctx);
+        EC_POINT_get_affine_coordinates(group, pt, rx, ry, ctx);
+        if (BN_is_odd(ry)) BN_sub(k, order, k);
+        bn_to_66(rx, tab.r_g_rx[j]);
+        bn_to_66(k, tab.r_g_k[j]);
+    }
+    for (int j = 1; j <= 16; ++j) {
+        BN_set_word(k, (BN_ULONG)j);
+        BN_mod_mul(k, k, two261, order, ctx);
+        EC_POINT_mul(group, pt, k, NULL, NULL, ctx);
+        EC_POINT_get_affine_coordinates(group, pt, rx, ry, ctx);
+        if (BN_is_odd(ry)) BN_sub(k, order, k);
+        bn_to_66(rx, tab.r_g2_rx[j]);
+        bn_to_66(k, tab.r_g2_k[j]);
+    }
+
+    int nt = nthreads;
+    if (nt > N_SMALL_SCALARS - 1) nt = N_SMALL_SCALARS - 1;
+    pthread_t threads[64];
+    grid_worker_arg gargs[64];
+    int total_d = N_SMALL_SCALARS - 1;
+    int base = total_d / nt, rem = total_d % nt, cur = 1;
+    for (int t = 0; t < nt; ++t) {
+        int cnt = base + (t < rem ? 1 : 0);
+        gargs[t].tid = t;
+        gargs[t].d_begin = cur;
+        gargs[t].d_end = cur + cnt;
+        gargs[t].tab = &tab;
+        gargs[t].checks = 0;
+        cur += cnt;
+        if (pthread_create(&threads[t], NULL, small_grid_worker, &gargs[t]) != 0)
+            fail("grid pthread_create failed", t);
+    }
+    for (int t = 0; t < nt; ++t) {
+        pthread_join(threads[t], NULL);
+        checks += gargs[t].checks;
+    }
+
+    EC_POINT_free(pt);
+    BN_free(d); BN_free(k); BN_free(e); BN_free(s); BN_free(tmp);
+    BN_free(rx); BN_free(ry); BN_free(two261);
+    return checks;
+}
+
 typedef struct {
     int tid;
     long count;
@@ -819,7 +1175,7 @@ static void *random_worker(void *vp) {
 
         int fast_ok = p521_schnorr_core_verify(&fast_pub, rx_b, s_b, e_b);
         BN_sub(nege, order, e);
-        int ossl_ok = EC_POINT_mul(group, chk, s, pub, nege, ctx) == 1 &&
+        int ossl_ok = oracle_sum(group, chk, s, pub, nege, ctx) &&
                       !EC_POINT_is_at_infinity(group, chk) &&
                       EC_POINT_get_affine_coordinates(group, chk, px, py, ctx) == 1 &&
                       BN_cmp(px, rx) == 0 && !BN_is_odd(py);
@@ -850,7 +1206,7 @@ static void *random_worker(void *vp) {
             BN_bin2bn(me, P521_FIELD_BYTES, e);
             if (BN_cmp(rx, p) < 0 && BN_cmp(s, order) < 0 && BN_cmp(e, order) < 0) {
                 if (BN_is_zero(e)) BN_zero(nege); else BN_sub(nege, order, e);
-                if (EC_POINT_mul(group, chk, s, pub, nege, ctx) == 1 &&
+                if (oracle_sum(group, chk, s, pub, nege, ctx) &&
                     !EC_POINT_is_at_infinity(group, chk) &&
                     EC_POINT_get_affine_coordinates(group, chk, px, py, ctx) == 1 &&
                     BN_cmp(px, rx) == 0 && !BN_is_odd(py))
@@ -885,11 +1241,13 @@ int main(int argc, char **argv) {
     if (!group || !ctx || !EC_GROUP_get_curve(group, p, a, b, ctx) ||
         !EC_GROUP_get_order(group, order, ctx))
         fail("OpenSSL init failed", -1);
+    EC_GROUP_precompute_mult(group, ctx);
 
     size_t field_checks = test_field_layer(p, ctx);
     size_t parse_checks = test_parse_compressed(group, ctx);
     test_bench_vector(group, p, order, ctx);
     size_t edge_checks = test_edge_signatures(group, p, order, ctx);
+    size_t grid_checks = test_small_grid_and_collisions(group, p, order, nthreads, ctx);
 
     pthread_t threads[64];
     worker_arg args[64];
@@ -910,10 +1268,22 @@ int main(int argc, char **argv) {
     }
 
     printf("PASS (%s): field_checks=%zu parse_checks=%zu all_bit_flips=%d edge_checks=%zu "
-           "random_valid=%ld random_mutated=%ld\n",
+           "grid_checks=%zu random_valid=%ld random_mutated=%ld",
            p521_fast_version(), field_checks, parse_checks,
            P521_FIELD_BYTES * 8 * 3 + P521_COMPRESSED_BYTES * 8,
-           edge_checks, total, mutated_total);
+           edge_checks, grid_checks, total, mutated_total);
+#ifdef P521_COUNT_FALLBACKS
+    uint64_t h0_hits = 0, d0_hits = 0;
+    if (p521_fast_get_fallback_counts(&h0_hits, &d0_hits)) {
+        printf(" dbl_add_h0=%llu dbl_add_d0=%llu",
+               (unsigned long long)h0_hits, (unsigned long long)d0_hits);
+        if (h0_hits < 1000 || d0_hits < 1000) {
+            printf("\n");
+            fail("fused double-and-add fallback branches hit fewer than 1000 times", -1);
+        }
+    }
+#endif
+    printf("\n");
 
     BN_free(p); BN_free(a); BN_free(b); BN_free(order);
     BN_CTX_free(ctx); EC_GROUP_free(group);

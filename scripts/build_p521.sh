@@ -278,6 +278,7 @@ build_fast() { # variant extra-cflags...
 
 build_fast_test() {
   local dir="$ROOT/tools/p521/fast" ossl="$P521_DIR/openssl-nistp"
+  local test_cflags="$BENCH_CFLAGS -DP521_COUNT_FALLBACKS"
   local art="bin/test_p521_fast" out="$P521_DIR/bin/test_p521_fast"
   fetch_pinned openssl "$OPENSSL_URL" "$OPENSSL_COMMIT"
   build_openssl openssl-nistp enable-ec_nistp_64_gcc_128
@@ -285,17 +286,17 @@ build_fast_test() {
     "fast_h=$(manifest sha256 "$dir/p521_fast.h")"
     "fast_c=$(manifest sha256 "$dir/p521_fast.c")"
     "test_c=$(manifest sha256 "$dir/test_p521_fast.c")"
-    "compiler=$COMPILER" "cflags=$BENCH_CFLAGS"
+    "compiler=$COMPILER" "cflags=$test_cflags"
     "libcrypto_a=$(manifest sha256 "$ossl/lib/libcrypto.a")")
   if ! manifest fresh "$MANIFEST" "test-fast" "$art" "${inputs[@]}"; then
     log "building differential test (fast)"
     mkdir -p "$P521_DIR/bin"
     rm -f "$out" "$out.fast.o" "$out.test.o"
     # shellcheck disable=SC2086
-    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
+    cc $test_cflags -Wall -Wextra -I "$dir" -c "$dir/p521_fast.c" -o "$out.fast.o" \
       || die "fast core compile failed (test)"
     # shellcheck disable=SC2086
-    cc $BENCH_CFLAGS -Wall -Wextra -I "$dir" -I "$ossl/include" \
+    cc $test_cflags -Wall -Wextra -I "$dir" -I "$ossl/include" \
       -c "$dir/test_p521_fast.c" -o "$out.test.o" || die "test_p521_fast compile failed"
     cc "$out.fast.o" "$out.test.o" "$ossl/lib/libcrypto.a" -lpthread -o "$out" \
       || die "test_p521_fast link failed"

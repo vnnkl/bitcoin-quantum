@@ -1173,6 +1173,11 @@ static void gej_add_ge_xy_var(p521_gej *r, const p521_gej *a, const p521_fe *bx,
  * 10M + 9S for separate doubling and mixed addition). Requires !a->inf; same bx/by bounds as
  * gej_add_ge_xy_var. Falls back to separate double + add on exceptional h == 0 or d == 0.
  */
+#ifdef P521_COUNT_FALLBACKS
+static uint64_t g_dbl_add_h0_hits = 0;
+static uint64_t g_dbl_add_d0_hits = 0;
+#endif
+
 static void gej_dbl_add_ge_xy_var(p521_gej *a, const p521_fe *bx, const p521_fe *by) {
     p521_fe z1z1, u2, s2, h, r, hh, hhh, v, w, r2, d, d2, d3, v2, rd2, l, l2, hd2, t1, t2, x3, y3, z3;
     fe_sqr_tight(&z1z1, &a->z);
@@ -1182,6 +1187,9 @@ static void gej_dbl_add_ge_xy_var(p521_gej *a, const p521_fe *bx, const p521_fe 
     fe_sub_bias(&h, &u2, &a->x, 2);
     fe_sub_bias(&r, &s2, &a->y, 2);
     if (fe_is_zero_small(&h)) {
+#ifdef P521_COUNT_FALLBACKS
+        __atomic_fetch_add(&g_dbl_add_h0_hits, 1, __ATOMIC_RELAXED);
+#endif
         gej_double_var(a, a);
         gej_add_ge_xy_var(a, a, bx, by);
         return;
@@ -1197,6 +1205,9 @@ static void gej_dbl_add_ge_xy_var(p521_gej *a, const p521_fe *bx, const p521_fe 
     fe_add_raw(&t1, &t1, &hhh);
     fe_sub_bias(&d, &t1, &r2, 2);
     if (fe_is_zero_small(&d)) {
+#ifdef P521_COUNT_FALLBACKS
+        __atomic_fetch_add(&g_dbl_add_d0_hits, 1, __ATOMIC_RELAXED);
+#endif
         gej_double_var(a, a);
         gej_add_ge_xy_var(a, a, bx, by);
         return;
@@ -1472,6 +1483,20 @@ const char *p521_fast_version(void) {
     return "p521-fast (9x58 portable C, Antipa 261-bit 4-MSM)";
 #endif
 }
+
+#ifdef P521_COUNT_FALLBACKS
+int p521_fast_get_fallback_counts(uint64_t *h0, uint64_t *d0) {
+#ifdef P521_USE_NEON
+    *h0 = 0;
+    *d0 = 0;
+    return 0;
+#else
+    *h0 = __atomic_load_n(&g_dbl_add_h0_hits, __ATOMIC_RELAXED);
+    *d0 = __atomic_load_n(&g_dbl_add_d0_hits, __ATOMIC_RELAXED);
+    return 1;
+#endif
+}
+#endif
 
 /* Parse canonical scalar in [0, n - 1] into 9 little-endian 64-bit limbs. */
 static int scalar_from_bytes(uint64_t s[9], const unsigned char in[P521_FIELD_BYTES]) {
