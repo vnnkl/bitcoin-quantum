@@ -66,18 +66,18 @@ SHRINCS cost basis: SHRINCS.md, 50/127 units per compression.
 | hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 0 | 6040 | 6090 | 1100 | 4990 | yes | yes |
 | hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 1 | 6072 | 6122 | 1100 | 5022 | yes | yes |
 
-SHRINCS cost basis: measured, 0.4399 units per compression (results/arm64-apple-m5-max-darwin slh_grinding ground_L2: 1158.7 / 2634 compressions).
+SHRINCS cost basis: measured, 0.3732 units per compression (results/arm64-apple-m5-max-darwin slh_ground_kit run1+run2 ground_L2 checksig_weight: (982.8 + 983.3) / 2 / 2634 compressions).
 
 | spend | witness B | budget | SHRINCS cost | max P-521 cost c | fits at ECDSA+parse | fits at Schnorr core+parse |
 |---|---|---|---|---|---|---|
 | P-521 ECC leaf, depth 0 | 208 | 258 | - | 258 | no (+415 B) | no (+328 B) |
 | P-521 ECC leaf, depth 1 | 240 | 290 | - | 290 | no (+383 B) | no (+296 B) |
-| hybrid SHRINCS stateful (548 B, 255 compr.) + P-521, depth 0 | 811 | 861 | 113 | 748 | yes | yes |
-| hybrid SHRINCS stateful (548 B, 255 compr.) + P-521, depth 1 | 843 | 893 | 113 | 780 | yes | yes |
-| hybrid SHRINCS stateful (548 B, 509 compr.) + P-521, depth 0 | 811 | 861 | 224 | 637 | no (+36 B) | yes |
-| hybrid SHRINCS stateful (548 B, 509 compr.) + P-521, depth 1 | 843 | 893 | 224 | 669 | no (+4 B) | yes |
-| hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 0 | 6040 | 6090 | 1229 | 4861 | yes | yes |
-| hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 1 | 6072 | 6122 | 1229 | 4893 | yes | yes |
+| hybrid SHRINCS stateful (548 B, 255 compr.) + P-521, depth 0 | 811 | 861 | 96 | 765 | yes | yes |
+| hybrid SHRINCS stateful (548 B, 255 compr.) + P-521, depth 1 | 843 | 893 | 96 | 797 | yes | yes |
+| hybrid SHRINCS stateful (548 B, 509 compr.) + P-521, depth 0 | 811 | 861 | 190 | 671 | no (+2 B) | yes |
+| hybrid SHRINCS stateful (548 B, 509 compr.) + P-521, depth 1 | 843 | 893 | 190 | 703 | yes | yes |
+| hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 0 | 6040 | 6090 | 1042 | 5048 | yes | yes |
+| hybrid SHRINCS stateless (5777 B, 2792 compr.) + P-521, depth 1 | 6072 | 6122 | 1042 | 5080 | yes | yes |
 
 Worst-case block validation time vs Taproot when P-521 is charged the c that lets a
 single-key ECC leaf fit (multiplier = fair / c):

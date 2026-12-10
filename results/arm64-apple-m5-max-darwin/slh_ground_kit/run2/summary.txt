@@ -1,0 +1,26 @@
+date_utc     2026-12-10T00:15:40Z
+host         Darwin 27.0.0 arm64
+cpu          Apple M5 Max
+compiler     Apple clang version 21.0.0 (clang-2100.3.34.1)
+liboqs       0.16.0 dist_build=off cpu_ext=[] build/oqs-install-strict/lib/liboqs.a
+liboqs.a     sha256 724899292a0fbc78eae1aea0b994848777372a03f43c80f0605da04c1483a7a8
+secp256k1    install prefix build/secp/lib/libsecp256k1.a
+libsecp.a    sha256 dcd08a2c654ff86cf8c401e285723a8d622d2d70238048d25e60b7ad3b2dec3e
+slh_time     sha256 c2e90e310cbfebde9d67a6989b10ca8e6d80a059646701421287383e3436d338
+sigs.bin     sha256 ffcc56116b8d589564044b57af4f645e7139ad1b64319f55405b415446da0e03
+rounds       7 x k=1001
+round 1/7  load 6.60 7.15 5.66 -> 8.47 7.53 5.80
+round 2/7  load 8.47 7.53 5.80 -> 8.47 7.53 5.80
+round 3/7  load 8.47 7.53 5.80 -> 9.08 7.67 5.86
+round 4/7  load 9.08 7.67 5.86 -> 9.08 7.67 5.86
+round 5/7  load 9.08 7.67 5.86 -> 9.31 7.74 5.89
+round 6/7  load 9.31 7.74 5.89 -> 9.31 7.74 5.89
+round 7/7  load 9.31 7.74 5.89 -> 9.04 7.71 5.89
+id  label      compressions  verify_us  schnorr_us fair_weight [min..max]         vs_1100 checksig_us checksig_weight  ok
+0   random             2199     233.50     12.0156       973.3 [970.0..975.8]      -11.5%     14.2135           823.4  1
+1   ground_L0          2514     266.46     11.9948      1110.2 [1107.2..1112.0]     +0.9%     14.1823           939.1  1
+2   ground_L1          2604     276.38     12.0312      1148.4 [1147.2..1163.8]     +4.4%     14.2188           971.5  1
+3   ground_L2          2634     279.21     11.9896      1162.6 [1158.2..1164.4]     +5.7%     14.1667           983.3  1
+4   ground_L3          2604     275.00     12.0000      1149.0 [1145.3..1151.1]     +4.5%     14.1824           971.6  1
+
+ground_L2 / random fair weight: 1.194

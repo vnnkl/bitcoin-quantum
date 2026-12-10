@@ -112,3 +112,23 @@ only the guest's own processes. Nothing else heavy ran during the measurements.
   this guest does not have.
 - GCC prints one `-Wunused-result` warning for the prototype's unchanged
   `tools/pq_verify_bench.cpp` (unchecked `secp256k1_keypair_create`). The build succeeds.
+
+## Rerun of the ground-signature kit with both Schnorr baselines, 2026-12-10
+
+`slh_ground_kit_checksig/run1`, `run2`: the kit at commit `9c78817`, which times BIP-340 two
+ways in one process, bare verify (the prototype's metric) and x-only parse + verify (what a
+tapscript CHECKSIG does, and what the P-521 bench divides by), and reports medians. Same
+container recipe as above (Debian 13, GCC 14.2.0, `scripts/build_deps.sh`), fresh build.
+Guest load 0.4-1.9; on the host a separate build job was running at the same time.
+
+Measured, ground_L2, median over 7 rounds, the two runs:
+
+| baseline | Schnorr µs | fair weight |
+|---|---|---|
+| bare verify | 12.19 | 1238.3, 1239.5 |
+| parse + verify | 14.40, 14.38 | 1049.4, 1051.6 |
+
+- The bare-verify weight agrees with the 1235 above, so the earlier SLH-DSA findings stand.
+- The parse + verify weight gives 0.3988 units per SHA256 compression (1050.5 / 2634). The
+  P-521 reports (`p521.md`, `p521_rerun.md`) now use it in place of 0.4688, which divided by a
+  Schnorr time without the key parse while the P-521 fair costs include it.

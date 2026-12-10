@@ -1,0 +1,26 @@
+date_utc     2026-12-10T00:17:30Z
+host         Linux 7.2.12-orbstack-00394-gbecdd6130068 aarch64
+cpu          unknown aarch64
+compiler     cc (Debian 14.2.0-19) 14.2.0
+liboqs       0.16.0 dist_build=off cpu_ext=[] /build/oqs-install-strict/lib/liboqs.a
+liboqs.a     sha256 b6d3d352e49a5aecffde0af7658e45fb8827939e7efe18d9edc2dbe6099b93ce
+secp256k1    install prefix /build/secp/lib/libsecp256k1.a
+libsecp.a    sha256 bade559c31481c2a54d3ac947db2a45ef0fecd4e793098535c2708578c6f9ab0
+slh_time     sha256 d34b1eb6564f3dca0dd4d54c314be55418128dcea781138296757bbc9c4ad671
+sigs.bin     sha256 ffcc56116b8d589564044b57af4f645e7139ad1b64319f55405b415446da0e03
+rounds       7 x k=1001
+round 1/7  load 1.74 0.71 0.39 -> 1.68 0.72 0.39
+round 2/7  load 1.68 0.72 0.39 -> 1.68 0.72 0.39
+round 3/7  load 1.68 0.72 0.39 -> 1.71 0.74 0.40
+round 4/7  load 1.71 0.74 0.40 -> 1.71 0.74 0.40
+round 5/7  load 1.71 0.74 0.40 -> 1.65 0.75 0.40
+round 6/7  load 1.65 0.75 0.40 -> 1.60 0.75 0.41
+round 7/7  load 1.60 0.75 0.41 -> 1.60 0.75 0.41
+id  label      compressions  verify_us  schnorr_us fair_weight [min..max]         vs_1100 checksig_us checksig_weight  ok
+0   random             2199     253.00     12.1823      1037.4 [1036.3..1040.1]     -5.7%     14.3699           880.3  1
+1   ground_L0          2514     289.54     12.2291      1183.4 [1181.0..1185.4]     +7.6%     14.4531          1003.7  1
+2   ground_L1          2604     298.62     12.1875      1225.7 [1221.8..1228.1]    +11.4%     14.3801          1038.9  1
+3   ground_L2          2634     301.96     12.1926      1239.5 [1237.9..1242.2]    +12.7%     14.3750          1051.6  1
+4   ground_L3          2604     299.96     12.2395      1224.0 [1222.5..1226.8]    +11.3%     14.4531          1037.7  1
+
+ground_L2 / random fair weight: 1.195
