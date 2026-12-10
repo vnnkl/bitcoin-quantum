@@ -1,0 +1,1 @@
+PASS (p521-fast (9x64 x86-64 BMI2+ADX, Antipa 261-bit 4-MSM)): field_checks=14429 parse_checks=1141 all_bit_flips=2120 edge_checks=868 grid_checks=29312 random_valid=100000 random_mutated=100000 dbl_add_h0=2702 dbl_add_d0=18589

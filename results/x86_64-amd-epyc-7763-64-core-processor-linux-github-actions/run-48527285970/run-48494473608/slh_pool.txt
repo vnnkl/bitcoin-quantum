@@ -1,0 +1,3 @@
+records 256 k 21 ok 1 fixed_us 567.865 cycled_us 568.360 cycled_vs_fixed 1.0009
+records 256 k 21 ok 1 fixed_us 567.975 cycled_us 568.469 cycled_vs_fixed 1.0009
+records 256 k 21 ok 1 fixed_us 567.799 cycled_us 567.930 cycled_vs_fixed 1.0002

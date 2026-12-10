@@ -1,0 +1,66 @@
+impl fast (p384-fast (8x48 Karatsuba portable C, Antipa 192-bit 4-MSM))
+rounds 1001 batch 16
+op bip340_checksig  pool    1 median_us 41.678 min_us 40.747 vs_fixed 1.0000
+op bip340_checksig  pool   64 median_us 44.448 min_us 43.575 vs_fixed 1.0665
+op bip340_checksig  pool 1024 median_us 44.436 min_us 41.511 vs_fixed 1.0662
+op bip340_checksig  pool 4096 median_us 44.251 min_us 41.211 vs_fixed 1.0617
+op p384_checksig    pool    1 median_us 194.190 min_us 192.600 vs_fixed 1.0000
+op p384_checksig    pool   64 median_us 199.929 min_us 197.625 vs_fixed 1.0296
+op p384_checksig    pool 1024 median_us 199.591 min_us 195.841 vs_fixed 1.0278
+op p384_checksig    pool 4096 median_us 199.276 min_us 195.720 vs_fixed 1.0262
+op p384_core        pool    1 median_us 179.252 min_us 177.334 vs_fixed 1.0000
+op p384_core        pool   64 median_us 184.501 min_us 181.432 vs_fixed 1.0293
+op p384_core        pool 1024 median_us 184.052 min_us 180.841 vs_fixed 1.0268
+op p384_core        pool 4096 median_us 183.865 min_us 180.374 vs_fixed 1.0257
+op p384_parse       pool    1 median_us 14.631 min_us 14.594 vs_fixed 1.0000
+op p384_parse       pool   64 median_us 14.642 min_us 14.577 vs_fixed 1.0007
+op p384_parse       pool 1024 median_us 14.629 min_us 14.570 vs_fixed 0.9999
+op p384_parse       pool 4096 median_us 14.625 min_us 14.569 vs_fixed 0.9996
+pool    1 fair_checksig 232.97 fair_core_plus_parse 232.60
+pool   64 fair_checksig 224.90 fair_core_plus_parse 224.02
+pool 1024 fair_checksig 224.58 fair_core_plus_parse 223.56
+pool 4096 fair_checksig 225.16 fair_core_plus_parse 224.28
+impl fast (p384-fast (8x48 Karatsuba portable C, Antipa 192-bit 4-MSM))
+rounds 1001 batch 16
+op bip340_checksig  pool    1 median_us 41.685 min_us 40.712 vs_fixed 1.0000
+op bip340_checksig  pool   64 median_us 44.446 min_us 43.311 vs_fixed 1.0662
+op bip340_checksig  pool 1024 median_us 44.387 min_us 41.316 vs_fixed 1.0648
+op bip340_checksig  pool 4096 median_us 44.201 min_us 41.098 vs_fixed 1.0604
+op p384_checksig    pool    1 median_us 194.315 min_us 192.522 vs_fixed 1.0000
+op p384_checksig    pool   64 median_us 200.169 min_us 197.636 vs_fixed 1.0301
+op p384_checksig    pool 1024 median_us 199.738 min_us 195.981 vs_fixed 1.0279
+op p384_checksig    pool 4096 median_us 199.549 min_us 195.402 vs_fixed 1.0269
+op p384_core        pool    1 median_us 179.424 min_us 177.768 vs_fixed 1.0000
+op p384_core        pool   64 median_us 184.685 min_us 182.020 vs_fixed 1.0293
+op p384_core        pool 1024 median_us 184.358 min_us 180.823 vs_fixed 1.0275
+op p384_core        pool 4096 median_us 184.007 min_us 180.582 vs_fixed 1.0255
+op p384_parse       pool    1 median_us 14.631 min_us 14.588 vs_fixed 1.0000
+op p384_parse       pool   64 median_us 14.635 min_us 14.577 vs_fixed 1.0003
+op p384_parse       pool 1024 median_us 14.631 min_us 14.577 vs_fixed 1.0000
+op p384_parse       pool 4096 median_us 14.630 min_us 14.570 vs_fixed 1.0000
+pool    1 fair_checksig 233.07 fair_core_plus_parse 232.76
+pool   64 fair_checksig 225.18 fair_core_plus_parse 224.23
+pool 1024 fair_checksig 225.00 fair_core_plus_parse 224.15
+pool 4096 fair_checksig 225.73 fair_core_plus_parse 224.70
+impl fast (p384-fast (8x48 Karatsuba portable C, Antipa 192-bit 4-MSM))
+rounds 1001 batch 16
+op bip340_checksig  pool    1 median_us 41.674 min_us 40.675 vs_fixed 1.0000
+op bip340_checksig  pool   64 median_us 44.415 min_us 43.496 vs_fixed 1.0658
+op bip340_checksig  pool 1024 median_us 44.390 min_us 41.495 vs_fixed 1.0652
+op bip340_checksig  pool 4096 median_us 44.201 min_us 41.233 vs_fixed 1.0606
+op p384_checksig    pool    1 median_us 193.573 min_us 191.697 vs_fixed 1.0000
+op p384_checksig    pool   64 median_us 199.434 min_us 197.005 vs_fixed 1.0303
+op p384_checksig    pool 1024 median_us 199.040 min_us 195.651 vs_fixed 1.0282
+op p384_checksig    pool 4096 median_us 198.849 min_us 194.859 vs_fixed 1.0273
+op p384_core        pool    1 median_us 178.714 min_us 176.522 vs_fixed 1.0000
+op p384_core        pool   64 median_us 184.006 min_us 180.154 vs_fixed 1.0296
+op p384_core        pool 1024 median_us 183.683 min_us 179.768 vs_fixed 1.0278
+op p384_core        pool 4096 median_us 183.416 min_us 179.690 vs_fixed 1.0263
+op p384_parse       pool    1 median_us 14.630 min_us 14.594 vs_fixed 1.0000
+op p384_parse       pool   64 median_us 14.639 min_us 14.588 vs_fixed 1.0006
+op p384_parse       pool 1024 median_us 14.628 min_us 14.576 vs_fixed 0.9999
+op p384_parse       pool 4096 median_us 14.627 min_us 14.571 vs_fixed 0.9998
+pool    1 fair_checksig 232.25 fair_core_plus_parse 231.97
+pool   64 fair_checksig 224.51 fair_core_plus_parse 223.62
+pool 1024 fair_checksig 224.19 fair_core_plus_parse 223.37
+pool 4096 fair_checksig 224.94 fair_core_plus_parse 224.02
