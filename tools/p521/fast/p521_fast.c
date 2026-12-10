@@ -20,6 +20,14 @@
 #if defined(__aarch64__) && !defined(P521_FAST_PORTABLE) && !defined(P521_NO_INT128)
 #include <arm_neon.h>
 #define P521_USE_NEON 1
+#elif defined(__x86_64__) && defined(P521_FAST_X86) && !defined(P521_FAST_PORTABLE) && !defined(P521_NO_INT128)
+#if defined(_WIN32) || defined(__CYGWIN__)
+#error "P521_FAST_X86 uses the System V AMD64 ABI"
+#endif
+#include <cpuid.h>
+#include <stdio.h>
+#include <stdlib.h>
+#define P521_USE_X86 1
 #endif
 
 #define P521_M58 0x03ffffffffffffffULL
@@ -41,9 +49,11 @@ static inline void u128_add(p521_u128 *acc, p521_u128 v) {
 static inline uint64_t u128_lo(p521_u128 v) {
     return (uint64_t)v;
 }
+#ifndef P521_USE_X86
 static inline p521_u128 u128_shr(p521_u128 v, unsigned s) {
     return v >> s;
 }
+#endif
 static inline uint64_t u128_hi(p521_u128 v) {
     return (uint64_t)(v >> 64);
 }
@@ -92,12 +102,16 @@ static inline uint64_t u128_hi(p521_u128 v) {
 }
 #endif
 
-/* Curve parameter b and base point G of secp521r1 in radix-2^58. */
+#ifndef P521_USE_X86
+/* Curve parameter b of secp521r1 in radix-2^58. */
 static const p521_fe P521_B = {{
     0x3451fd46b503f00ULL, 0x0f7e20f4b0d3c7bULL, 0x00bd3bb1bf07357ULL,
     0x147b1fa4dec594bULL, 0x18ef109e1561939ULL, 0x26cc57cee2d2264ULL,
     0x0540eea2da725b9ULL, 0x2687e4a688682daULL, 0x051953eb9618e1cULL
 }};
+#endif
+
+/* Base point G of secp521r1 in radix-2^58. */
 
 static const p521_ge P521_G = {
     {{
@@ -176,6 +190,7 @@ static inline void fe_reduce_full(p521_fe *r) {
     r->v[8] += c;
 }
 
+#ifndef P521_USE_X86
 /* Fast weak reduction when v[i] < 2^63: output satisfies v[0..7] <= 2^58, v[8] < 2^57. */
 static inline void fe_reduce_fast(p521_fe *r) {
     uint64_t c = r->v[8] >> 57;
@@ -192,6 +207,7 @@ static inline void fe_reduce_fast(p521_fe *r) {
     t = r->v[8] + c; r->v[8] = t & P521_M57;
     r->v[0] += t >> 57;
 }
+#endif
 
 static inline void fe_normalize_inner(p521_fe *r) {
     fe_reduce_full(r);
@@ -202,10 +218,12 @@ static inline void fe_normalize_inner(p521_fe *r) {
     }
 }
 
+#ifndef P521_USE_X86
 static inline void fe_set_one(p521_fe *r) {
     memset(r, 0, sizeof(*r));
     r->v[0] = 1;
 }
+#endif
 
 static inline void fe_add_raw(p521_fe *r, const p521_fe *a, const p521_fe *b) {
     for (int i = 0; i < 9; ++i)
@@ -229,10 +247,12 @@ static inline void fe_neg_bias(p521_fe *r, const p521_fe *a, uint64_t bias) {
     r->v[8] = b57 - a->v[8];
 }
 
+#ifndef P521_USE_X86
 static inline void fe_scale(p521_fe *r, const p521_fe *a, uint64_t k) {
     for (int i = 0; i < 9; ++i)
         r->v[i] = a->v[i] * k;
 }
+#endif
 
 #if defined(__GNUC__) || defined(__clang__)
 #define P521_INLINE static __attribute__((always_inline)) inline
@@ -256,6 +276,7 @@ static inline int u64_ctz(uint64_t x) {
 #endif
 }
 
+#ifndef P521_USE_X86
 /* Serial carry for general u128 products (t[i] < 2^126). Output v[0..7] <= 2^58, v[8] < 2^57. */
 P521_INLINE void fe_carry_u128(p521_fe *r, p521_u128 t0, p521_u128 t1, p521_u128 t2,
                                p521_u128 t3, p521_u128 t4, p521_u128 t5,
@@ -435,6 +456,283 @@ static void fe_sqrn(p521_fe *r, const p521_fe *a, int n) {
         fe_sqr_tight(&t, &t);
     *r = t;
 }
+#endif
+
+#ifdef P521_USE_X86
+/*
+ * Saturated 9x64-bit internal field arithmetic backed by BMI2+ADX assembly kernels
+ * in p521_fast_x86.S.
+ *
+ * Limb bounds:
+ *   - Standard / reduced elements satisfy 0 <= x <= p = 2^521 - 1, i.e., v[0..7] arbitrary
+ *     uint64_t and v[8] <= 0x1ff. All Jacobian point coordinates (X, Y, Z), affine table
+ *     entries, and outputs of p521_x86_mul / p521_x86_sqr / p521_x86_sqrn / fe64_reduce_weak
+ *     maintain this invariant.
+ *   - Unreduced intermediate sums/differences/shifts passed to p521_x86_mul or p521_x86_sqr
+ *     satisfy v[8] <= 0xfff (< 16*p), well within the assembly kernel precondition v[8] <= 0xffff.
+ *     Specifically, the largest intermediate passed into mul/sqr is r + d <= 7*p (v[8] <= 0xdff)
+ *     in gej64_dbl_add_ge_xy_var; the largest value passed to fe64_is_zero_small is d <= 5*p
+ *     (precondition <= 16*p); every third operand b of fe64_sub(r, a, b) is standard (v[8] <= 0x1ff).
+ *   - The public p521_fe ABI stays radix-2^58; conversions occur only at public entry/exit
+ *     and around the single Bernstein-Yang inversion.
+ */
+typedef struct {
+    uint64_t v[9];
+} fe64;
+
+typedef struct {
+    fe64 x;
+    fe64 y;
+} ge64;
+
+typedef struct {
+    fe64 x, y, z;
+    int inf;
+} gej64;
+
+__attribute__((visibility("hidden")))
+extern void p521_x86_mul(uint64_t r[9], const uint64_t x[9], const uint64_t y[9]);
+__attribute__((visibility("hidden")))
+extern void p521_x86_sqr(uint64_t r[9], const uint64_t x[9]);
+__attribute__((visibility("hidden")))
+extern void p521_x86_sqrn(uint64_t r[9], const uint64_t x[9], int n);
+
+__attribute__((noinline, target("no-bmi2,no-adx")))
+static int p521_x86_cpuid_missing(void) {
+    unsigned int max_leaf = __get_cpuid_max(0, NULL);
+    unsigned int eax = 0, ebx = 0, ecx = 0, edx = 0;
+    if (max_leaf >= 7)
+        __cpuid_count(7, 0, eax, ebx, ecx, edx);
+    return ((ebx & (1u << 8)) ? 0 : 1) | ((ebx & (1u << 19)) ? 0 : 2);
+}
+
+static int g_x86_cpu_ok = 0;
+
+__attribute__((noinline))
+static void p521_x86_check_cpu_slow(void) {
+    int missing = p521_x86_cpuid_missing();
+    if (missing != 0) {
+        fprintf(stderr, "p521-fast-x86: CPU lacks required instruction sets:%s%s\n",
+                (missing & 1) ? " BMI2" : "", (missing & 2) ? " ADX" : "");
+        exit(1);
+    }
+    __atomic_store_n(&g_x86_cpu_ok, 1, __ATOMIC_RELEASE);
+}
+
+static inline void p521_x86_require_cpu(void) {
+    if (__builtin_expect(!__atomic_load_n(&g_x86_cpu_ok, __ATOMIC_ACQUIRE), 0))
+        p521_x86_check_cpu_slow();
+}
+
+static inline void fe64_from_fe(fe64 *r, const p521_fe *a) {
+    r->v[0] = a->v[0] | (a->v[1] << 58);
+    r->v[1] = (a->v[1] >> 6) | (a->v[2] << 52);
+    r->v[2] = (a->v[2] >> 12) | (a->v[3] << 46);
+    r->v[3] = (a->v[3] >> 18) | (a->v[4] << 40);
+    r->v[4] = (a->v[4] >> 24) | (a->v[5] << 34);
+    r->v[5] = (a->v[5] >> 30) | (a->v[6] << 28);
+    r->v[6] = (a->v[6] >> 36) | (a->v[7] << 22);
+    r->v[7] = (a->v[7] >> 42) | (a->v[8] << 16);
+    r->v[8] = a->v[8] >> 48;
+}
+
+static inline void fe_from_fe64(p521_fe *r, const fe64 *a) {
+    r->v[0] = a->v[0] & P521_M58;
+    r->v[1] = ((a->v[0] >> 58) | (a->v[1] << 6)) & P521_M58;
+    r->v[2] = ((a->v[1] >> 52) | (a->v[2] << 12)) & P521_M58;
+    r->v[3] = ((a->v[2] >> 46) | (a->v[3] << 18)) & P521_M58;
+    r->v[4] = ((a->v[3] >> 40) | (a->v[4] << 24)) & P521_M58;
+    r->v[5] = ((a->v[4] >> 34) | (a->v[5] << 30)) & P521_M58;
+    r->v[6] = ((a->v[5] >> 28) | (a->v[6] << 36)) & P521_M58;
+    r->v[7] = ((a->v[6] >> 22) | (a->v[7] << 42)) & P521_M58;
+    r->v[8] = (a->v[7] >> 16) | (a->v[8] << 48);
+}
+
+static inline void fe64_set_one(fe64 *r) {
+    memset(r, 0, sizeof(*r));
+    r->v[0] = 1;
+}
+
+/* Fold v[8] >> 9 into v[0]. Requires v[8] < 2^60; output satisfies v[8] <= 0x1ff (0 <= r <= p). */
+P521_INLINE void fe64_reduce_weak(fe64 *r) {
+    uint64_t c = r->v[8] >> 9;
+    r->v[8] &= 0x1ffULL;
+    uint64_t v0 = r->v[0] + c;
+    r->v[0] = v0;
+    if (__builtin_expect(v0 < c, 0)) {
+        for (int i = 1; i < 8; ++i) {
+            if (++r->v[i] != 0)
+                return;
+        }
+        uint64_t v8 = r->v[8] + 1;
+        r->v[8] = v8 & 0x1ffULL;
+        r->v[0] += v8 >> 9; /* v0 < 2^51 after wrap, so +1 cannot carry again. */
+    }
+}
+
+static inline void fe64_normalize(fe64 *r) {
+    fe64_reduce_weak(r);
+    if ((r->v[0] & r->v[1] & r->v[2] & r->v[3] &
+         r->v[4] & r->v[5] & r->v[6] & r->v[7]) == UINT64_MAX &&
+        r->v[8] == 0x1ffULL) {
+        memset(r, 0, sizeof(*r));
+    }
+}
+
+static inline int fe64_is_zero_std(const fe64 *a) {
+    if ((a->v[0] | a->v[1] | a->v[2] | a->v[3] |
+         a->v[4] | a->v[5] | a->v[6] | a->v[7] | a->v[8]) == 0)
+        return 1;
+    return (a->v[0] & a->v[1] & a->v[2] & a->v[3] &
+            a->v[4] & a->v[5] & a->v[6] & a->v[7]) == UINT64_MAX &&
+           a->v[8] == 0x1ffULL;
+}
+
+/* Fast zero check modulo p when 0 <= a <= 16*p (multiples of p have v[0] in [2^64-16, 2^64-1] U {0}). */
+static inline int fe64_is_zero_small(const fe64 *a) {
+    if (__builtin_expect(a->v[0] + 16ULL <= 16ULL, 0)) {
+        fe64 t = *a;
+        fe64_reduce_weak(&t);
+        return fe64_is_zero_std(&t);
+    }
+    return 0;
+}
+
+/* Unrolled straight-line 9-limb carry chain (avoids GCC -O2 stack-copy/canary overhead). */
+P521_INLINE void fe64_add(fe64 *r, const fe64 *a, const fe64 *b) {
+    uint64_t t;
+    __asm__ (
+        "movq 0(%[a]), %[t]\n\taddq 0(%[b]), %[t]\n\tmovq %[t], 0(%[r])\n\t"
+        "movq 8(%[a]), %[t]\n\tadcq 8(%[b]), %[t]\n\tmovq %[t], 8(%[r])\n\t"
+        "movq 16(%[a]), %[t]\n\tadcq 16(%[b]), %[t]\n\tmovq %[t], 16(%[r])\n\t"
+        "movq 24(%[a]), %[t]\n\tadcq 24(%[b]), %[t]\n\tmovq %[t], 24(%[r])\n\t"
+        "movq 32(%[a]), %[t]\n\tadcq 32(%[b]), %[t]\n\tmovq %[t], 32(%[r])\n\t"
+        "movq 40(%[a]), %[t]\n\tadcq 40(%[b]), %[t]\n\tmovq %[t], 40(%[r])\n\t"
+        "movq 48(%[a]), %[t]\n\tadcq 48(%[b]), %[t]\n\tmovq %[t], 48(%[r])\n\t"
+        "movq 56(%[a]), %[t]\n\tadcq 56(%[b]), %[t]\n\tmovq %[t], 56(%[r])\n\t"
+        "movq 64(%[a]), %[t]\n\tadcq 64(%[b]), %[t]\n\tmovq %[t], 64(%[r])"
+        : [t] "=&r"(t), "=m"(*r)
+        : [r] "r"(r), [a] "r"(a), [b] "r"(b), "m"(*a), "m"(*b)
+        : "cc");
+}
+
+/* Exact p - a for standard a (v[8] <= 0x1ff); output is strictly standard. */
+P521_INLINE void fe64_neg(fe64 *r, const fe64 *a) {
+    r->v[0] = ~a->v[0];
+    r->v[1] = ~a->v[1];
+    r->v[2] = ~a->v[2];
+    r->v[3] = ~a->v[3];
+    r->v[4] = ~a->v[4];
+    r->v[5] = ~a->v[5];
+    r->v[6] = ~a->v[6];
+    r->v[7] = ~a->v[7];
+    r->v[8] = a->v[8] ^ 0x1ffULL;
+}
+
+/*
+ * Exact a + p - b for standard b (v[8] <= 0x1ff). Because x86-64 notq leaves CF unchanged,
+ * the carry chain stays intact through word 8; adding 0x200 converts ~b[8] to (0x1ff - b[8])
+ * modulo 2^64 (valid whenever a[8] + 0x200 < 2^64).
+ */
+P521_INLINE void fe64_sub(fe64 *r, const fe64 *a, const fe64 *b) {
+    uint64_t t;
+    __asm__ (
+        "movq 0(%[b]), %[t]\n\tnotq %[t]\n\taddq 0(%[a]), %[t]\n\tmovq %[t], 0(%[r])\n\t"
+        "movq 8(%[b]), %[t]\n\tnotq %[t]\n\tadcq 8(%[a]), %[t]\n\tmovq %[t], 8(%[r])\n\t"
+        "movq 16(%[b]), %[t]\n\tnotq %[t]\n\tadcq 16(%[a]), %[t]\n\tmovq %[t], 16(%[r])\n\t"
+        "movq 24(%[b]), %[t]\n\tnotq %[t]\n\tadcq 24(%[a]), %[t]\n\tmovq %[t], 24(%[r])\n\t"
+        "movq 32(%[b]), %[t]\n\tnotq %[t]\n\tadcq 32(%[a]), %[t]\n\tmovq %[t], 32(%[r])\n\t"
+        "movq 40(%[b]), %[t]\n\tnotq %[t]\n\tadcq 40(%[a]), %[t]\n\tmovq %[t], 40(%[r])\n\t"
+        "movq 48(%[b]), %[t]\n\tnotq %[t]\n\tadcq 48(%[a]), %[t]\n\tmovq %[t], 48(%[r])\n\t"
+        "movq 56(%[b]), %[t]\n\tnotq %[t]\n\tadcq 56(%[a]), %[t]\n\tmovq %[t], 56(%[r])\n\t"
+        "movq 64(%[b]), %[t]\n\tnotq %[t]\n\tadcq 64(%[a]), %[t]\n\taddq $0x200, %[t]\n\tmovq %[t], 64(%[r])"
+        : [t] "=&r"(t), "=m"(*r)
+        : [r] "r"(r), [a] "r"(a), [b] "r"(b), "m"(*a), "m"(*b)
+        : "cc");
+}
+
+static inline void fe64_sub_pair(fe64 *r, const fe64 *a, const fe64 *b, const fe64 *c) {
+    fe64 t;
+    fe64_sub(&t, a, b);
+    fe64_sub(r, &t, c);
+}
+
+P521_INLINE void fe64_shl(fe64 *r, const fe64 *a, unsigned k) {
+    uint64_t v0 = a->v[0], v1 = a->v[1], v2 = a->v[2], v3 = a->v[3];
+    uint64_t v4 = a->v[4], v5 = a->v[5], v6 = a->v[6], v7 = a->v[7], v8 = a->v[8];
+    unsigned rk = 64 - k;
+    r->v[8] = (v8 << k) | (v7 >> rk);
+    r->v[7] = (v7 << k) | (v6 >> rk);
+    r->v[6] = (v6 << k) | (v5 >> rk);
+    r->v[5] = (v5 << k) | (v4 >> rk);
+    r->v[4] = (v4 << k) | (v3 >> rk);
+    r->v[3] = (v3 << k) | (v2 >> rk);
+    r->v[2] = (v2 << k) | (v1 >> rk);
+    r->v[1] = (v1 << k) | (v0 >> rk);
+    r->v[0] = v0 << k;
+}
+
+/* Exact 2^k * (p - a) for standard a (v[8] <= 0x1ff) and 1 <= k <= 3; fuses neg + shl in registers. */
+P521_INLINE void fe64_neg_shl(fe64 *r, const fe64 *a, unsigned k) {
+    uint64_t v0 = ~a->v[0], v1 = ~a->v[1], v2 = ~a->v[2], v3 = ~a->v[3];
+    uint64_t v4 = ~a->v[4], v5 = ~a->v[5], v6 = ~a->v[6], v7 = ~a->v[7];
+    uint64_t v8 = a->v[8] ^ 0x1ffULL;
+    unsigned rk = 64 - k;
+    r->v[8] = (v8 << k) | (v7 >> rk);
+    r->v[7] = (v7 << k) | (v6 >> rk);
+    r->v[6] = (v6 << k) | (v5 >> rk);
+    r->v[5] = (v5 << k) | (v4 >> rk);
+    r->v[4] = (v4 << k) | (v3 >> rk);
+    r->v[3] = (v3 << k) | (v2 >> rk);
+    r->v[2] = (v2 << k) | (v1 >> rk);
+    r->v[1] = (v1 << k) | (v0 >> rk);
+    r->v[0] = v0 << k;
+}
+
+static inline void fe64_mul3(fe64 *r, const fe64 *a) {
+    fe64 t;
+    fe64_shl(&t, a, 1);
+    fe64_add(r, &t, a);
+}
+
+static inline int fe64_from_bytes(fe64 *r, const unsigned char in[P521_FIELD_BYTES]) {
+    if (in[0] > 1)
+        return 0;
+    r->v[0] = load_be64(in + 58);
+    r->v[1] = load_be64(in + 50);
+    r->v[2] = load_be64(in + 42);
+    r->v[3] = load_be64(in + 34);
+    r->v[4] = load_be64(in + 26);
+    r->v[5] = load_be64(in + 18);
+    r->v[6] = load_be64(in + 10);
+    r->v[7] = load_be64(in + 2);
+    r->v[8] = ((uint64_t)in[0] << 8) | (uint64_t)in[1];
+    if ((r->v[0] & r->v[1] & r->v[2] & r->v[3] &
+         r->v[4] & r->v[5] & r->v[6] & r->v[7]) == UINT64_MAX &&
+        r->v[8] == 0x1ffULL)
+        return 0;
+    return 1;
+}
+
+static int fe64_sqrt_inner(fe64 *r, const fe64 *a) {
+    fe64 cand, chk, diff;
+    p521_x86_sqrn(cand.v, a->v, 519);
+    p521_x86_sqr(chk.v, cand.v);
+    fe64_sub(&diff, &chk, a);
+    fe64_reduce_weak(&diff);
+    if (!fe64_is_zero_std(&diff))
+        return 0;
+    fe64_normalize(&cand);
+    *r = cand;
+    return 1;
+}
+
+static const fe64 P521_B64 = {{
+    0xef451fd46b503f00ULL, 0x3573df883d2c34f1ULL, 0x1652c0bd3bb1bf07ULL,
+    0x56193951ec7e937bULL, 0xb8b489918ef109e1ULL, 0xa2da725b99b315f3ULL,
+    0x929a21a0b68540eeULL, 0x953eb9618e1c9a1fULL, 0x0000000000000051ULL
+}};
+#endif
 
 #ifdef P521_USE_NEON
 /*
@@ -641,12 +939,14 @@ static __attribute__((noinline)) void fe_mul_and_sqr_x2_neon(
 }
 #endif
 
+#ifndef P521_USE_X86
 /* Fast zero check assuming a.v[0..7] < 16*2^58 and a.v[8] < 16*2^57. */
 static inline int fe_is_zero_small(const p521_fe *a) {
     if (((a->v[0] + 16ULL) & P521_M58) > 32ULL)
         return 0;
     return p521_fe_is_zero(a);
 }
+#endif
 
 #if defined(__SIZEOF_INT128__) && !defined(P521_NO_INT128)
 /*
@@ -993,6 +1293,37 @@ void p521_fe_neg(p521_fe *r, const p521_fe *a) {
     fe_reduce_full(r);
 }
 
+#ifdef P521_USE_X86
+__attribute__((noinline)) static void fe_mul_x86_pub(p521_fe *r, const p521_fe *a, const p521_fe *b) {
+    p521_fe ta = *a, tb = *b;
+    fe64 xa, xb, xr;
+    fe_reduce_full(&ta);
+    fe_reduce_full(&tb);
+    fe64_from_fe(&xa, &ta);
+    fe64_from_fe(&xb, &tb);
+    p521_x86_mul(xr.v, xa.v, xb.v);
+    fe_from_fe64(r, &xr);
+}
+
+__attribute__((noinline)) static void fe_sqr_x86_pub(p521_fe *r, const p521_fe *a) {
+    p521_fe ta = *a;
+    fe64 xa, xr;
+    fe_reduce_full(&ta);
+    fe64_from_fe(&xa, &ta);
+    p521_x86_sqr(xr.v, xa.v);
+    fe_from_fe64(r, &xr);
+}
+
+void p521_fe_mul(p521_fe *r, const p521_fe *a, const p521_fe *b) {
+    p521_x86_require_cpu();
+    fe_mul_x86_pub(r, a, b);
+}
+
+void p521_fe_sqr(p521_fe *r, const p521_fe *a) {
+    p521_x86_require_cpu();
+    fe_sqr_x86_pub(r, a);
+}
+#else
 void p521_fe_mul(p521_fe *r, const p521_fe *a, const p521_fe *b) {
     p521_fe ta = *a, tb = *b;
     fe_reduce_full(&ta);
@@ -1007,6 +1338,7 @@ void p521_fe_sqr(p521_fe *r, const p521_fe *a) {
     fe_sqr_inner(r, &ta);
     fe_reduce_full(r);
 }
+#endif
 
 void p521_fe_inv(p521_fe *r, const p521_fe *a) {
     p521_fe ta = *a;
@@ -1016,6 +1348,23 @@ void p521_fe_inv(p521_fe *r, const p521_fe *a) {
 }
 
 /* For p = 2^521 - 1, (p + 1) / 4 = 2^519, so sqrt(a) = a^(2^519) when a is a residue. */
+#ifdef P521_USE_X86
+__attribute__((noinline)) static int fe_sqrt_x86_pub(p521_fe *r, const p521_fe *a) {
+    p521_fe ta = *a;
+    fe64 xa, xr;
+    fe_reduce_full(&ta);
+    fe64_from_fe(&xa, &ta);
+    if (!fe64_sqrt_inner(&xr, &xa))
+        return 0;
+    fe_from_fe64(r, &xr);
+    return 1;
+}
+
+int p521_fe_sqrt(p521_fe *r, const p521_fe *a) {
+    p521_x86_require_cpu();
+    return fe_sqrt_x86_pub(r, a);
+}
+#else
 static int fe_sqrt_inner(p521_fe *r, const p521_fe *a) {
     p521_fe cand, chk;
     fe_sqrn(&cand, a, 519);
@@ -1032,7 +1381,14 @@ int p521_fe_sqrt(p521_fe *r, const p521_fe *a) {
     fe_reduce_full(&ta);
     return fe_sqrt_inner(r, &ta);
 }
+#endif
 
+#if defined(P521_COUNT_FALLBACKS) && !defined(P521_USE_NEON)
+static uint64_t g_dbl_add_h0_hits = 0;
+static uint64_t g_dbl_add_d0_hits = 0;
+#endif
+
+#ifndef P521_USE_X86
 /* Jacobian point (X/Z^2, Y/Z^3). Invariant: coordinates satisfy v[0..7] < 2^58 + 64, v[8] < 2^57 + 64. */
 typedef struct {
     p521_fe x, y, z;
@@ -1173,11 +1529,6 @@ static void gej_add_ge_xy_var(p521_gej *r, const p521_gej *a, const p521_fe *bx,
  * 10M + 9S for separate doubling and mixed addition). Requires !a->inf; same bx/by bounds as
  * gej_add_ge_xy_var. Falls back to separate double + add on exceptional h == 0 or d == 0.
  */
-#ifdef P521_COUNT_FALLBACKS
-static uint64_t g_dbl_add_h0_hits = 0;
-static uint64_t g_dbl_add_d0_hits = 0;
-#endif
-
 static void gej_dbl_add_ge_xy_var(p521_gej *a, const p521_fe *bx, const p521_fe *by) {
     p521_fe z1z1, u2, s2, h, r, hh, hhh, v, w, r2, d, d2, d3, v2, rd2, l, l2, hd2, t1, t2, x3, y3, z3;
     fe_sqr_tight(&z1z1, &a->z);
@@ -1475,10 +1826,325 @@ static void init_tables(void) {
 void p521_fast_init(void) {
     pthread_once(&g_once, init_tables);
 }
+#else /* P521_USE_X86 */
+
+#ifndef W_G
+#define W_G 12
+#endif
+#define G_TABLE_SIZE (1 << (W_G - 2))
+#ifndef W_P
+#define W_P 5
+#endif
+#define P_TABLE_SIZE (1 << (W_P - 2))
+
+static ge64 g_table64[G_TABLE_SIZE];
+static ge64 g2_table64[G_TABLE_SIZE];
+static pthread_once_t g_once = PTHREAD_ONCE_INIT;
+
+static inline void fe64_inv(fe64 *r, const fe64 *a) {
+    p521_fe t;
+    fe_from_fe64(&t, a);
+    fe_inv_inner(&t, &t);
+    fe64_from_fe(r, &t);
+}
+
+/* dbl-2001-b (3M + 5S) in saturated 9x64 limbs. All outputs satisfy v[8] <= 0x1ff. */
+static void gej64_double_var(gej64 *a) {
+    if (a->inf)
+        return;
+    fe64 delta, gamma, beta, alpha, t1, t2, gamma2, x3, y3, z3;
+    p521_x86_sqr(delta.v, a->z.v);
+    p521_x86_sqr(gamma.v, a->y.v);
+    p521_x86_mul(beta.v, a->x.v, gamma.v);
+    fe64_sub(&t1, &a->x, &delta);
+    fe64_add(&t2, &a->x, &delta);
+    p521_x86_mul(alpha.v, t1.v, t2.v);
+    fe64_mul3(&alpha, &alpha);
+    p521_x86_sqr(t1.v, alpha.v);
+    fe64_neg_shl(&t2, &beta, 3);
+    fe64_add(&x3, &t1, &t2);
+    fe64_reduce_weak(&x3);
+
+    fe64_shl(&t1, &beta, 2);
+    fe64_sub(&t2, &t1, &x3);
+    p521_x86_mul(t1.v, alpha.v, t2.v);
+    p521_x86_sqr(gamma2.v, gamma.v);
+    fe64_neg_shl(&t2, &gamma2, 3);
+    fe64_add(&y3, &t1, &t2);
+    fe64_reduce_weak(&y3);
+
+    fe64_add(&t1, &a->y, &a->z);
+    p521_x86_sqr(t2.v, t1.v);
+    fe64_sub_pair(&z3, &t2, &gamma, &delta);
+    fe64_reduce_weak(&z3);
+
+    a->x = x3;
+    a->y = y3;
+    a->z = z3;
+}
+
+/* madd-2007-bl (7M + 4S) in saturated 9x64 limbs. Inputs bx, by satisfy v[8] <= 0x1ff. */
+static void gej64_add_ge_xy_var(gej64 *a, const fe64 *bx, const fe64 *by) {
+    if (a->inf) {
+        a->x = *bx;
+        a->y = *by;
+        fe64_set_one(&a->z);
+        a->inf = 0;
+        return;
+    }
+    fe64 z1z1, u2, s2, h, rr, hh, iv, jv, vv, t1, t2, x3, y3, z3;
+    p521_x86_sqr(z1z1.v, a->z.v);
+    p521_x86_mul(u2.v, bx->v, z1z1.v);
+    p521_x86_mul(t1.v, a->z.v, z1z1.v);
+    p521_x86_mul(s2.v, by->v, t1.v);
+    fe64_sub(&h, &u2, &a->x);
+    fe64_sub(&rr, &s2, &a->y);
+    if (fe64_is_zero_small(&h)) {
+        if (fe64_is_zero_small(&rr))
+            gej64_double_var(a);
+        else
+            a->inf = 1;
+        return;
+    }
+    fe64_shl(&rr, &rr, 1);
+    p521_x86_sqr(hh.v, h.v);
+    fe64_shl(&iv, &hh, 2);
+    p521_x86_mul(jv.v, h.v, iv.v);
+    p521_x86_mul(vv.v, a->x.v, iv.v);
+
+    p521_x86_sqr(t1.v, rr.v);
+    fe64_neg_shl(&t2, &vv, 1);
+    fe64_add(&t2, &t1, &t2);
+    fe64_sub(&x3, &t2, &jv);
+    fe64_reduce_weak(&x3);
+
+    fe64_sub(&t1, &vv, &x3);
+    p521_x86_mul(t2.v, rr.v, t1.v);
+    p521_x86_mul(t1.v, a->y.v, jv.v);
+    fe64_neg_shl(&t1, &t1, 1);
+    fe64_add(&y3, &t2, &t1);
+    fe64_reduce_weak(&y3);
+
+    fe64_add(&t1, &a->z, &h);
+    p521_x86_sqr(t2.v, t1.v);
+    fe64_sub_pair(&z3, &t2, &z1z1, &hh);
+    fe64_reduce_weak(&z3);
+
+    a->x = x3;
+    a->y = y3;
+    a->z = z3;
+}
+
+/* Fused mixed double-and-add a = 2*a + (bx, by) via co-Z (a + b) + a (11M + 7S). */
+static void gej64_dbl_add_ge_xy_var(gej64 *a, const fe64 *bx, const fe64 *by) {
+    fe64 z1z1, u2, s2, h, r, hh, hhh, v, w, r2, d, d2, d3, v2, rd2, l, l2, hd2, t1, t2, x3, y3, z3;
+    p521_x86_sqr(z1z1.v, a->z.v);
+    p521_x86_mul(u2.v, bx->v, z1z1.v);
+    p521_x86_mul(t1.v, a->z.v, z1z1.v);
+    p521_x86_mul(s2.v, by->v, t1.v);
+    fe64_sub(&h, &u2, &a->x);
+    fe64_sub(&r, &s2, &a->y);
+    if (fe64_is_zero_small(&h)) {
+#ifdef P521_COUNT_FALLBACKS
+        __atomic_fetch_add(&g_dbl_add_h0_hits, 1, __ATOMIC_RELAXED);
+#endif
+        gej64_double_var(a);
+        gej64_add_ge_xy_var(a, bx, by);
+        return;
+    }
+    p521_x86_sqr(hh.v, h.v);
+    p521_x86_mul(hhh.v, h.v, hh.v);
+    p521_x86_mul(v.v, a->x.v, hh.v);
+    p521_x86_mul(w.v, a->y.v, hhh.v);
+    p521_x86_sqr(r2.v, r.v);
+    fe64_mul3(&t1, &v);
+    fe64_add(&t1, &t1, &hhh);
+    fe64_sub(&d, &t1, &r2);
+    if (fe64_is_zero_small(&d)) {
+#ifdef P521_COUNT_FALLBACKS
+        __atomic_fetch_add(&g_dbl_add_d0_hits, 1, __ATOMIC_RELAXED);
+#endif
+        gej64_double_var(a);
+        gej64_add_ge_xy_var(a, bx, by);
+        return;
+    }
+    p521_x86_sqr(d2.v, d.v);
+    p521_x86_mul(d3.v, d.v, d2.v);
+    p521_x86_mul(v2.v, v.v, d2.v);
+    fe64_add(&t1, &r, &d);
+    p521_x86_sqr(rd2.v, t1.v);
+    fe64_sub_pair(&rd2, &rd2, &r2, &d2);
+    fe64_reduce_weak(&rd2);
+    fe64_shl(&t1, &w, 2);
+    fe64_sub(&l, &t1, &rd2);
+    p521_x86_sqr(l2.v, l.v);
+    fe64_shl(&t1, &d3, 2);
+    fe64_add(&t1, &l2, &t1);
+    fe64_neg_shl(&t2, &v2, 3);
+    fe64_add(&x3, &t1, &t2);
+    fe64_reduce_weak(&x3);
+
+    fe64_shl(&t1, &v2, 2);
+    fe64_sub(&t2, &t1, &x3);
+    p521_x86_mul(t1.v, l.v, t2.v);
+    p521_x86_mul(t2.v, w.v, d3.v);
+    fe64_neg_shl(&t2, &t2, 3);
+    fe64_add(&y3, &t1, &t2);
+    fe64_reduce_weak(&y3);
+
+    fe64_add(&t1, &h, &d);
+    p521_x86_sqr(hd2.v, t1.v);
+    fe64_sub_pair(&hd2, &hd2, &hh, &d2);
+    p521_x86_mul(z3.v, a->z.v, hd2.v);
+
+    a->x = x3;
+    a->y = y3;
+    a->z = z3;
+}
+
+static inline void gej64_step_signed_ge(gej64 *acc, int *need_dbl, const ge64 *tab, int16_t d) {
+    const ge64 *pt = &tab[(d > 0 ? d : -d) >> 1];
+    fe64 ny;
+    const fe64 *py = &pt->y;
+    if (d < 0) {
+        fe64_neg(&ny, py);
+        py = &ny;
+    }
+    if (*need_dbl) {
+        *need_dbl = 0;
+        gej64_dbl_add_ge_xy_var(acc, &pt->x, py);
+    } else {
+        gej64_add_ge_xy_var(acc, &pt->x, py);
+    }
+}
+
+static void coz64_table_forward(fe64 *z_out, ge64 *pts, fe64 *zr,
+                                size_t count, const ge64 *base) {
+    fe64 one, gamma, beta, alpha, gamma2, t1, t2, rx, ry, dx, dy, z_acc;
+    fe64_set_one(&one);
+    p521_x86_sqr(gamma.v, base->y.v);
+    p521_x86_mul(beta.v, base->x.v, gamma.v);
+    fe64_sub(&t1, &base->x, &one);
+    fe64_add(&t2, &base->x, &one);
+    p521_x86_mul(alpha.v, t1.v, t2.v);
+    fe64_mul3(&alpha, &alpha);
+    p521_x86_sqr(t1.v, alpha.v);
+    fe64_neg_shl(&t2, &beta, 3);
+    fe64_add(&dx, &t1, &t2);
+    fe64_reduce_weak(&dx);
+    fe64_shl(&rx, &beta, 2);
+    fe64_reduce_weak(&rx);
+    fe64_sub(&t2, &rx, &dx);
+    p521_x86_mul(t1.v, alpha.v, t2.v);
+    p521_x86_sqr(gamma2.v, gamma.v);
+    fe64_shl(&ry, &gamma2, 3);
+    fe64_reduce_weak(&ry);
+    fe64_sub(&dy, &t1, &ry);
+    fe64_reduce_weak(&dy);
+    fe64_shl(&z_acc, &base->y, 1);
+    fe64_reduce_weak(&z_acc);
+    for (size_t i = 1; i < count; ++i) {
+        fe64 h, c, w1, w2, dyd, dd, dw, a1, t, x3, y3;
+        fe64_sub(&h, &rx, &dx);
+        fe64_reduce_weak(&h);
+        zr[i] = h;
+        p521_x86_mul(z_acc.v, z_acc.v, h.v);
+        p521_x86_sqr(c.v, h.v);
+        p521_x86_mul(w1.v, rx.v, c.v);
+        p521_x86_mul(w2.v, dx.v, c.v);
+        fe64_sub(&dyd, &ry, &dy);
+        p521_x86_sqr(dd.v, dyd.v);
+        fe64_sub(&dw, &w1, &w2);
+        p521_x86_mul(a1.v, ry.v, dw.v);
+        fe64_sub_pair(&x3, &dd, &w1, &w2);
+        fe64_reduce_weak(&x3);
+        fe64_sub(&t, &w1, &x3);
+        p521_x86_mul(y3.v, dyd.v, t.v);
+        fe64_sub(&y3, &y3, &a1);
+        fe64_reduce_weak(&y3);
+        pts[i].x = x3;
+        pts[i].y = y3;
+        if (i + 1 < count) {
+            p521_x86_mul(dy.v, dy.v, dw.v);
+            dx = w2;
+            rx = x3;
+            ry = y3;
+        }
+    }
+    *z_out = z_acc;
+}
+
+static void coz64_table_unwind(ge64 *out, const ge64 *base,
+                               const ge64 *pts, const fe64 *zr,
+                               size_t count, const fe64 *inv_top) {
+    fe64 inv = *inv_top;
+    for (size_t i = count - 1; i >= 1; --i) {
+        fe64 zi2, zi3;
+        p521_x86_sqr(zi2.v, inv.v);
+        p521_x86_mul(zi3.v, zi2.v, inv.v);
+        p521_x86_mul(out[i].x.v, pts[i].x.v, zi2.v);
+        p521_x86_mul(out[i].y.v, pts[i].y.v, zi3.v);
+        if (i > 1)
+            p521_x86_mul(inv.v, inv.v, zr[i].v);
+    }
+    out[0] = *base;
+}
+
+static void build_pair_affine_odd_tables64(ge64 p_tab[P_TABLE_SIZE], int need_p, const ge64 *p,
+                                           ge64 r_tab[P_TABLE_SIZE], int need_r, const ge64 *r) {
+    ge64 p_pts[P_TABLE_SIZE], r_pts[P_TABLE_SIZE];
+    fe64 p_zr[P_TABLE_SIZE], r_zr[P_TABLE_SIZE];
+    if (need_p && need_r) {
+        fe64 zp, zr, zb, inv_b, inv_p, inv_r;
+        coz64_table_forward(&zp, p_pts, p_zr, P_TABLE_SIZE, p);
+        coz64_table_forward(&zr, r_pts, r_zr, P_TABLE_SIZE, r);
+        p521_x86_mul(zb.v, zp.v, zr.v);
+        fe64_inv(&inv_b, &zb);
+        p521_x86_mul(inv_p.v, inv_b.v, zr.v);
+        p521_x86_mul(inv_r.v, inv_b.v, zp.v);
+        coz64_table_unwind(p_tab, p, p_pts, p_zr, P_TABLE_SIZE, &inv_p);
+        coz64_table_unwind(r_tab, r, r_pts, r_zr, P_TABLE_SIZE, &inv_r);
+    } else if (need_p) {
+        fe64 zp, inv_p;
+        coz64_table_forward(&zp, p_pts, p_zr, P_TABLE_SIZE, p);
+        fe64_inv(&inv_p, &zp);
+        coz64_table_unwind(p_tab, p, p_pts, p_zr, P_TABLE_SIZE, &inv_p);
+    } else if (need_r) {
+        fe64 zr, inv_r;
+        coz64_table_forward(&zr, r_pts, r_zr, P_TABLE_SIZE, r);
+        fe64_inv(&inv_r, &zr);
+        coz64_table_unwind(r_tab, r, r_pts, r_zr, P_TABLE_SIZE, &inv_r);
+    }
+}
+
+static void init_tables_x86(void) {
+    static ge64 pts[G_TABLE_SIZE];
+    static fe64 zr[G_TABLE_SIZE];
+    ge64 g, g2;
+    fe64 z, inv;
+    fe64_from_fe(&g.x, &P521_G.x);
+    fe64_from_fe(&g.y, &P521_G.y);
+    fe64_from_fe(&g2.x, &P521_G2.x);
+    fe64_from_fe(&g2.y, &P521_G2.y);
+    coz64_table_forward(&z, pts, zr, G_TABLE_SIZE, &g);
+    fe64_inv(&inv, &z);
+    coz64_table_unwind(g_table64, &g, pts, zr, G_TABLE_SIZE, &inv);
+    coz64_table_forward(&z, pts, zr, G_TABLE_SIZE, &g2);
+    fe64_inv(&inv, &z);
+    coz64_table_unwind(g2_table64, &g2, pts, zr, G_TABLE_SIZE, &inv);
+}
+
+void p521_fast_init(void) {
+    p521_x86_require_cpu();
+    pthread_once(&g_once, init_tables_x86);
+}
+#endif
 
 const char *p521_fast_version(void) {
-#ifdef P521_USE_NEON
+#if defined(P521_USE_NEON)
     return "p521-fast (9x58 + arm64 dual-lane NEON 18x29, Antipa 261-bit 4-MSM)";
+#elif defined(P521_USE_X86)
+    return "p521-fast (9x64 x86-64 BMI2+ADX, Antipa 261-bit 4-MSM)";
 #else
     return "p521-fast (9x58 portable C, Antipa 261-bit 4-MSM)";
 #endif
@@ -1868,6 +2534,147 @@ static int fe_is_canonical(const p521_fe *a) {
     return 1;
 }
 
+#ifdef P521_USE_X86
+static void ge64_rhs(fe64 *rhs, const fe64 *x) {
+    fe64 x2, x3, nx, nx3, t;
+    p521_x86_sqr(x2.v, x->v);
+    p521_x86_mul(x3.v, x2.v, x->v);
+    fe64_neg(&nx, x);
+    fe64_mul3(&nx3, &nx);
+    fe64_add(&t, &x3, &nx3);
+    fe64_add(rhs, &t, &P521_B64);
+    fe64_reduce_weak(rhs);
+}
+
+__attribute__((noinline)) static int parse_compressed_x86_impl(
+    p521_ge *out, const unsigned char in[P521_COMPRESSED_BYTES]) {
+    if (in[0] != 0x02 && in[0] != 0x03)
+        return 0;
+    fe64 x, rhs, y;
+    if (!fe64_from_bytes(&x, in + 1))
+        return 0;
+    ge64_rhs(&rhs, &x);
+    if (!fe64_sqrt_inner(&y, &rhs))
+        return 0;
+    if ((int)(y.v[0] & 1ULL) != (in[0] & 1)) {
+        fe64_neg(&y, &y);
+        fe64_normalize(&y);
+    }
+    fe_from_fe64(&out->x, &x);
+    fe_from_fe64(&out->y, &y);
+    return 1;
+}
+
+int p521_parse_compressed(p521_ge *out, const unsigned char in[P521_COMPRESSED_BYTES]) {
+    p521_x86_require_cpu();
+    return parse_compressed_x86_impl(out, in);
+}
+
+__attribute__((noinline)) static int schnorr_core_verify_x86_impl(
+    const p521_ge *pub,
+    const unsigned char rx_bytes[P521_FIELD_BYTES],
+    const unsigned char s_bytes[P521_FIELD_BYTES],
+    const unsigned char e_bytes[P521_FIELD_BYTES]) {
+    fe64 rx, rhs, ry, py2, diff;
+    ge64 pub64;
+    uint64_t s[9], e[9];
+    if (!fe64_from_bytes(&rx, rx_bytes) ||
+        !scalar_from_bytes(s, s_bytes) ||
+        !scalar_from_bytes(e, e_bytes) ||
+        !fe_is_canonical(&pub->x) ||
+        !fe_is_canonical(&pub->y))
+        return 0;
+    fe64_from_fe(&pub64.x, &pub->x);
+    fe64_from_fe(&pub64.y, &pub->y);
+    ge64_rhs(&rhs, &pub64.x);
+    p521_x86_sqr(py2.v, pub64.y.v);
+    fe64_sub(&diff, &py2, &rhs);
+    fe64_reduce_weak(&diff);
+    if (!fe64_is_zero_std(&diff))
+        return 0;
+
+    ge64_rhs(&rhs, &rx);
+    if (!fe64_sqrt_inner(&ry, &rhs))
+        return 0;
+    if ((ry.v[0] & 1ULL) == 0) {
+        fe64_neg(&ry, &ry);
+        fe64_normalize(&ry);
+    }
+    ge64 neg_r = {rx, ry};
+
+    uint64_t v1[5] = {1, 0, 0, 0, 0};
+    uint64_t v2[5] = {0, 0, 0, 0, 0};
+    uint64_t sp[9];
+    int v2_neg = 0;
+    if ((e[0] | e[1] | e[2] | e[3] | e[4] | e[5] | e[6] | e[7] | e[8]) == 0) {
+        memcpy(sp, s, sizeof(sp));
+    } else {
+        scalar_half_gcd(v1, v2, &v2_neg, e);
+        scalar_mul_half_mod_n(sp, v1, s);
+    }
+
+    ge64 p_signed;
+    p_signed.x = pub64.x;
+    if (v2_neg)
+        p_signed.y = pub64.y;
+    else
+        fe64_neg(&p_signed.y, &pub64.y);
+
+    uint64_t s0[5], s1[5];
+    s0[0] = sp[0]; s0[1] = sp[1]; s0[2] = sp[2]; s0[3] = sp[3];
+    s0[4] = sp[4] & 0x1fULL;
+    s1[0] = (sp[4] >> 5) | (sp[5] << 59);
+    s1[1] = (sp[5] >> 5) | (sp[6] << 59);
+    s1[2] = (sp[6] >> 5) | (sp[7] << 59);
+    s1[3] = (sp[7] >> 5) | (sp[8] << 59);
+    s1[4] = sp[8] >> 5;
+
+    int16_t w_s0[263], w_s1[263], w_v2[263], w_v1[263];
+    int l_s0 = scalar_wnaf261(w_s0, s0, W_G);
+    int l_s1 = scalar_wnaf261(w_s1, s1, W_G);
+    int l_v2 = scalar_wnaf261(w_v2, v2, W_P);
+    int l_v1 = scalar_wnaf261(w_v1, v1, W_P);
+    int top = l_s0;
+    if (l_s1 > top) top = l_s1;
+    if (l_v2 > top) top = l_v2;
+    if (l_v1 > top) top = l_v1;
+
+    ge64 p_tab[P_TABLE_SIZE], r_tab[P_TABLE_SIZE];
+    int need_p = (l_v2 > 1) || (l_v2 == 1 && w_v2[0] != 1);
+    int need_r = (l_v1 > 1) || (l_v1 == 1 && w_v1[0] != 1);
+    if (need_p || need_r)
+        build_pair_affine_odd_tables64(p_tab, need_p, &p_signed, r_tab, need_r, &neg_r);
+    if (l_v2 == 1 && !need_p)
+        p_tab[0] = p_signed;
+    if (l_v1 == 1 && !need_r)
+        r_tab[0] = neg_r;
+
+    gej64 acc;
+    acc.inf = 1;
+    for (int i = top - 1; i >= 0; --i) {
+        int need_dbl = !acc.inf;
+        if (w_s0[i] != 0)
+            gej64_step_signed_ge(&acc, &need_dbl, g_table64, w_s0[i]);
+        if (w_s1[i] != 0)
+            gej64_step_signed_ge(&acc, &need_dbl, g2_table64, w_s1[i]);
+        if (w_v2[i] != 0)
+            gej64_step_signed_ge(&acc, &need_dbl, p_tab, w_v2[i]);
+        if (w_v1[i] != 0)
+            gej64_step_signed_ge(&acc, &need_dbl, r_tab, w_v1[i]);
+        if (need_dbl)
+            gej64_double_var(&acc);
+    }
+    return acc.inf || fe64_is_zero_std(&acc.z);
+}
+
+int p521_schnorr_core_verify(const p521_ge *pub,
+                             const unsigned char rx_bytes[P521_FIELD_BYTES],
+                             const unsigned char s_bytes[P521_FIELD_BYTES],
+                             const unsigned char e_bytes[P521_FIELD_BYTES]) {
+    p521_fast_init();
+    return schnorr_core_verify_x86_impl(pub, rx_bytes, s_bytes, e_bytes);
+}
+#else /* !P521_USE_X86 */
 static int ge_is_on_curve(const p521_ge *p) {
     if (!fe_is_canonical(&p->x) || !fe_is_canonical(&p->y))
         return 0;
@@ -2060,6 +2867,7 @@ int p521_schnorr_core_verify(const p521_ge *pub,
 #endif
     return acc.inf || p521_fe_is_zero(&acc.z);
 }
+#endif /* P521_USE_X86 */
 
 int p521_schnorr_verify_compressed(const unsigned char pub[P521_COMPRESSED_BYTES],
                                    const unsigned char rx[P521_FIELD_BYTES],

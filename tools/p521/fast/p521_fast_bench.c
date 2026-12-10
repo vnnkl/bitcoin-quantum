@@ -195,7 +195,11 @@ int main(int argc, char **argv) {
         }
     }
 
-#ifdef P521_FAST_PORTABLE
+#if defined(P521_FAST_X86)
+    printf("impl fast-x86\n");
+    printf("version %s\n", p521_fast_version());
+    printf("ec_method fast-x86\n");
+#elif defined(P521_FAST_PORTABLE)
     printf("impl fast-portable\n");
     printf("version %s\n", p521_fast_version());
     printf("ec_method fast-portable\n");
