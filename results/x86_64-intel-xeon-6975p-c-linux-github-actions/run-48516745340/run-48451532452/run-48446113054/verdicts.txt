@@ -1,2 +1,0 @@
-verify.jsonl summarize.py exit 2
-verify_rerun.jsonl summarize.py exit 2

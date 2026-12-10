@@ -1,1 +1,0 @@
-PASS (p384-fast (8x48 Karatsuba portable C, Antipa 192-bit 4-MSM)): field_checks=16555 decomp_checks=103255 parse_checks=1269 all_bit_flips=1544 edge_collision_checks=6198 random_valid=100000 random_mutated=100000
